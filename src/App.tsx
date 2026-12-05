@@ -68,6 +68,8 @@ export default function App() {
   };
 
   const reset = () => {
+    dragging.current = false;
+    pathRef.current = [];
     setGame(createGame(starterPuzzle));
     setSelected([]);
     setHint("");
