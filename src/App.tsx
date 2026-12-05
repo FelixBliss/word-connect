@@ -29,16 +29,14 @@ export default function App() {
     pathRef.current = [];
     setSelected([]);
     if (!path.length) return;
-    setGame((current) => {
-      const submitted = submitTilePath(current, path);
-      const result = submitted.result;
-      if (result.status === "required") setMessage(result.completed ? "Brilliant! You found every required word." : "“" + result.word + "” found · +" + result.score + " points");
-      else if (result.status === "bonus") setMessage("Bonus word “" + result.word + "” · +" + result.score + " points");
-      else if (result.status === "duplicate") setMessage("“" + result.word + "” was already found.");
-      else if (result.status === "not-found") setMessage("“" + result.word + "” isn't in this puzzle. Try another word.");
-      else setMessage("Use each letter tile only once in a word.");
-      return submitted.state;
-    });
+    const submitted = submitTilePath(game, path);
+    const result = submitted.result;
+    if (result.status === "required") setMessage(result.completed ? "Brilliant! You found every required word." : "“" + result.word + "” found · +" + result.score + " points");
+    else if (result.status === "bonus") setMessage("Bonus word “" + result.word + "” · +" + result.score + " points");
+    else if (result.status === "duplicate") setMessage("“" + result.word + "” was already found.");
+    else if (result.status === "not-found") setMessage("“" + result.word + "” isn't in this puzzle. Try another word.");
+    else setMessage("Use each letter tile only once in a word.");
+    setGame(submitted.state);
   };
 
   useEffect(() => {
@@ -122,6 +120,7 @@ export default function App() {
                 onPointerEnter={() => addTile(tile.id)}
                 onClick={(event) => {
                   if (event.detail !== 0 || game.completed) return;
+                  dragging.current = true;
                   const next = [...selected, tile.id];
                   setSelected(next);
                   pathRef.current = next;
