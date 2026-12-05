@@ -10,7 +10,7 @@ test("loads the Orbit Wheel prototype on a phone viewport", async ({ page }) => 
 test("a drag submits a required word and advances progress", async ({ page }) => {
   await page.goto("/");
   const wheel = page.locator(".wheel-wrap");
-  const letter = async (name: string) => wheel.getByRole("button", { name, exact: true });
+  const letter = (name: string) => wheel.getByRole("button", { name, exact: true });
   const centers = [];
   for (const name of ["C", "A", "R", "E"]) {
     const box = await letter(name).boundingBox();
