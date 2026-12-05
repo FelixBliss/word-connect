@@ -63,12 +63,13 @@ A word may have multiple register tags. Store one canonical entry with primary a
 - The selected target length applies to the required answers in that puzzle. Bonus discoveries must also be eligible under the puzzle's letter and vocabulary rules.
 - A required answer must be formable from the available letter tiles, respecting tile multiplicity.
 - The same tile can be reused in a later word, but not twice in one submitted word.
-- The exact completion threshold (all required words, a quota or a score threshold) remains open for explicit product approval.
+- **Completion rule (approved):** the player must discover every required answer to complete the puzzle. Bonus discoveries are optional and never block completion.
 - Whether progression offers structured levels, endless play or both remains open.
-- Keep completion policy configurable until those decisions are approved.
+- Implement the approved all-required-words completion rule as the Release 1 default. Keep progression structure (structured levels, endless play or both) open for later approval.
 
 ## Acceptance criteria
 - Android touch dragging forms the intended letter sequence reliably.
+- A puzzle completes immediately when, and only when, all required words have been discovered; bonus words are optional.
 - Valid required words are marked discovered once; duplicate submissions never award duplicate score.
 - Eligible bonus words are accepted and scored once without being confused with required answers.
 - Invalid or ineligible words receive clear feedback without corrupting puzzle state.
