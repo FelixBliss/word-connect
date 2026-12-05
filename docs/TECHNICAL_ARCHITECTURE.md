@@ -22,8 +22,9 @@ Validate dependency versions, licences, bundle size and Android browser compatib
 - src/features/vocabulary: dictionary schema, loading and queries
 - src/features/modes: Custom Play and Random Play setup
 - src/features/scoring: scoring and hint rules
-- src/features/daily-challenge: deterministic daily puzzle policy
-- src/features/statistics: local stats and progress
+- src/features/progression: curated campaign levels, unlock rules and endless-run state
+- src/features/daily-challenge: deterministic UTC-date puzzle selection and local completion records
+- src/features/statistics: local stats, campaign progress, endless records and daily history
 - src/data/vocabulary: curated, versioned vocabulary datasets
 - src/services/persistence: local persistence adapter
 - src/styles: tokens, typography and responsive styles
@@ -32,7 +33,13 @@ Validate dependency versions, licences, bundle size and Android browser compatib
 ## Domain contracts
 Vocabulary entries need a stable ID, canonical spelling, normalized lookup key, character length, one or more register tags, difficulty, learner-friendly definition, example sentence, optional accepted variants and editorial/source metadata. Normalize input consistently. Do not silently strip meaningful characters or accept unreviewed words.
 
-Puzzle configuration explicitly represents target word length, register and difficulty. Custom Play passes all three filters to puzzle selection. Random Play randomizes target length, register, puzzle and letter arrangement while preserving the player's chosen difficulty.
+Puzzle configuration explicitly represents target word length, register and difficulty. Custom Play passes all three filters to puzzle selection. Random Play randomizes target length, register, puzzle and letter arrangement while preserving the player's chosen difficulty. These remain standalone modes in addition to the progression experiences.
+
+## Progression contracts
+- Campaign levels are curated and ordered. Persist the highest unlocked level and completed-level records locally. Unlock the next level only when all required answers in the current level are discovered; bonus words affect score only.
+- Endless play creates a continuing seeded sequence of valid puzzles. Increase challenge gradually through a documented difficulty schedule (for example, vocabulary difficulty and puzzle complexity), without changing the player's selected register unexpectedly. Persist best score and completed-puzzle count locally.
+- Daily Challenge derives its puzzle seed from a stable UTC date key and a versioned generation algorithm. The same date and algorithm version must produce the same puzzle across devices. Persist each date's completion and score locally. The daily puzzle must be playable offline; do not imply global rankings without a backend.
+- Keep campaign, endless and daily records separate from the core puzzle state so each mode can evolve without changing word-validation rules.
 
 ## Shared-wheel puzzle model
 Each puzzle contains:
@@ -69,4 +76,4 @@ The wheel UI owns pointer/touch gesture capture and visual state. It sends an or
 Target smooth interaction on mid-range Android phones. Keep animations short and avoid expensive per-frame React re-renders. Respect reduced-motion preferences. Maintain contrast, readable type and large touch targets. Provide non-drag alternatives where feasible. Prevent active wheel gestures from scrolling the page.
 
 ## Quality gates
-Type checking, linting and production build pass. Unit tests cover vocabulary normalization, filters, seeded selection, tile-multiset construction, required/bonus classification, duplicate prevention, scoring, completion when the final required answer is found, and the invariant that bonus discoveries never complete a puzzle. Playwright covers setup, wheel input, required and bonus words, invalid/duplicate submissions, hints, persistence, daily challenge and responsive layouts. PRs include test evidence and changed-file summaries.
+Type checking, linting and production build pass. Unit tests cover vocabulary normalization, filters, seeded selection, tile-multiset construction, required/bonus classification, duplicate prevention, scoring, completion when the final required answer is found, and the invariant that bonus discoveries never complete a puzzle. Playwright covers setup, wheel input, required and bonus words, invalid/duplicate submissions, hints, persistence, campaign level unlocking, endless-run advancement, deterministic daily challenge and responsive layouts. Unit tests verify bonus words never unlock campaign levels, seeded endless sequences are reproducible, and a daily puzzle is stable for a given UTC date and algorithm version. PRs include test evidence and changed-file summaries.
