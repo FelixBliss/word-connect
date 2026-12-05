@@ -40,7 +40,7 @@ Each puzzle contains:
 - A required-answer set, with every required word matching the puzzle's target length and register/difficulty eligibility.
 - A curated vocabulary index used to validate eligible bonus discoveries.
 - A discovered-required set and a discovered-bonus set.
-- A completion policy, kept configurable until approved.
+- The approved completion policy: all required answers must be discovered; bonus discoveries are optional and do not affect completion.
 
 A tile may be reused in a later word submission. Within one submission, a tile ID may appear only once. The submitted sequence must be built from actual tile IDs, not just a string, so repeated-letter multiplicity is enforced correctly. Normalize the resulting spelling and match it against canonical entries and explicitly accepted variants.
 
@@ -54,7 +54,7 @@ Keep rules independent from React. The engine should expose deterministic, testa
 - validate submitted spelling against required answers and eligible curated bonus vocabulary;
 - record required or bonus discoveries exactly once;
 - calculate score and hint cost;
-- determine completion using the configured completion policy.
+- determine completion by checking that the discovered-required set contains every required answer. Bonus discoveries must not affect the completion result.
 
 The wheel UI owns pointer/touch gesture capture and visual state. It sends an ordered sequence of selected tile IDs to the engine. The engine must not depend on DOM events or rendering libraries. Prevent selecting the same tile ID twice in one active path.
 
