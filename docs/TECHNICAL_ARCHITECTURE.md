@@ -32,11 +32,31 @@ Validate dependency versions, licences, bundle size and Android browser compatib
 ## Domain contracts
 Vocabulary entries need a stable ID, canonical spelling, normalized lookup key, character length, one or more register tags, difficulty, learner-friendly definition, example sentence, optional accepted variants and editorial/source metadata. Normalize input consistently. Do not silently strip meaningful characters or accept unreviewed words.
 
-Puzzle configuration explicitly represents length, register and difficulty. Custom Play passes all three filters to selection. Random Play randomizes length, register, puzzle and letter arrangement while preserving the player's chosen difficulty.
+Puzzle configuration explicitly represents target word length, register and difficulty. Custom Play passes all three filters to puzzle selection. Random Play randomizes target length, register, puzzle and letter arrangement while preserving the player's chosen difficulty.
 
-Keep puzzle rules independent from React. The engine should expose deterministic, testable operations to create a puzzle from configuration and seed, process a selected letter path, validate a submitted word against the active puzzle and curated dictionary, calculate score/hint cost, and determine completion under the approved completion rule.
+## Shared-wheel puzzle model
+Each puzzle contains:
+- A finite set of letter tiles. Each tile has a stable tile ID and one letter; repeated letters are separate tiles.
+- A required-answer set, with every required word matching the puzzle's target length and register/difficulty eligibility.
+- A curated vocabulary index used to validate eligible bonus discoveries.
+- A discovered-required set and a discovered-bonus set.
+- A completion policy, kept configurable until approved.
 
-The wheel UI owns pointer/touch gesture capture and visual state. It sends an ordered sequence of selected letter indices to the engine. The engine must not depend on DOM events or rendering libraries. Prevent duplicate selection of a letter in a path unless a later approved rule permits it.
+A tile may be reused in a later word submission. Within one submission, a tile ID may appear only once. The submitted sequence must be built from actual tile IDs, not just a string, so repeated-letter multiplicity is enforced correctly. Normalize the resulting spelling and match it against canonical entries and explicitly accepted variants.
+
+Required-word discovery advances required progress. A valid eligible word not in the required set is a bonus discovery. Both categories are recorded separately, and neither can score twice. A word that is not constructible from the current wheel, outside the puzzle's eligibility filters, or already discovered is rejected with a distinct result code for UI feedback.
+
+## Puzzle engine
+Keep rules independent from React. The engine should expose deterministic, testable operations to:
+- create a puzzle from configuration and random seed;
+- validate that every required answer is constructible from the wheel's tile multiset;
+- process a selected tile-ID path;
+- validate submitted spelling against required answers and eligible curated bonus vocabulary;
+- record required or bonus discoveries exactly once;
+- calculate score and hint cost;
+- determine completion using the configured completion policy.
+
+The wheel UI owns pointer/touch gesture capture and visual state. It sends an ordered sequence of selected tile IDs to the engine. The engine must not depend on DOM events or rendering libraries. Prevent selecting the same tile ID twice in one active path.
 
 ## Offline and persistence
 - Bundle Release 1 vocabulary with the application.
@@ -49,4 +69,4 @@ The wheel UI owns pointer/touch gesture capture and visual state. It sends an or
 Target smooth interaction on mid-range Android phones. Keep animations short and avoid expensive per-frame React re-renders. Respect reduced-motion preferences. Maintain contrast, readable type and large touch targets. Provide non-drag alternatives where feasible. Prevent active wheel gestures from scrolling the page.
 
 ## Quality gates
-Type checking, linting and production build pass. Unit tests cover normalization, filters, seeded selection, validation, scoring and completion policy. Playwright covers setup, wheel input, valid/invalid/duplicate words, hints, persistence, daily challenge and responsive layouts. PRs include test evidence and changed-file summaries.
+Type checking, linting and production build pass. Unit tests cover vocabulary normalization, filters, seeded selection, tile-multiset construction, required/bonus classification, duplicate prevention, scoring and completion policy. Playwright covers setup, wheel input, required and bonus words, invalid/duplicate submissions, hints, persistence, daily challenge and responsive layouts. PRs include test evidence and changed-file summaries.
