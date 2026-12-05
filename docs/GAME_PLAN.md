@@ -13,9 +13,13 @@ Word Connect is an Android-first, offline-first English word puzzle game built a
 
 ## Core interaction: Orbit Wheel
 Working name: Orbit Wheel.
-- Letters sit around a circular/radial wheel.
-- The player drags across letters to form a word.
+- Each puzzle presents one shared pool of letter tiles arranged around a circular/radial wheel.
+- Players drag across the shared tiles to form multiple words.
 - Selected letters receive clear visual feedback; a central display shows the current sequence.
+- A submitted valid word is checked against the puzzle's required-word set and the curated vocabulary.
+- Required words are tracked as discovered. Additional eligible words are recorded as bonus discoveries and award bonus points.
+- A discovered word cannot be submitted again for more points.
+- A letter tile may be used again in a separate word submission. Within one submission, a tile cannot be selected twice; repeated letters must be represented by separate tiles in the wheel.
 - Provide responsive touch handling and satisfying, brief animation, sound and haptics where supported.
 - Support pointer, touch and keyboard-accessible input where practical.
 - Prevent accidental page scrolling or text selection during an active drag.
@@ -24,10 +28,11 @@ Working name: Orbit Wheel.
 ## Release 1 scope
 Included:
 - Single-player Custom Play and Random Play.
-- English vocabulary; target lengths of 3, 4 and 5 letters.
+- English vocabulary; target word lengths of 3, 4 and 5 letters.
 - General, Medical, School and Market registers.
 - Beginner, Intermediate, Advanced and Expert difficulty.
 - Curated entries with spelling, length, register, definition, example sentence, difficulty and accepted variants where appropriate.
+- Shared-wheel puzzles with multiple required words and bonus discoveries.
 - Hints, scoring, progress feedback, daily challenges and local statistics.
 - Local persistence, responsive mobile-first UI and web-compatible build.
 - Automated unit, integration and browser tests.
@@ -42,8 +47,8 @@ Deferred:
 - Longer target words and additional registers unless approved after Release 1 validation.
 
 ## Game modes
-Custom Play: player chooses target length (3/4/5), register (Medical/School/Market/General) and difficulty.
-Random Play: game selects target length, register, puzzle and letter arrangement; player still chooses difficulty.
+Custom Play: player chooses target word length (3/4/5), register (Medical/School/Market/General) and difficulty.
+Random Play: game selects target word length, register, puzzle and letter arrangement; player still chooses difficulty.
 Difficulty must affect actual puzzle selection/generation and vocabulary challenge, not merely the displayed label.
 
 ## Vocabulary registers
@@ -53,18 +58,22 @@ Difficulty must affect actual puzzle selection/generation and vocabulary challen
 - Market: trade, shopping, food, money and commerce.
 A word may have multiple register tags. Store one canonical entry with primary and optional secondary tags.
 
-## Decisions still open
-Do not silently freeze these mechanics:
-- Whether each puzzle has one target word or a shared letter pool that reveals several required words.
-- Whether completion requires all listed words, a quota or a score threshold.
-- Whether progression is structured levels, endless play or both.
-Keep the prototype configurable so these rules can be evaluated before the gameplay contract is locked.
+## Puzzle structure
+- One puzzle has a shared letter pool and multiple required answers.
+- The selected target length applies to the required answers in that puzzle. Bonus discoveries must also be eligible under the puzzle's letter and vocabulary rules.
+- A required answer must be formable from the available letter tiles, respecting tile multiplicity.
+- The same tile can be reused in a later word, but not twice in one submitted word.
+- The exact completion threshold (all required words, a quota or a score threshold) remains open for explicit product approval.
+- Whether progression offers structured levels, endless play or both remains open.
+- Keep completion policy configurable until those decisions are approved.
 
 ## Acceptance criteria
 - Android touch dragging forms the intended letter sequence reliably.
-- Valid words are accepted once; duplicates do not award duplicate score.
-- Invalid words receive clear feedback without corrupting puzzle state.
+- Valid required words are marked discovered once; duplicate submissions never award duplicate score.
+- Eligible bonus words are accepted and scored once without being confused with required answers.
+- Invalid or ineligible words receive clear feedback without corrupting puzzle state.
 - Length, register and difficulty filters return only eligible curated entries.
+- Required words can be formed from the shared letter pool without exceeding available tile multiplicity.
 - Seeded Random Play is reproducible in tests and varied in normal play.
 - Core play works offline.
 - Common phone layouts do not clip the wheel or controls.
