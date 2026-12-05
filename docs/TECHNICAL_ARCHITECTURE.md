@@ -1,0 +1,79 @@
+# Word Connect — Initial Technical Architecture
+
+## Goals
+Build a maintainable client-side application for Android browsers and the web, with a future path to Android packaging. Core gameplay must work offline. Release 1 does not need a backend, login or hosted database.
+
+## Proposed stack
+- TypeScript for game and application logic.
+- React for UI.
+- Vite for development and production builds.
+- CSS design tokens and responsive layouts.
+- Vitest for unit/component tests.
+- Playwright for end-to-end browser tests, including mobile viewport and touch/pointer flows.
+- LocalStorage or IndexedDB behind a persistence adapter; choose IndexedDB if data volume requires it.
+- Add PWA/offline caching after the first reliable playable build.
+Validate dependency versions, licences, bundle size and Android browser compatibility before adoption. Avoid unnecessary packages.
+
+## Suggested structure
+- src/app: app shell, screens and app state
+- src/components: reusable presentation components
+- src/features/wheel: Orbit Wheel interaction and rendering
+- src/features/puzzle: puzzle state and lifecycle
+- src/features/vocabulary: dictionary schema, loading and queries
+- src/features/modes: Custom Play and Random Play setup
+- src/features/scoring: scoring and hint rules
+- src/features/progression: curated campaign levels, unlock rules and endless-run state
+- src/features/daily-challenge: deterministic UTC-date puzzle selection and local completion records
+- src/features/statistics: local stats, campaign progress, endless records and daily history
+- src/data/vocabulary: curated, versioned vocabulary datasets
+- src/services/persistence: local persistence adapter
+- src/styles: tokens, typography and responsive styles
+- src/test: test setup and fixtures
+
+## Domain contracts
+Vocabulary entries need a stable ID, canonical spelling, normalized lookup key, character length, one or more register tags, difficulty, learner-friendly definition, example sentence, optional accepted variants and editorial/source metadata. Normalize input consistently. Do not silently strip meaningful characters or accept unreviewed words.
+
+Puzzle configuration explicitly represents target word length, register and difficulty. Custom Play passes all three filters to puzzle selection. Random Play randomizes target length, register, puzzle and letter arrangement while preserving the player's chosen difficulty. These remain standalone modes in addition to the progression experiences.
+
+## Progression contracts
+- Campaign levels are curated and ordered. Persist the highest unlocked level and completed-level records locally. Unlock the next level only when all required answers in the current level are discovered; bonus words affect score only.
+- Endless play creates a continuing seeded sequence of valid puzzles. Increase challenge gradually through a documented difficulty schedule (for example, vocabulary difficulty and puzzle complexity), without changing the player's selected register unexpectedly. Persist best score and completed-puzzle count locally.
+- Daily Challenge derives its puzzle seed from a stable UTC date key and a versioned generation algorithm. The same date and algorithm version must produce the same puzzle across devices. Persist each date's completion and score locally. The daily puzzle must be playable offline; do not imply global rankings without a backend.
+- Keep campaign, endless and daily records separate from the core puzzle state so each mode can evolve without changing word-validation rules.
+
+## Shared-wheel puzzle model
+Each puzzle contains:
+- A finite set of letter tiles. Each tile has a stable tile ID and one letter; repeated letters are separate tiles.
+- A required-answer set, with every required word matching the puzzle's target length and register/difficulty eligibility.
+- A curated vocabulary index used to validate eligible bonus discoveries.
+- A discovered-required set and a discovered-bonus set.
+- The approved completion policy: all required answers must be discovered; bonus discoveries are optional and do not affect completion.
+
+A tile may be reused in a later word submission. Within one submission, a tile ID may appear only once. The submitted sequence must be built from actual tile IDs, not just a string, so repeated-letter multiplicity is enforced correctly. Normalize the resulting spelling and match it against canonical entries and explicitly accepted variants.
+
+Required-word discovery advances required progress. A valid eligible word not in the required set is a bonus discovery. Both categories are recorded separately, and neither can score twice. A word that is not constructible from the current wheel, outside the puzzle's eligibility filters, or already discovered is rejected with a distinct result code for UI feedback.
+
+## Puzzle engine
+Keep rules independent from React. The engine should expose deterministic, testable operations to:
+- create a puzzle from configuration and random seed;
+- validate that every required answer is constructible from the wheel's tile multiset;
+- process a selected tile-ID path;
+- validate submitted spelling against required answers and eligible curated bonus vocabulary;
+- record required or bonus discoveries exactly once;
+- calculate score and hint cost;
+- determine completion by checking that the discovered-required set contains every required answer. Bonus discoveries must not affect the completion result.
+
+The wheel UI owns pointer/touch gesture capture and visual state. It sends an ordered sequence of selected tile IDs to the engine. The engine must not depend on DOM events or rendering libraries. Prevent selecting the same tile ID twice in one active path.
+
+## Offline and persistence
+- Bundle Release 1 vocabulary with the application.
+- Puzzle selection, validation, scoring and daily challenge generation run locally.
+- Persist only necessary preferences, progress and statistics.
+- Version persisted data and provide safe defaults/migrations.
+- Never require network access for core single-player play.
+
+## Performance and accessibility
+Target smooth interaction on mid-range Android phones. Keep animations short and avoid expensive per-frame React re-renders. Respect reduced-motion preferences. Maintain contrast, readable type and large touch targets. Provide non-drag alternatives where feasible. Prevent active wheel gestures from scrolling the page.
+
+## Quality gates
+Type checking, linting and production build pass. Unit tests cover vocabulary normalization, filters, seeded selection, tile-multiset construction, required/bonus classification, duplicate prevention, scoring, completion when the final required answer is found, and the invariant that bonus discoveries never complete a puzzle. Playwright covers setup, wheel input, required and bonus words, invalid/duplicate submissions, hints, persistence, campaign level unlocking, endless-run advancement, deterministic daily challenge and responsive layouts. Unit tests verify bonus words never unlock campaign levels, seeded endless sequences are reproducible, and a daily puzzle is stable for a given UTC date and algorithm version. PRs include test evidence and changed-file summaries.
