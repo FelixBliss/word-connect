@@ -64,8 +64,11 @@ A word may have multiple register tags. Store one canonical entry with primary a
 - A required answer must be formable from the available letter tiles, respecting tile multiplicity.
 - The same tile can be reused in a later word, but not twice in one submitted word.
 - **Completion rule (approved):** the player must discover every required answer to complete the puzzle. Bonus discoveries are optional and never block completion.
-- Whether progression offers structured levels, endless play or both remains open.
-- Implement the approved all-required-words completion rule as the Release 1 default. Keep progression structure (structured levels, endless play or both) open for later approval.
+- **Progression model (approved):** Release 1 includes structured levels, endless play and a daily challenge.
+- Structured levels form a curated campaign. Completing every required word in a level unlocks the next level; optional bonus words improve score but do not gate progression.
+- Endless play generates a continuing sequence of eligible puzzles with gradually increasing challenge. A completed puzzle advances the run; record the best reached score and/or completed-puzzle count locally.
+- Daily Challenge presents one deterministic puzzle per UTC calendar date so the same date maps to the same puzzle on every device. Completion and score are stored locally; no account, server or online leaderboard is required.
+- Custom Play and Random Play remain available as standalone single-player modes alongside progression.
 
 ## Acceptance criteria
 - Android touch dragging forms the intended letter sequence reliably.
@@ -78,5 +81,7 @@ A word may have multiple register tags. Store one canonical entry with primary a
 - Seeded Random Play is reproducible in tests and varied in normal play.
 - Core play works offline.
 - Common phone layouts do not clip the wheel or controls.
-- Scoring, validation and progression are automated-test covered.
+- Scoring, validation and progression are automated-test covered, including level unlocks, endless-run advancement and deterministic daily puzzle selection.
+- Level completion unlocks the next campaign level only after all required words are found; bonus words do not affect unlocking.
+- The daily puzzle is stable for a given UTC date and can be played offline; local completion records survive app restarts.
 - Coming Soon modes are never represented as playable.
