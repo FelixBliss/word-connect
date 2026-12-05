@@ -1,24 +1,42 @@
 # Word Connect
 
-A modern, offline-first English word puzzle game built around an original radial letter-wheel experience.
+An Android-first, offline-first English word puzzle game built around a radial letter wheel. The web build is the first delivery target; Android packaging can follow after browser gameplay is validated.
 
-## Project status
-Product planning and technical foundation are being established. The first playable release is planned for Android-first mobile use with web support.
+## Current development stage
 
-## Core experience
-- Wheel-only word formation (no crossword/grid mode).
-- Working interaction name: Orbit Wheel.
-- Custom Play and Random Play.
-- English vocabulary across General, Medical, School and Market registers.
-- Beginner, Intermediate, Advanced and Expert difficulty.
-- Offline single-player gameplay.
+The first Orbit Wheel prototype is being implemented on `feature/orbit-wheel-prototype`. It includes:
+- A shared pool of radial letter tiles with pointer/touch drag selection.
+- Multiple required words and optional bonus discoveries.
+- A standalone puzzle engine with duplicate prevention and required-word completion rules.
+- A responsive mobile-first game screen.
+- Vitest unit tests and Playwright browser tests in GitHub Actions.
 
-## Documentation
-- [Product plan](docs/GAME_PLAN.md)
+This is an early prototype, not a release-ready game. Campaign progression, endless play, daily challenges, full vocabulary datasets, hints/scoring rules, local save data and offline caching are planned follow-on work.
+
+## Local development
+
+Requirements: Node.js 22 or later.
+
+```bash
+npm install
+npm run dev
+```
+
+## Quality checks
+
+```bash
+npm run build
+npm test
+npx playwright install --with-deps chromium
+npm run test:e2e
+```
+
+## Product and engineering decisions
+
+- [Game plan](docs/GAME_PLAN.md)
 - [Technical architecture](docs/TECHNICAL_ARCHITECTURE.md)
 - [Contribution and AI-agent workflow](CONTRIBUTING.md)
 
-## Development policy
-All feature work must use focused branches and pull requests. Do not push directly to main. Changes require relevant automated tests and project-owner review before merge.
+## Release 1 direction
 
-Play with Computer and Play with Friend are planned as Coming Soon entries for the first release; they are not playable features yet.
+Wheel-only single-player gameplay; English 3-, 4- and 5-letter puzzles; General, Medical, School and Market registers; four difficulty levels; Custom Play and Random Play; campaign, endless and daily challenge progression. Play with Computer and Play with Friend are Coming Soon placeholders only.
