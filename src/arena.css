@@ -159,7 +159,7 @@
 }
 .app-shell .crossword-board {
   width: 100%;
-  max-width: 100% !important;
+  max-width: 100%;
   gap: clamp(3px,1vw,7px);
   align-content: center;
   justify-content: center;
@@ -213,30 +213,12 @@
   background: transparent;
   box-shadow: none;
 }
-.app-shell .wheel-heading {
-  width: 100%;
-  height: 22px;
-  min-height: 22px;
-  justify-content: flex-end;
-  color: #c6baff;
-}
-.app-shell .wheel-heading .text-button {
-  width: 29px;
-  height: 29px;
-  padding: 0;
-  border: 1px solid #9a86ed;
-  border-radius: 50%;
-  background: #302b70;
-  color: #ffe39a;
-  font-size: 19px;
-  box-shadow: 0 3px 0 #191747,0 0 12px #8067e855;
-}
 .app-shell .wheel-wrap {
   width: min(100%,min(37svh,320px));
   max-width: 320px;
   min-height: 0;
   max-height: 320px;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   aspect-ratio: 1;
   margin: 0 auto;
   touch-action: none;
@@ -306,6 +288,135 @@
   pointer-events: auto;
 }
 .app-shell .meaning-toggle:disabled { opacity: .3; }
+/* Control dock: four gamified controls, submit centred and largest. */
+.app-shell .control-dock {
+  width: 100%;
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.35fr 1fr 1fr;
+  align-items: end;
+  justify-items: center;
+  gap: 4px;
+  margin: 2px 0 0;
+  padding: 0 4px;
+}
+.app-shell .control-dock .dock-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  height: 66px;
+  gap: 0;
+  padding: 0;
+  color: #fff2cf;
+  border: 0;
+  background: none;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+  touch-action: manipulation;
+  transition: transform .14s cubic-bezier(.2,.9,.3,1.3);
+}
+.app-shell .control-dock .dock-btn:active:not(:disabled) { transform: translateY(2px) scale(.94); }
+.app-shell .control-dock .dock-btn:disabled { opacity: .35; }
+.app-shell .dock-btn::before {
+  content: "";
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 0;
+}
+.app-shell .dock-btn > svg,
+.app-shell .dock-badge,
+.app-shell .dock-label { position: relative; z-index: 1; }
+.app-shell .dock-btn > svg { margin-top: 12px; }
+.app-shell .dock-label { position: absolute; top: 50px; left: 50%; transform: translateX(-50%); white-space: nowrap; line-height: 1; }
+.app-shell .dock-hint::before {
+  background: radial-gradient(circle at 35% 25%, #a890ff, #6548c9 58%, #3a2a86);
+  box-shadow: 0 4px 0 #1f1452, 0 0 14px #9a7cff66, inset 0 1px 0 #ffffff55;
+  border: 1px solid #c7b5ff;
+  box-sizing: border-box;
+}
+.app-shell .dock-shuffle::before {
+  background: radial-gradient(circle at 35% 25%, #6fe9f7, #2aa6cf 60%, #1a6f97);
+  box-shadow: 0 4px 0 #134b68, 0 0 14px #5be5f455, inset 0 1px 0 #ffffff66;
+  border: 1px solid #bff7ff;
+  box-sizing: border-box;
+}
+.app-shell .dock-reset::before {
+  background: radial-gradient(circle at 35% 25%, #ff9ab3, #d8507a 60%, #8e2c52);
+  box-shadow: 0 4px 0 #5e1c37, 0 0 14px #ff7fa055, inset 0 1px 0 #ffffff55;
+  border: 1px solid #ffc2d2;
+  box-sizing: border-box;
+}
+.app-shell .dock-submit {
+  color: #3b2550;
+  font-size: 0;
+}
+.app-shell .dock-submit::before {
+  width: 58px;
+  height: 58px;
+  background: radial-gradient(circle at 35% 25%, #fff3c2, #ffc94d 55%, #e8903a);
+  box-shadow: 0 5px 0 #a66b38, 0 0 22px #ffca5a80, inset 0 2px 0 #fffbe6;
+  border: 2px solid #fff0b2;
+  box-sizing: border-box;
+}
+.app-shell .dock-submit > svg { margin-top: 17px; }
+.app-shell .dock-submit:disabled::before { opacity: .5; }
+.app-shell .dock-submit:not(:disabled) > svg { animation: dock-check-breathe 2.4s ease-in-out infinite; }
+@keyframes dock-check-breathe { 50% { transform: scale(1.1); } }
+.app-shell .dock-submit > svg { position: relative; z-index: 1; }
+.app-shell .dock-submit:disabled > svg { opacity: .9; }
+.app-shell .dock-submit .dock-label { display: none; }
+.app-shell .dock-submit { height: 66px; }
+.app-shell .dock-badge {
+  position: absolute;
+  top: -3px;
+  right: calc(50% - 34px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #ffd16b;
+  color: #3a2300;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0;
+  border: 2px solid #191d42;
+  box-sizing: content-box;
+}
+.app-shell .dock-hint:disabled .dock-badge { background: #6f6499; color: #d9d2f0; }
+
+.app-shell .bonus-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 9px;
+  margin-left: 8px;
+  border-radius: 11px;
+  border: 1px solid #ffffff26;
+  background: #ffffff10;
+  color: #ffe29a;
+  font-size: 11px;
+  font-weight: 900;
+}
+.app-shell .bonus-chip svg { color: #8ef3ff; }
+.app-shell .score-star { color: var(--arcade-gold); vertical-align: -2px; }
+.app-shell .back-home svg { display: block; }
+.app-shell .info-icon-button svg,
+.app-shell .meaning-toggle svg { display: block; margin: auto; }
+.app-shell .info-icon-button,
+.app-shell .meaning-toggle { display: grid; place-items: center; }
+
 .app-shell .interaction-note,
 .app-shell .feedback { display: none !important; }
 .app-shell .hint-message {
@@ -323,7 +434,7 @@
   position: absolute;
   z-index: 10;
   left: 50%;
-  bottom: 58px;
+  bottom: 84px;
   transform: translateX(-50%);
   width: min(88%,360px);
   margin: 0;
@@ -337,59 +448,6 @@
 .app-shell .word-learning strong { color: #ffe5a1; font-size: 15px; }
 .app-shell .word-learning span,
 .app-shell .word-learning small { color: #eee7ff; font-size: 11px; line-height: 1.45; }
-.app-shell .action-row {
-  width: 100%;
-  flex: 0 0 43px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 20px;
-  margin: 1px 0 0;
-}
-.app-shell .hint-button,
-.app-shell .submit-button {
-  width: 43px;
-  height: 43px;
-  padding: 0;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 19px;
-  box-shadow: 0 4px 0 #171747,0 7px 14px #03061988;
-}
-.app-shell .hint-button {
-  border: 1px solid #b29aff;
-  background: linear-gradient(145deg,#725bd0,#3b347f);
-  color: #fff0b8;
-}
-.app-shell .submit-button {
-  border: 1px solid #fff0b2;
-  background: linear-gradient(145deg,#ffe49a,#ffb94f);
-  color: #3b2550;
-  box-shadow: 0 4px 0 #a66b38,0 7px 14px #03061988,0 0 16px #ffca5a55;
-}
-.app-shell .bottom-row {
-  flex: 0 0 25px;
-  min-height: 25px;
-  margin: 0 2px;
-  justify-content: flex-end;
-}
-.app-shell .bottom-row .bonus-total {
-  margin-right: auto;
-  color: #ffe29a;
-  font-size: 11px;
-  font-weight: 900;
-}
-.app-shell .bottom-row > button {
-  width: 30px;
-  height: 27px;
-  padding: 0;
-  border: 1px solid #ffffff30;
-  border-radius: 50%;
-  background: #ffffff12;
-  color: #eee5ff;
-  font-size: 16px;
-}
 .app-shell .complete-banner {
   flex: 0 0 auto;
   margin: 0;
@@ -422,8 +480,8 @@
   .app-shell .crossword-cell { border-radius: 7px; }
   .app-shell .wheel-wrap { width: min(100%,min(36svh,300px)); max-height: 300px; }
   .app-shell .letter-tile { width: clamp(48px,13vw,58px); height: clamp(48px,13vw,58px); }
-  .app-shell .action-row { flex-basis: 39px; }
-  .app-shell .hint-button,.app-shell .submit-button { width: 39px; height: 39px; }
+  .app-shell .dock-btn::before { width: 42px; height: 42px; }
+  .app-shell .dock-submit::before { width: 52px; height: 52px; }
 }
 @media (max-height:740px) {
   .app-shell { padding-top: 3px; padding-bottom: 4px; }
@@ -431,8 +489,9 @@
   .app-shell .game-layout { gap: 2px; }
   .app-shell .progress-card { flex-basis: 29px; min-height: 29px; }
   .app-shell .wheel-wrap { width: min(100%,min(32svh,255px)); max-height: 255px; }
-  .app-shell .action-row { flex-basis: 36px; }
-  .app-shell .hint-button,.app-shell .submit-button { width: 36px; height: 36px; }
+  .app-shell .dock-btn::before { width: 38px; height: 38px; }
+  .app-shell .dock-submit::before { width: 46px; height: 46px; }
+  .app-shell .control-dock .dock-label { font-size: 8px; }
 }
 @media (prefers-reduced-motion:reduce) {
   .app-shell .crossword-cell,.app-shell .letter-tile,.app-shell .word-preview strong { animation:none !important; transition:none !important; }
