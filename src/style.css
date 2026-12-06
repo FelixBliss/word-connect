@@ -714,3 +714,36 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
   .app-shell .crossword-cell { border-radius:6px; }
 }
 @media (prefers-reduced-motion:reduce) { .app-shell .crossword-cell { animation:none !important;transition:none; } }
+
+/* Neon circular treatment for the gameplay arena only; home screen is unchanged. */
+.app-shell{--arena-cyan:#49eaff;--arena-violet:#a978ff;--arena-pink:#ff69dc;background:radial-gradient(ellipse at 50% 38%,#1b1c4b 0%,#10152f 58%,#080d20 100%);color:#f6f3ff}
+.app-shell .topbar{border-color:#4a3a75}
+.app-shell .brand-mark{border-radius:50%;background:radial-gradient(circle at 30% 22%,#b8faff,#46d8ff 45%,#5264ff);color:#10142d;box-shadow:0 0 18px #48ddff77,0 4px 0 #3443a0}
+.app-shell .back-home,.app-shell .top-pill,.app-shell .progress-card,.app-shell .word-panel,.app-shell .wheel-section{border-color:#6250a0;background:linear-gradient(145deg,#1c2149ed,#111a39f5);box-shadow:0 0 0 1px #8b72ff18,0 12px 32px #03061780,inset 0 1px #ffffff12}
+.app-shell .intro p{display:none}.app-shell .intro{padding:20px 0 12px}
+.app-shell .eyebrow,.app-shell .progress-copy>span,.app-shell .section-heading,.app-shell .wheel-heading{color:#9bdbff}
+.app-shell .progress-track{background:#282e60}.app-shell .progress-track span{background:linear-gradient(90deg,#45eaff,#b36cff);box-shadow:0 0 12px #65eaffaa}
+.app-shell .crossword-panel{border-radius:26px}
+.app-shell .crossword-stage{display:grid;place-items:center;min-height:190px;padding:12px;border-radius:50%;background:radial-gradient(circle,#24245b 0%,#151a43 65%,#111735);border:1px solid #7561d6;box-shadow:inset 0 0 28px #7d5cff2a,0 0 24px #6e56ff24;overflow:auto}
+.app-shell .crossword-board{gap:5px}
+.app-shell .crossword-cell{width:clamp(22px,5.8vw,34px);height:clamp(22px,5.8vw,34px);border-radius:50%;display:grid;place-items:center;border:1px solid #62549a;background:#20234d;color:#8f91c7;box-shadow:inset 0 1px #ffffff16,0 0 8px #765cff20;font:800 11px Manrope,sans-serif}
+.app-shell .crossword-cell.hidden-letter{border-color:#514c87;background:radial-gradient(circle at 30% 20%,#38366e,#1a1d49)}
+.app-shell .crossword-cell.revealed{color:#f5ffff;border-color:#72f3ff;background:radial-gradient(circle at 30% 20%,#7af5ff,#2878bd 60%,#243a92);box-shadow:0 0 7px #48eaff,0 0 17px #48eaff77,inset 0 1px 4px #ffffffaa}
+.app-shell .crossword-cell.junction{border-color:#ff8be8;box-shadow:0 0 8px #ff69dc,0 0 18px #ff69dc88}
+.app-shell .wheel-section{border-radius:28px}
+.app-shell .wheel-ring{border-color:#7561d6;background:radial-gradient(circle,#29265e 0%,#171d48 65%,#121a3b);box-shadow:inset 0 0 35px #0b102c,0 0 0 7px #8c6bff13,0 0 28px #6d5bff30}
+.app-shell .wheel-ring:before,.app-shell .wheel-ring:after{border-color:#a27dff88;box-shadow:0 0 12px #986cff22}
+.app-shell .letter-tile{width:clamp(46px,13vw,56px);height:clamp(46px,13vw,56px);border-radius:50%;border:1px solid #8b7bff;background:radial-gradient(circle at 28% 20%,#514b9c 0%,#292b69 58%,#171d4c);color:#f7f3ff;box-shadow:0 5px 0 #171942,0 9px 18px #030617aa,0 0 13px #8c70ff44,inset 0 2px 5px #ffffff2c}
+.app-shell .letter-tile.active{border-color:#b9ffff;background:radial-gradient(circle at 28% 20%,#d4ffff 0%,#55eaff 43%,#3476ff);color:#101b42;box-shadow:0 4px 0 #2544a0,0 0 12px #49eaff,0 0 28px #49eaffaa,inset 0 2px 5px #ffffffcc}
+.app-shell .word-preview strong{color:#e9ffff;text-shadow:0 0 14px #51eaff99}
+.app-shell .feedback{border-radius:18px;border-color:#6152a0;background:#141b40}
+.app-shell .hint-button,.app-shell .submit-button{height:46px;border-radius:50%;width:46px;justify-self:center;font-size:0;display:grid;place-items:center;position:relative}
+.app-shell .hint-button:before{content:"✦";font-size:19px;color:#e8d6ff;text-shadow:0 0 10px #c48aff}
+.app-shell .action-row{grid-template-columns:54px 1fr;align-items:center}
+.app-shell .hint-button{background:radial-gradient(circle at 30% 20%,#6555aa,#252454);border:1px solid #aa8cff;box-shadow:0 0 16px #a978ff44}
+.app-shell .submit-button{width:100%;border-radius:24px;font-size:10px;background:linear-gradient(100deg,#54eaff,#8a76ff);color:#101633;box-shadow:0 0 18px #55dfff55}
+.app-shell .text-button{color:#71eaff}
+.app-shell .bonus-row b{border-radius:20px;border-color:#a66bdb;background:#41265d;color:#f7d9ff}
+.app-shell .bottom-icon{border-radius:50%;background:#29265f;box-shadow:0 0 14px #a978ff55}
+.app-shell .complete-banner{border-radius:24px;border-color:#63eaff;background:linear-gradient(110deg,#172c55,#292052)}
+@media(max-width:480px){.app-shell{padding-left:12px;padding-right:12px}.app-shell .crossword-stage{min-height:168px}.app-shell .crossword-board{gap:3px}.app-shell .crossword-cell{width:clamp(19px,5.2vw,25px);height:clamp(19px,5.2vw,25px);font-size:9px}.app-shell .wheel-section{padding:13px 10px 15px}}
