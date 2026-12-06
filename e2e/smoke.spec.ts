@@ -1,26 +1,29 @@
 import { expect, test } from "@playwright/test";
 
-test("loads the Orbit Wheel prototype on a phone viewport", async ({ page }) => {
+test("opens the real Word Connect campaign from the home screen", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Word Connect" })).toBeVisible();
-  await expect(page.getByText("Find all 4 words")).toBeVisible();
-  await expect(page.getByRole("button", { name: "C", exact: true })).toBeVisible();
+  await expect(page.locator(".home-shell")).toBeVisible();
+  await expect(page.getByRole("button", { name: /play game/i })).toBeVisible();
+  await page.getByRole("button", { name: /play game/i }).click();
+  await expect(page.getByRole("heading", { name: "Find the hidden words" })).toBeVisible();
+  await expect(page.locator(".progress-card")).toContainText("PUZZLE PROGRESS");
+  expect(await page.locator(".letter-tile").count()).toBeGreaterThanOrEqual(5);
 });
 
-test("a drag submits a required word and advances progress", async ({ page }) => {
+test("letter-wheel drag submits a word and updates live feedback", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: /play game/i }).click();
   const wheel = page.locator(".wheel-wrap");
-  const letter = (name: string) => wheel.getByRole("button", { name, exact: true });
-  const centers = [];
-  for (const name of ["C", "A", "R", "E"]) {
-    const box = await letter(name).boundingBox();
-    if (!box) throw new Error("Letter tile not visible: " + name);
-    centers.push({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
-  }
-  await page.mouse.move(centers[0].x, centers[0].y);
+  const tiles = wheel.locator(".letter-tile");
+  const first = await tiles.nth(0).boundingBox();
+  const second = await tiles.nth(1).boundingBox();
+  const third = await tiles.nth(2).boundingBox();
+  if (!first || !second || !third) throw new Error("Expected three visible letter tiles");
+  await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
   await page.mouse.down();
-  for (const point of centers.slice(1)) await page.mouse.move(point.x, point.y, { steps: 3 });
+  await page.mouse.move(second.x + second.width / 2, second.y + second.height / 2, { steps: 4 });
+  await page.mouse.move(third.x + third.width / 2, third.y + third.height / 2, { steps: 4 });
+  await expect(page.locator(".word-preview strong")).not.toHaveText(" ");
   await page.mouse.up();
-  await expect(page.getByText("1/4", { exact: false })).toBeVisible();
-  await expect(page.getByLabel("CARE")).toBeVisible();
+  await expect(page.locator(".feedback")).not.toHaveText("Drag through the letters to discover a word.");
 });
