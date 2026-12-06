@@ -160,7 +160,7 @@ function HomeScreen({ onPlay, level, stars, dailyCompleted }: { onPlay: (config:
         </nav>
       </section>
       {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={48} onBack={closePanel} onSelect={(mode) => mode === "solo" ? setPanel("levels") : start({ mode: "computer" })} /></div>
-        : panel === "levels" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose a level"><LevelsScreen current={level} onBack={() => setPanel("modes")} onPlay={(chosen) => { if (chosen === level) start({ mode: "campaign" }); }} /></div>
+        : panel === "levels" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose a level"><LevelsScreen current={level} starsByLevel={save.levelStars} onBack={() => setPanel("modes")} onPlay={(chosen) => { if (chosen === level) start({ mode: "campaign" }); }} /></div>
         : panel && <div className="home-modal-backdrop" role="presentation" onClick={closePanel}>
         <section className="home-modal" role="dialog" aria-modal="true" aria-labelledby="home-modal-title" onClick={(event) => event.stopPropagation()}>
           <button className="modal-close" onClick={closePanel} aria-label="Close">×</button>
@@ -183,7 +183,7 @@ const positions = (count: number) => Array.from({ length: count }, (_, index) =>
   return { left: (50 + Math.cos(angle) * 40) + "%", top: (50 + Math.sin(angle) * 40) + "%" };
 });
 
-function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }: { config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number) => void; onDailyComplete: (score: number) => void }) {
+function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }: { config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number, baseScore: number) => void; onDailyComplete: (score: number) => void }) {
   const [puzzle] = useState(() => puzzleFor(config, level));
   const [game, setGame] = useState<GameState>(() => createGame(puzzle));
   const gameRef = useRef(game);
@@ -426,7 +426,7 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
         {game.completed && <Confetti />}
         {computerLost && <div role="alert" className="computer-result"><strong>THE COMPUTER WON</strong><span>It found all the words first. Try another round.</span><button onClick={onHome}>BACK TO MODES</button></div>}
         {game.completed && <div className="complete-banner"><div><span className="eyebrow">PUZZLE COMPLETE</span><h2>Beautifully connected!</h2><p>{game.score} points earned · {game.foundBonus.length} bonus words found</p></div>
-          {config.mode === "daily" ? <button onClick={() => onDailyComplete(game.score)}>Finish <span>→</span></button> : <button onClick={() => onLevelComplete(game.score)}>{config.mode === "campaign" ? "Next level" : config.mode === "computer" ? "Finish" : config.mode === "endless" ? "Next round" : "Play again"} <span>→</span></button>}
+          {config.mode === "daily" ? <button onClick={() => onDailyComplete(game.score)}>Finish <span>→</span></button> : <button onClick={() => onLevelComplete(game.score, game.puzzle.requiredWords.reduce((sum, word) => sum + word.length * 10, 0))}>{config.mode === "campaign" ? "Next level" : config.mode === "computer" ? "Finish" : config.mode === "endless" ? "Next round" : "Play again"} <span>→</span></button>}
         </div>}
       </section>
       
@@ -461,9 +461,9 @@ export default function App() {
     setSave(result.save);
     setConfig(null);
   };
-  const completeLevel = (score: number) => {
+  const completeLevel = (score: number, baseScore: number) => {
     if (config?.mode === "computer") { setConfig(null); return; }
-    const next = recordLevelCompletion(save, "campaign", score, 1);
+    const next = recordLevelCompletion(save, "campaign", score, 1, save.campaignLevel, baseScore);
     persistSave(next);
     setSave(next);
     if (config?.mode === "campaign") setConfig({ mode: "campaign" });
