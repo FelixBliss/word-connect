@@ -94,7 +94,7 @@ function puzzleFor(config: GameConfig, level: number) {
   });
 }
 
-function HomeScreen({ onPlay, level, stars }: { onPlay: (config: GameConfig) => void; level: number; stars: number }) {
+function HomeScreen({ onPlay, level, stars, dailyCompleted }: { onPlay: (config: GameConfig) => void; level: number; stars: number; dailyCompleted: boolean }) {
   const [panel, setPanel] = useState<HomePanel>(null);
   const [heroSelection, setHeroSelection] = useState<number[]>([]);
   const [customLength, setCustomLength] = useState<"3" | "4" | "5">("4");
@@ -202,7 +202,7 @@ function HomeScreen({ onPlay, level, stars }: { onPlay: (config: GameConfig) => 
             <label>REQUIRED WORDS<select value={customRequiredCount} onChange={(event) => setCustomRequiredCount(event.target.value as "3" | "4" | "5" | "6" | "7")}>{[3, 4, 5, 6, 7].map((count) => <option key={count} value={count}>{count} words</option>)}</select></label>
             <button className="modal-primary" onClick={() => start({ mode: "custom", length: Number(customLength) as 3 | 4 | 5, register: customRegister, difficulty: customDifficulty, requiredCount: Number(customRequiredCount) as 3 | 4 | 5 | 6 | 7 })}>CREATE MY PUZZLE</button>
           </div>}
-          {panel === "daily" && <><p>Today's challenge is generated from the UTC date, so the same wheel is available throughout the day—even offline.</p><button className="modal-primary" onClick={() => start({ mode: "daily" })}>PLAY TODAY'S PUZZLE</button></>}
+          {panel === "daily" && <><p>{dailyCompleted ? "You have completed today's challenge. You can replay it, but daily points are awarded only once per date." : "Today's challenge is generated from the UTC date, so the same wheel is available throughout the day—even offline."}</p><button className="modal-primary" onClick={() => start({ mode: "daily" })}>{dailyCompleted ? "REPLAY TODAY'S PUZZLE" : "PLAY TODAY'S PUZZLE"}</button></>}
           {panel === "rewards" && <><p>Stars are earned by completing campaign levels. Your progress is saved on this device.</p><div className="reward-empty"><span>★</span><b>{stars} STARS COLLECTED</b><small>{level - 1} campaign levels completed</small></div></>}
           {panel === "settings" && <div className="setting-line"><span><b>Game settings</b></span></div>}
         </section>
@@ -414,7 +414,7 @@ export default function App() {
     else setConfig(null);
   };
   useEffect(() => { persistSave(save); }, [save]);
-  if (!config) return <HomeScreen onPlay={startGame} level={save.campaignLevel} stars={save.stars} />;
+  if (!config) return <HomeScreen onPlay={startGame} level={save.campaignLevel} stars={save.stars} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} />;
   const activeLevel = config.mode === "campaign" ? save.campaignLevel : config.mode === "endless" ? endlessRound : 1;
   return <GameScreen key={config.mode + "-" + activeLevel + "-" + (config.mode === "random" ? endlessRound : "")} config={config} level={activeLevel} onHome={() => setConfig(null)} onLevelComplete={completeLevel} onDailyComplete={completeDaily} />;
 }
