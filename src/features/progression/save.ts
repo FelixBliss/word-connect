@@ -1,4 +1,5 @@
 import { MISSION_STARS } from "../daily/missions";
+import { START_CREDITS } from "../credits/credits";
 
 export type SaveData = {
   campaignLevel: number;
@@ -17,6 +18,12 @@ export type SaveData = {
   /** Days in a row the daily challenge has been completed, ending on lastDaily. */
   streak: number;
   lastDaily: string;
+  /** Hint currency: earned from words and puzzles, spent on hints. */
+  credits: number;
+  /** Puzzles completed in a row, without leaving one unfinished. */
+  winRun: number;
+  /** Ids of unlocked badges. */
+  badges: string[];
 };
 
 /** Stars for each daily completion, plus a bonus on every streak milestone. */
@@ -27,7 +34,7 @@ export const STREAK_BONUS_STARS = 5;
 export const SAVE_KEY = "word-connect-save-v1";
 
 export function createInitialSave(): SaveData {
-  return { campaignLevel: 1, stars: 0, totalScore: 0, completedDaily: [], endlessBest: 0, levelStars: {}, bonusStars: 0, foundWords: [], missionDates: [], streak: 0, lastDaily: "" };
+  return { campaignLevel: 1, stars: 0, totalScore: 0, completedDaily: [], endlessBest: 0, levelStars: {}, bonusStars: 0, foundWords: [], missionDates: [], streak: 0, lastDaily: "", credits: START_CREDITS, winRun: 0, badges: [] };
 }
 
 function safeInteger(value: unknown, minimum = 0): number {
@@ -112,6 +119,11 @@ export function parseSave(raw: string | null): SaveData {
         : [],
       streak: safeInteger(parsed.streak),
       lastDaily: typeof parsed.lastDaily === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.lastDaily) ? parsed.lastDaily : "",
+      credits: parsed.credits === undefined ? START_CREDITS : safeInteger(parsed.credits),
+      winRun: safeInteger(parsed.winRun),
+      badges: Array.isArray(parsed.badges)
+        ? [...new Set(parsed.badges.filter((value): value is string => typeof value === "string" && /^[a-z-]{1,40}$/.test(value)))]
+        : [],
     };
   } catch {
     return createInitialSave();

@@ -37,6 +37,9 @@ describe("local progression save", () => {
       bonusStars: 0,
       foundWords: [],
       missionDates: [],
+      credits: 10,
+      winRun: 0,
+      badges: [],
       streak: 0,
       lastDaily: "",
     });
