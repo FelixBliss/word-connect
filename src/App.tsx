@@ -7,6 +7,7 @@ import { createPuzzle } from "./features/puzzle/generator";
 import { buildCrosswordLayout } from "./features/board/crossword";
 import { vocabulary } from "./features/vocabulary/catalog";
 import { buildVocabularyIndex } from "./features/vocabulary/normalize";
+import { hintClue } from "./features/hints/clue";
 import type { Difficulty, VocabularyRegister } from "./features/vocabulary/types";
 import { BackIcon, DefinitionIcon, GemIcon, HintIcon, InfoIcon, RestartIcon, ShuffleIcon, StarIcon } from "./components/GameIcons";
 import { Confetti } from "./components/Confetti";
@@ -309,11 +310,13 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
     setMessage("Wheel shuffled. Find another connection.");
   };
   const revealHint = () => {
-    const next = game.puzzle.requiredWords.find((word) => !game.foundRequired.includes(word));
+    // Each hint moves on to the next unfound word, so repeated taps don't repeat the same clue.
+    const unfound = game.puzzle.requiredWords.filter((word) => !game.foundRequired.includes(word));
+    const next = unfound[Math.min(hintCount, unfound.length - 1)];
     if (!next) return;
     setHintCount((count) => count + 1);
     playSfx("hint");
-    setHint("A required answer begins with " + next[0] + " and contains " + next.length + " letters.");
+    setHint(hintClue(next, wordIndex.get(next)));
   };
   const reset = () => {
     dragging.current = false;
