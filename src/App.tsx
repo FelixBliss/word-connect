@@ -381,7 +381,6 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
     setMessage("Puzzle reset. Find every required word.");
   };
   const foundEntry = lastFound ? wordIndex.get(lastFound) : undefined;
-  const modeLabel = config.mode === "campaign" ? "CAMPAIGN · LEVEL " + level : config.mode === "daily" ? "DAILY CHALLENGE" : config.mode === "endless" ? "ENDLESS · ROUND " + level : config.mode === "custom" ? "CUSTOM PUZZLE" : "RANDOM PLAY";
 
   return (
     <main className="app-shell">
