@@ -222,6 +222,7 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
   const [hint, setHint] = useState("");
   const [lastFound, setLastFound] = useState("");
   const [hintCount, setHintCount] = useState(0);
+  const [boardInfoOpen, setBoardInfoOpen] = useState(false);
   const wheelRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
   const pathRef = useRef<string[]>([]);
@@ -394,7 +395,8 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
           <div className="progress-bottom"><span>{game.completed ? "All required words discovered" : "Find all " + game.puzzle.requiredWords.length + " words · " + (game.puzzle.targetLength ? game.puzzle.targetLength + " letters each" : "mixed word lengths")}</span><span className="score"><b>✦</b> {game.score} pts</span></div>
         </section>
         <section className="word-panel crossword-panel">
-          <div className="section-heading"><span>WORD NETWORK</span><span className="muted">{game.foundRequired.length} OF {game.puzzle.requiredWords.length} FOUND</span></div>
+          <div className="section-heading"><span>WORD NETWORK</span><span className="muted">{game.foundRequired.length} OF {game.puzzle.requiredWords.length} FOUND</span><button className="info-icon-button" type="button" aria-label="Word board information" aria-expanded={boardInfoOpen} onClick={() => setBoardInfoOpen((open) => !open)}>i</button></div>
+          {boardInfoOpen && <p className="board-info">Required words light up on this shared-letter board when you release a valid answer. Bonus words earn points but do not change the board.</p>}
           {crossword ? <div className="crossword-stage" aria-label="Interconnected word board. Shared letters are single junction tiles.">
             <div className="crossword-board" style={{ gridTemplateColumns: `repeat(${crossword.width}, minmax(0, 1fr))` }}>
               {crossword.cells.map((cell) => {
