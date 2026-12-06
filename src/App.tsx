@@ -91,7 +91,6 @@ function puzzleFor(config: GameConfig, level: number) {
 
 function HomeScreen({ onPlay, level, stars }: { onPlay: (config: GameConfig) => void; level: number; stars: number }) {
   const [panel, setPanel] = useState<HomePanel>(null);
-  const [light, setLight] = useState(false);
   const [heroSelection, setHeroSelection] = useState<number[]>([]);
   const [customLength, setCustomLength] = useState<"3" | "4" | "5">("4");
   const [customRegister, setCustomRegister] = useState<VocabularyRegister>("General");
@@ -141,7 +140,7 @@ function HomeScreen({ onPlay, level, stars }: { onPlay: (config: GameConfig) => 
   const start = (config: GameConfig) => { closePanel(); onPlay(config); };
 
   return (
-    <main className={"home-shell " + (light ? "home-light" : "")}>
+    <main className="home-shell">
       <div className="cosmos-stars" aria-hidden="true">
         {Array.from({ length: 34 }, (_, i) => <i key={i} style={{ left: ((i * 37 + 11) % 97) + "%", top: ((i * 53 + 7) % 96) + "%", animationDelay: ((i % 7) * -0.7) + "s", opacity: 0.25 + (i % 5) * 0.12 }} />)}
       </div>
@@ -150,7 +149,6 @@ function HomeScreen({ onPlay, level, stars }: { onPlay: (config: GameConfig) => 
         <button className="home-settings" aria-label="Settings" onClick={() => setPanel("settings")}>⚙</button>
       </header>
       <section className="home-hero">
-        <div className="orbit-kicker"><span /> YOUR NEXT WORD ADVENTURE <span /></div>
         <div className={"hero-wheel " + (heroSelection.length ? "hero-wheel-active" : "")}
           aria-label="Interactive letter wheel. Touch and drag across the letters to spell CONNECT."
           onPointerDown={beginHeroDrag} onPointerMove={moveHeroDrag} onPointerUp={endHeroDrag} onPointerCancel={endHeroDrag}>
@@ -160,13 +158,11 @@ function HomeScreen({ onPlay, level, stars }: { onPlay: (config: GameConfig) => 
             {nodes.map((node) => <circle key={node.index} cx={node.x} cy={node.y} r="1.6" fill="#ffe3a0" />)}
             {heroLine.length > 1 && <polyline className="hero-selection-line" points={heroLine.map((node) => node.x + "," + node.y).join(" ")} fill="none" stroke="#fff0b2" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />}
           </svg>
-          <div className="hero-hub"><span>{heroSelection.length ? "YOUR WORD" : "MAKE"}</span><strong>{heroSelection.map((index) => letters[index]).join("") || "WORD"}</strong><span>{heroSelection.length === 7 ? "NICE!" : "MAGIC"}</span></div>
+          <div className="hero-hub"><strong>{heroSelection.map((index) => letters[index]).join("") || "WORD"}</strong></div>
           {nodes.map((node) => <div className={"hero-letter letter-" + node.index + (heroSelection.includes(node.index) ? " is-selected" : "")} key={node.index} style={{ left: node.x + "%", top: node.y + "%" }}>{node.letter}</div>)}
           <div className="wheel-glint glint-a" /><div className="wheel-glint glint-b" />
         </div>
         <div className="home-title-lockup"><span>WORD</span><strong>CONNECT</strong></div>
-        <p className="home-tagline">Swipe. Connect. Discover.</p>
-        <p className="home-subtitle">A new puzzle every time you play.</p>
       </section>
       <section className="home-actions">
         <button className="play-cta" onClick={() => start({ mode: "campaign" })}>
@@ -180,7 +176,6 @@ function HomeScreen({ onPlay, level, stars }: { onPlay: (config: GameConfig) => 
           <button className="feature-card reward-card" onClick={() => setPanel("rewards")}><span className="feature-icon">♜</span><strong>REWARDS</strong></button>
         </nav>
       </section>
-      <footer className="home-footer"><span>THINK <i>✦</i> CONNECT <i>✦</i> DISCOVER</span><span>WORD CONNECT</span></footer>
       {panel && <div className="home-modal-backdrop" role="presentation" onClick={closePanel}>
         <section className="home-modal" role="dialog" aria-modal="true" aria-labelledby="home-modal-title" onClick={(event) => event.stopPropagation()}>
           <button className="modal-close" onClick={closePanel} aria-label="Close">×</button>
@@ -202,7 +197,7 @@ function HomeScreen({ onPlay, level, stars }: { onPlay: (config: GameConfig) => 
           </div>}
           {panel === "daily" && <><p>Today's challenge is generated from the UTC date, so the same wheel is available throughout the day—even offline.</p><button className="modal-primary" onClick={() => start({ mode: "daily" })}>PLAY TODAY'S PUZZLE</button></>}
           {panel === "rewards" && <><p>Stars are earned by completing campaign levels. Your progress is saved on this device.</p><div className="reward-empty"><span>★</span><b>{stars} STARS COLLECTED</b><small>{level - 1} campaign levels completed</small></div></>}
-          {panel === "settings" && <div className="setting-line"><span><b>Bright theme</b><small>Switch the home screen atmosphere</small></span><button className={"theme-switch " + (light ? "is-on" : "")} onClick={() => setLight(!light)} aria-label="Toggle bright theme"><i /></button></div>}
+          {panel === "settings" && <div className="setting-line"><span><b>Game settings</b></span></div>}
         </section>
       </div>}
     </main>
