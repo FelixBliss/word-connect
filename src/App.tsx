@@ -8,6 +8,8 @@ import { buildVocabularyIndex } from "./features/vocabulary/normalize";
 import type { Difficulty, VocabularyRegister } from "./features/vocabulary/types";
 import { BackIcon, DefinitionIcon, GemIcon, HintIcon, InfoIcon, RestartIcon, ShuffleIcon, StarIcon } from "./components/GameIcons";
 import { Confetti } from "./components/Confetti";
+import { playSfx, setSfxEnabled, sfxEnabled } from "./audio/sfx";
+import { musicEnabled, setMusicEnabled, startMusic } from "./audio/music";
 import { parseSave, recordDailyCompletion, recordLevelCompletion, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
 
 type PlayMode = "campaign" | "daily" | "endless" | "random" | "custom";
@@ -126,6 +128,7 @@ function HomeScreen({ onPlay, level, stars, dailyCompleted, endlessBest }: { onP
     const next = [index];
     heroSelectionRef.current = next;
     setHeroSelection(next);
+    playSfx("tick", 0);
     if (navigator.vibrate) navigator.vibrate(8);
   };
   const moveHeroDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -135,6 +138,7 @@ function HomeScreen({ onPlay, level, stars, dailyCompleted, endlessBest }: { onP
     const next = [...heroSelectionRef.current, index];
     heroSelectionRef.current = next;
     setHeroSelection(next);
+    playSfx("tick", next.length - 1);
     if (navigator.vibrate) navigator.vibrate(5);
   };
   const endHeroDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -144,7 +148,7 @@ function HomeScreen({ onPlay, level, stars, dailyCompleted, endlessBest }: { onP
   };
   const heroLine = heroSelection.map((index) => nodes[index]).filter(Boolean);
   const closePanel = () => setPanel(null);
-  const start = (config: GameConfig) => { closePanel(); onPlay(config); };
+  const start = (config: GameConfig) => { playSfx("start"); startMusic(); closePanel(); onPlay(config); };
 
   return (
     <main className="home-shell">
@@ -197,7 +201,10 @@ function HomeScreen({ onPlay, level, stars, dailyCompleted, endlessBest }: { onP
           </div>}
           {panel === "daily" && <><p>{dailyCompleted ? "You have completed today's challenge. You can replay it, but daily points are awarded only once per date." : "Today's challenge is generated from the UTC date, so the same wheel is available throughout the day—even offline."}</p><button className="modal-primary" onClick={() => start({ mode: "daily" })}>{dailyCompleted ? "REPLAY TODAY'S PUZZLE" : "PLAY TODAY'S PUZZLE"}</button></>}
           {panel === "rewards" && <><p>Stars are earned by completing campaign levels. Your progress is saved on this device.</p><div className="reward-empty"><span>★</span><b>{stars} STARS COLLECTED</b><small>{level - 1} campaign levels completed</small></div></>}
-          {panel === "settings" && <div className="setting-line"><span><b>Game settings</b></span></div>}
+          {panel === "settings" && <>
+            <div className="setting-line"><span><b>Sound effects</b><small>Tones for connecting, finding words and completing puzzles.</small></span><SoundToggle /></div>
+            <div className="setting-line"><span><b>Music</b><small>A soft loop that plays during games.</small></span><MusicToggle /></div>
+          </>}
         </section>
       </div>}
     </main>
@@ -247,14 +254,17 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
     if (result.status === "required") {
       setLastFound(result.word);
       setMessage(result.completed ? "Every required word found. Level complete!" : result.word + " discovered · +" + result.score + " points");
+      playSfx(result.completed ? "complete" : "found");
       if (navigator.vibrate) navigator.vibrate(result.completed ? [18, 35, 24] : 12);
     } else if (result.status === "bonus") {
       setLastFound(result.word);
       setMessage("Bonus discovery: " + result.word + " · +" + result.score + " points");
+      playSfx("bonus");
       if (navigator.vibrate) navigator.vibrate(8);
     } else if (result.status === "duplicate") setMessage(result.word + " has already been discovered.");
     else if (result.status === "not-found") setMessage(result.word + " is not in this puzzle's vocabulary. Try another word.");
     else setMessage("Use each letter tile only once in a word.");
+    if (result.status === "duplicate" || result.status === "not-found" || result.status === "invalid-path") playSfx("miss");
     setGame(submitted.state);
   };
 
@@ -272,6 +282,7 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
     dragging.current = true;
     pathRef.current = [id];
     setSelected([id]);
+    playSfx("tick", 0);
     setMessage("Keep connecting letters. Release to submit.");
   };
   const addTile = (id: string) => {
@@ -280,6 +291,7 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
     if (next === pathRef.current) return;
     pathRef.current = next;
     setSelected(next);
+    playSfx("tick", next.length - 1);
   };
 
   useEffect(() => {
@@ -327,12 +339,14 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
   }, []);
   const shuffle = () => {
     setGame((current) => ({ ...current, tiles: [...current.tiles].sort(() => Math.random() - 0.5) }));
+    playSfx("shuffle");
     setMessage("Wheel shuffled. Find another connection.");
   };
   const revealHint = () => {
     const next = game.puzzle.requiredWords.find((word) => !game.foundRequired.includes(word));
     if (!next) return;
     setHintCount((count) => count + 1);
+    playSfx("hint");
     setHint("A required answer begins with " + next[0] + " and contains " + next.length + " letters.");
   };
   const reset = () => {
@@ -426,6 +440,20 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
       
     </main>
   );
+}
+
+function Switch({ on, label, onToggle }: { on: boolean; label: string; onToggle: (next: boolean) => void }) {
+  return <button className={"sound-toggle" + (on ? " is-on" : "")} role="switch" aria-checked={on} aria-label={label} onClick={() => onToggle(!on)}><i /></button>;
+}
+
+function SoundToggle() {
+  const [on, setOn] = useState(sfxEnabled);
+  return <Switch on={on} label="Sound effects" onToggle={(next) => { setSfxEnabled(next); setOn(next); if (next) playSfx("hint"); }} />;
+}
+
+function MusicToggle() {
+  const [on, setOn] = useState(musicEnabled);
+  return <Switch on={on} label="Music" onToggle={(next) => { setMusicEnabled(next); setOn(next); }} />;
 }
 
 export default function App() {
