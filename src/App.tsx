@@ -70,6 +70,7 @@ function puzzleFor(config: GameConfig, level: number) {
       targetLength: lengths[seed % lengths.length],
       register: registers[Math.floor(seed / 7) % registers.length],
       difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
+      requiredCount: 3 + (seed % 5),
       seed,
     });
   }
