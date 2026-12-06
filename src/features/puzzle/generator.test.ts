@@ -43,4 +43,10 @@ describe("shared-wheel puzzle generation", () => {
     expect(puzzle.bonusWords).toEqual(analysis.words.filter((word) => !puzzle.requiredWords.includes(word)));
     expect(puzzle.bonusWords.some((word) => !puzzle.requiredWords.includes(word))).toBe(true);
   });
+  it("can narrow a puzzle to three- and four-letter bonus answers", () => {
+    const puzzle = createPuzzle({ targetLength: 4, allowedLengths: [3, 4], register: "General", difficulty: "Beginner", seed: 91 });
+    expect(puzzle.allowedLengths).toEqual([3, 4]);
+    expect(puzzle.bonusWords.every((word) => word.length === 3 || word.length === 4)).toBe(true);
+    expect(validatePuzzle(puzzle)).toEqual([]);
+  });
 });
