@@ -452,3 +452,28 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
   .home-shell .hero-letter { animation:none; }
   .home-shell .play-cta:before { animation:none; }
 }
+
+
+/* User-requested home screen simplification: dark cosmic theme only */
+.home-shell .orbit-kicker,
+.home-shell .home-tagline,
+.home-shell .home-subtitle,
+.home-shell .home-footer,
+.home-shell .play-copy small { display:none !important; }
+.home-shell .hero-hub { width:31%; min-width:0; overflow:hidden; padding:0 5px; }
+.home-shell .hero-hub strong {
+  display:block;
+  width:100%;
+  max-width:100%;
+  padding:0 2px;
+  overflow:hidden;
+  white-space:nowrap;
+  text-align:center;
+  text-overflow:clip;
+  font-size:clamp(9px,2.8vw,14px);
+  line-height:1;
+  letter-spacing:.15px;
+  transform:scaleX(.94);
+}
+.home-shell .play-copy { align-items:flex-start; }
+.home-shell .play-copy strong { font-size:clamp(18px,5vw,22px); letter-spacing:1.5px; }
