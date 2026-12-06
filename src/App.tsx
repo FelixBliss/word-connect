@@ -8,6 +8,7 @@ import type { Difficulty, VocabularyRegister } from "./features/vocabulary/types
 import { BackIcon, DefinitionIcon, GemIcon, HintIcon, InfoIcon, RestartIcon, ShuffleIcon, StarIcon } from "./components/GameIcons";
 import { Confetti } from "./components/Confetti";
 import { playSfx, setSfxEnabled, sfxEnabled } from "./audio/sfx";
+import { musicEnabled, setMusicEnabled, startMusic } from "./audio/music";
 import { parseSave, recordDailyCompletion, recordLevelCompletion, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
 
 type PlayMode = "campaign" | "daily" | "endless" | "random" | "custom";
@@ -146,7 +147,7 @@ function HomeScreen({ onPlay, level, stars, dailyCompleted }: { onPlay: (config:
   };
   const heroLine = heroSelection.map((index) => nodes[index]).filter(Boolean);
   const closePanel = () => setPanel(null);
-  const start = (config: GameConfig) => { playSfx("start"); closePanel(); onPlay(config); };
+  const start = (config: GameConfig) => { playSfx("start"); startMusic(); closePanel(); onPlay(config); };
 
   return (
     <main className="home-shell">
@@ -207,7 +208,10 @@ function HomeScreen({ onPlay, level, stars, dailyCompleted }: { onPlay: (config:
           </div>}
           {panel === "daily" && <><p>{dailyCompleted ? "You have completed today's challenge. You can replay it, but daily points are awarded only once per date." : "Today's challenge is generated from the UTC date, so the same wheel is available throughout the day—even offline."}</p><button className="modal-primary" onClick={() => start({ mode: "daily" })}>{dailyCompleted ? "REPLAY TODAY'S PUZZLE" : "PLAY TODAY'S PUZZLE"}</button></>}
           {panel === "rewards" && <><p>Stars are earned by completing campaign levels. Your progress is saved on this device.</p><div className="reward-empty"><span>★</span><b>{stars} STARS COLLECTED</b><small>{level - 1} campaign levels completed</small></div></>}
-          {panel === "settings" && <div className="setting-line"><span><b>Sound effects</b><small>Tones for connecting, finding words and completing puzzles.</small></span><SoundToggle /></div>}
+          {panel === "settings" && <>
+            <div className="setting-line"><span><b>Sound effects</b><small>Tones for connecting, finding words and completing puzzles.</small></span><SoundToggle /></div>
+            <div className="setting-line"><span><b>Music</b><small>A soft loop that plays during games.</small></span><MusicToggle /></div>
+          </>}
         </section>
       </div>}
     </main>
@@ -445,15 +449,18 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
   );
 }
 
+function Switch({ on, label, onToggle }: { on: boolean; label: string; onToggle: (next: boolean) => void }) {
+  return <button className={"sound-toggle" + (on ? " is-on" : "")} role="switch" aria-checked={on} aria-label={label} onClick={() => onToggle(!on)}><i /></button>;
+}
+
 function SoundToggle() {
   const [on, setOn] = useState(sfxEnabled);
-  const toggle = () => {
-    const next = !on;
-    setSfxEnabled(next);
-    setOn(next);
-    if (next) playSfx("hint");
-  };
-  return <button className={"sound-toggle" + (on ? " is-on" : "")} role="switch" aria-checked={on} aria-label="Sound effects" onClick={toggle}><i /></button>;
+  return <Switch on={on} label="Sound effects" onToggle={(next) => { setSfxEnabled(next); setOn(next); if (next) playSfx("hint"); }} />;
+}
+
+function MusicToggle() {
+  const [on, setOn] = useState(musicEnabled);
+  return <Switch on={on} label="Music" onToggle={(next) => { setMusicEnabled(next); setOn(next); }} />;
 }
 
 export default function App() {

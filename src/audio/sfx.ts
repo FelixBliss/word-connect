@@ -30,8 +30,9 @@ export function setSfxEnabled(next: boolean): void {
   }
 }
 
-function context(): AudioContext | null {
-  if (!enabled || typeof window === "undefined") return null;
+/** The shared audio context, created on first use. Used by sound effects and music. */
+export function sharedContext(): AudioContext | null {
+  if (typeof window === "undefined") return null;
   const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) return null;
   try {
@@ -41,6 +42,10 @@ function context(): AudioContext | null {
   } catch {
     return null;
   }
+}
+
+function context(): AudioContext | null {
+  return enabled ? sharedContext() : null;
 }
 
 function tone(c: AudioContext, freq: number, at: number, dur: number, type: OscillatorType, gain: number, slideTo?: number) {
