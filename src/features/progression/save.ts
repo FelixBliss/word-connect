@@ -39,7 +39,7 @@ export function parseSave(raw: string | null): SaveData {
           typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)))]
       : [];
     const levelStars = sanitizeLevelStars(parsed.levelStars);
-    const hasLevelStars = parsed.levelStars !== undefined;
+    const hasLevelStars = Object.keys(levelStars).length > 0;
     return {
       campaignLevel: safeInteger(parsed.campaignLevel, 1),
       stars: hasLevelStars ? Object.values(levelStars).reduce((sum, rating) => sum + rating, 0) : safeInteger(parsed.stars),
