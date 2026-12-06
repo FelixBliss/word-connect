@@ -8,11 +8,11 @@ const sourceFiles = ["en_US.txt", "en_GB-ise.txt"];
 const sourceBase = "https://raw.githubusercontent.com/en-wl/wordlist-diff/" + sourceRevision;
 const exclusionPath = resolve(root, "scripts/word-exclusions.txt");
 const outputPath = resolve(root, "src/features/vocabulary/lexicon.txt");
-const generatedHeader = "# ESDB source revision: " + sourceRevision + "\\n";
+const generatedHeader = "# ESDB source revision: " + sourceRevision + "\n";
 
 try {
   const existing = await readFile(outputPath, "utf8");
-  if (existing.startsWith(generatedHeader) && existing.split(/\\r?\\n/).length > 10000) {
+  if (existing.startsWith(generatedHeader) && existing.split(/\r?\n/).length > 10000) {
     console.log("Reusing generated offline lexicon for pinned ESDB revision " + sourceRevision + ".");
     process.exit(0);
   }
@@ -45,7 +45,7 @@ if (sorted.length < 10000) {
 }
 
 await mkdir(dirname(outputPath), { recursive: true });
-await writeFile(outputPath, sorted.join("\n") + "\n", "utf8");
+await writeFile(outputPath, generatedHeader + sorted.join("\n") + "\n", "utf8");
 const counts = Object.fromEntries(
   Array.from({ length: 10 }, (_, index) => index + 3)
     .map((length) => [length, sorted.filter((word) => word.length === length).length]),
