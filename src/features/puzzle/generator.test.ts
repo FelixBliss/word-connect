@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createPuzzle, isWordBuildable, validatePuzzle } from "./generator";
+import { buildCrosswordLayout } from "../board/crossword";
 
 describe("shared-wheel puzzle generation", () => {
   it("creates a reproducible puzzle for the same seed and filters", () => {
@@ -19,6 +20,7 @@ describe("shared-wheel puzzle generation", () => {
     expect(puzzle.requiredWords).toHaveLength(5);
     expect(new Set(puzzle.requiredWords.map((word) => word.length)).size).toBeGreaterThan(1);
     expect(puzzle.requiredWords.every((word) => isWordBuildable(word, puzzle.letters))).toBe(true);
+    expect(buildCrosswordLayout(puzzle.requiredWords)).not.toBeNull();
     expect(validatePuzzle(puzzle)).toEqual([]);
   });
   it("honours solo required-answer counts from three through seven", () => {

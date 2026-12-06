@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createGame, submitTilePath, type GameState } from "./game/engine";
 import { createPuzzle } from "./features/puzzle/generator";
+import { buildCrosswordLayout } from "./features/board/crossword";
 import { vocabulary } from "./features/vocabulary/catalog";
 import { buildVocabularyIndex } from "./features/vocabulary/normalize";
 import type { Difficulty, VocabularyRegister } from "./features/vocabulary/types";
@@ -225,6 +226,7 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
   const completedRef = useRef(false);
   const currentWord = selected.map((id) => game.tiles.find((tile) => tile.id === id)?.letter ?? "").join("");
   const percent = Math.round((game.foundRequired.length / game.puzzle.requiredWords.length) * 100);
+  const crossword = useMemo(() => buildCrosswordLayout(game.puzzle.requiredWords), [game.puzzle.requiredWords]);
   const wheelPositions = positions(game.tiles.length);
   const selectedPath = selected.map((id) => {
     const index = game.tiles.findIndex((tile) => tile.id === id);
@@ -342,14 +344,26 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
           <div className="progress-track"><span style={{ width: percent + "%" }} /></div>
           <div className="progress-bottom"><span>{game.completed ? "All required words discovered" : "Find all " + game.puzzle.requiredWords.length + " words · " + (game.puzzle.targetLength ? game.puzzle.targetLength + " letters each" : "mixed word lengths")}</span><span className="score"><b>✦</b> {game.score} pts</span></div>
         </section>
-        <section className="word-panel">
-          <div className="section-heading"><span>YOUR WORDS</span><span className="muted">{game.foundRequired.length} OF {game.puzzle.requiredWords.length} FOUND</span></div>
-          <div className="answer-grid">{game.puzzle.requiredWords.map((word) => {
-            const found = game.foundRequired.includes(word);
-            return <div className={"answer-slot " + (found ? "found" : "")} key={word} aria-label={found ? word : word.length + " letter word not found"}>
-              {found ? <><span>{word}</span><span className="check">✓</span></> : <span className="letter-blanks">{Array.from({ length: word.length }, () => "·").join(" ")}</span>}
-            </div>;
-          })}</div>
+        <section className="word-panel crossword-panel">
+          <div className="section-heading"><span>WORD NETWORK</span><span className="muted">{game.foundRequired.length} OF {game.puzzle.requiredWords.length} FOUND</span></div>
+          {crossword ? <div className="crossword-stage" aria-label="Interconnected word board. Shared letters are single junction tiles.">
+            <div className="crossword-board" style={{ gridTemplateColumns: `repeat(${crossword.width}, minmax(0, 1fr))` }}>
+              {crossword.cells.map((cell) => {
+                const revealed = cell.wordIds.some((word) => game.foundRequired.includes(word));
+                const junction = cell.wordIds.length > 1;
+                return <div
+                  className={"crossword-cell " + (revealed ? "revealed" : "hidden-letter") + (junction ? " junction" : "")}
+                  style={{ gridColumn: cell.x + 1, gridRow: cell.y + 1 }}
+                  key={cell.x + "-" + cell.y}
+                  aria-label={revealed ? cell.letter + (junction ? ", shared junction" : "") : "Unrevealed letter tile"}
+                  title={junction ? "Shared letter junction" : undefined}
+                >{revealed ? cell.letter : <span aria-hidden="true">·</span>}</div>;
+              })}
+            </div>
+          </div> : <div className="crossword-error" role="status">This puzzle could not form a connected word board.</div>}
+          <div className="discovered-word-list" aria-label="Discovered required words">
+            {game.foundRequired.map((word) => <span key={word}>{word}</span>)}
+          </div>
           {game.foundBonus.length > 0 && <div className="bonus-row"><span>✦ BONUS WORDS</span>{game.foundBonus.map((word) => <b key={word}>{word}</b>)}</div>}
         </section>
         <section className="wheel-section">

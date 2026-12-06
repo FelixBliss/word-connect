@@ -1,6 +1,7 @@
 import { vocabulary } from "../vocabulary/catalog";
 import { buildVocabularyIndex, isEligible, normalizeWord } from "../vocabulary/normalize";
 import type { Difficulty, PuzzleDefinition, VocabularyEntry, VocabularyFilter, VocabularyRegister } from "../vocabulary/types";
+import { buildCrosswordLayout, hasConnectedWordNetwork } from "../board/crossword";
 
 const vocabularyIndex = buildVocabularyIndex(vocabulary);
 
@@ -78,7 +79,8 @@ export function createPuzzle(options: {
     if (group.length === requiredCount) {
       if (options.targetLength === undefined && new Set(group.map((entry) => entry.length)).size < 2) return false;
       const pool = tilePool(group.map((entry) => entry.normalized));
-      if (pool.length <= maxWheelLength) {
+      const words = group.map((entry) => entry.normalized);
+      if (pool.length <= maxWheelLength && hasConnectedWordNetwork(words) && buildCrosswordLayout(words)) {
         selected = group;
         letters = pool;
         return true;
@@ -129,6 +131,7 @@ export function validatePuzzle(puzzle: PuzzleDefinition): string[] {
       difficulty: puzzle.difficulty,
     })) errors.push(`Required answer is not eligible in the selected category: ${word}`);
   }
+  if (!buildCrosswordLayout(puzzle.requiredWords)) errors.push("Required answers cannot be arranged into one connected shared-letter board.");
   for (const word of puzzle.bonusWords) {
     if (!canBuild(word, puzzle.letters)) errors.push(`Bonus answer cannot be built from wheel: ${word}`);
     const entry = vocabularyIndex.get(word);
