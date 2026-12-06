@@ -8,6 +8,17 @@ const sourceFiles = ["en_US.txt", "en_GB-ise.txt"];
 const sourceBase = "https://raw.githubusercontent.com/en-wl/wordlist-diff/" + sourceRevision;
 const exclusionPath = resolve(root, "scripts/word-exclusions.txt");
 const outputPath = resolve(root, "src/features/vocabulary/lexicon.txt");
+const generatedHeader = "# ESDB source revision: " + sourceRevision + "\\n";
+
+try {
+  const existing = await readFile(outputPath, "utf8");
+  if (existing.startsWith(generatedHeader) && existing.split(/\\r?\\n/).length > 10000) {
+    console.log("Reusing generated offline lexicon for pinned ESDB revision " + sourceRevision + ".");
+    process.exit(0);
+  }
+} catch {
+  // The generated file is absent on a clean checkout; build it below.
+}
 
 const exclusions = new Set(
   (await readFile(exclusionPath, "utf8"))
