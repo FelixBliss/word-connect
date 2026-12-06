@@ -50,7 +50,8 @@ describe("local progression save", () => {
   });
 
   it("round-trips a valid save", () => {
-    const save = { ...createInitialSave(), campaignLevel: 8, stars: 7, totalScore: 920, endlessBest: 4, completedDaily: ["2026-12-06"] };
+    const levelStars = Object.fromEntries(Array.from({ length: 7 }, (_, index) => [String(index + 1), 1]));
+    const save = { ...createInitialSave(), campaignLevel: 8, stars: 7, totalScore: 920, endlessBest: 4, completedDaily: ["2026-12-06"], levelStars };
     expect(parseSave(serializeSave(save))).toEqual(save);
   });
 
