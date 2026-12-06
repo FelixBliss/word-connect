@@ -48,7 +48,7 @@ function createSoloPuzzle(options: Parameters<typeof createPuzzle>[0]) {
   let lastError: unknown;
   for (let count = requestedCount; count >= 3; count--) {
     try {
-      return createSoloPuzzle({ ...options, requiredCount: count });
+      return createPuzzle({ ...options, requiredCount: count });
     } catch (error) {
       lastError = error;
     }
@@ -58,7 +58,7 @@ function createSoloPuzzle(options: Parameters<typeof createPuzzle>[0]) {
 
 function puzzleFor(config: GameConfig, level: number) {
   if (config.mode === "custom") {
-    return createPuzzle({
+    return createSoloPuzzle({
       targetLength: config.length ?? 4,
       register: config.register ?? "General",
       difficulty: config.difficulty ?? "Beginner",
@@ -69,7 +69,7 @@ function puzzleFor(config: GameConfig, level: number) {
   if (config.mode === "daily") {
     const date = new Date().toISOString().slice(0, 10);
     const seed = hashSeed("word-connect-daily-" + date);
-    return createPuzzle({
+    return createSoloPuzzle({
       targetLength: lengths[seed % lengths.length],
       register: registers[Math.floor(seed / 7) % registers.length],
       difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
@@ -79,7 +79,7 @@ function puzzleFor(config: GameConfig, level: number) {
   }
   if (config.mode === "random") {
     const seed = Math.floor(Math.random() * 0xffffffff);
-    return createPuzzle({
+    return createSoloPuzzle({
       targetLength: lengths[seed % lengths.length],
       register: registers[Math.floor(seed / 7) % registers.length],
       difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
@@ -89,7 +89,7 @@ function puzzleFor(config: GameConfig, level: number) {
   }
   if (config.mode === "endless") {
     const seed = (level * 7919 + 20261206) >>> 0;
-    return createPuzzle({
+    return createSoloPuzzle({
       targetLength: lengths[(level - 1) % lengths.length],
       register: registers[Math.floor((level - 1) / 3) % registers.length],
       difficulty: difficulties[Math.min(3, Math.floor((level - 1) / 12))],
@@ -98,7 +98,7 @@ function puzzleFor(config: GameConfig, level: number) {
     });
   }
   const index = (level - 1) % 48;
-  return createPuzzle({
+  return createSoloPuzzle({
     targetLength: lengths[Math.floor(index / 4) % lengths.length],
     register: registers[index % registers.length],
     difficulty: difficulties[Math.floor(index / 12) % difficulties.length],
