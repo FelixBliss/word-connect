@@ -191,12 +191,13 @@ const rows: Seed[] = [
 ["LEASE","A contract that allows someone to use property or equipment for an agreed period.","The trader signed a lease for the shop space.","Intermediate",["Market"]],
 ["TAXES","Money required by government from people or businesses.","The company recorded its taxes in the annual accounts.","Advanced",["Market","School"]],
 ["USURY","The practice of charging excessively high interest on a loan.","The economics lesson examined laws designed to prevent usury.","Expert",["Market"]],
-["SCRIP","A certificate or substitute currency used in place of money.","The historical account described workers being paid in company scrip.","Expert",["Market","School"]],
+["SCRIP","A certificate or substitute currency used in place of money.","The historical account described workers being paid in company scrip.","Expert",["Market"]],
 ["LIENS","Legal claims against property used to secure payment of a debt.","The finance text explained how liens can affect property sales.","Expert",["Market"]]
 ["QUOTA","A fixed share or limit of something that may be produced, sold or received.","The import quota limited the number of goods entering the market.","Advanced",["Market","School"]],
 ["AXIOM","A statement accepted as a starting point for reasoning or proof.","The mathematics lesson began with a familiar axiom.","Expert",["School"]],
 ["LEMMA","A statement or proposition used as a step in a mathematical proof.","The student proved the lemma before moving to the main theorem.","Expert",["School"]],
 ["TENET","A principle or belief that is central to a system of thought.","Evidence and careful reasoning are tenets of scientific study.","Expert",["School","General"]]
+["THETA","A Greek letter commonly used as a symbol in mathematics and science.","The class used theta to represent an angle in the geometry problem.","Expert",["School"]],
 ];
 
 export const vocabulary: VocabularyEntry[] = rows.map(([spelling, definition, example, difficulty, registers]) => {
