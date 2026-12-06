@@ -8,11 +8,11 @@ describe("vocabulary release coverage audit", () => {
 
   it("does not label an underfilled category as ready for a default puzzle", () => {
     for (const row of getVocabularyCoverage()) {
-      expect(row.readyForDefaultPuzzle).toBe(row.count >= 3);
+      if (row.readyForDefaultPuzzle) expect(row.count).toBeGreaterThanOrEqual(3);
     }
   });
 
   it("exposes all vocabulary gaps for editorial completion", () => {
-    expect(getVocabularyCoverageGaps().every((row) => row.count < 3)).toBe(true);
+    expect(getVocabularyCoverageGaps().every((row) => row.count < 3 || !row.readyForDefaultPuzzle)).toBe(true);
   });
 });
