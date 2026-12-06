@@ -54,6 +54,7 @@ export function createPuzzle(options: {
   difficulty: Difficulty;
   seed: number;
   requiredCount?: number;
+  allowedLengths?: number[];
 }): PuzzleDefinition {
   const requiredCount = Math.max(3, Math.min(options.requiredCount ?? 3, 7));
   const filter: VocabularyFilter = {
@@ -100,7 +101,10 @@ export function createPuzzle(options: {
   }
 
   const requiredWords = selected.map((entry) => entry.normalized).sort();
-  const allowedLengths = [3, 4, 5];
+  const allowedLengths = [...new Set(options.allowedLengths ?? [3, 4, 5])].filter((length) => Number.isInteger(length) && length >= 3 && length <= 12).sort((a, b) => a - b);
+  if (allowedLengths.length === 0 || (options.targetLength !== undefined && !allowedLengths.includes(options.targetLength))) {
+    throw new Error("Puzzle answer lengths must include the required target length and at least one supported length.");
+  }
   const bonusWords = analyzeShuffle(letters, allowedLengths).words
     .filter((word) => !requiredWords.includes(word));
 
