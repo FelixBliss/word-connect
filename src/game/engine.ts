@@ -57,7 +57,7 @@ export function submitTilePath(state: GameState, tileIds: string[]): { state: Ga
   }
 
   const isDictionaryWord = vocabulary.some((entry) => entry.normalized === normalized);
-  if (isDictionaryWord) {
+  if (state.puzzle.bonusWords.includes(normalized) || isDictionaryWord) {
     const nextState = { ...state, foundBonus: [...state.foundBonus, normalized], score: state.score + normalized.length * 5 };
     return { state: nextState, result: { status: "bonus", word: normalized, score: normalized.length * 5, completed: false } };
   }
