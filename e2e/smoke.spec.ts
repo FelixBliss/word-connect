@@ -78,3 +78,21 @@ test("opens every solo mode with a valid required-word set", async ({ page }) =>
   await page.getByRole("button", { name: /play today's puzzle/i }).click();
   await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
 });
+
+
+test("campaign progression falls back to a compatible answer count for sparse categories", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("word-connect-save-v1", JSON.stringify({
+      campaignLevel: 4,
+      stars: 3,
+      totalScore: 120,
+      completedDaily: [],
+      endlessBest: 0,
+    }));
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: /play game/i }).click();
+  await expect(page.locator(".intro")).toContainText("MARKET");
+  await expect(page.locator(".intro")).toContainText("BEGINNER");
+  await expect(page.locator(".progress-copy strong")).toContainText("4/4");
+});
