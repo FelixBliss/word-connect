@@ -1,7 +1,6 @@
 import type { PuzzleDefinition } from "../features/vocabulary/types";
 import { isDictionaryWord, getAllowedPuzzleLengths } from "../features/vocabulary/lexicon";
 import { normalizeWord } from "../features/vocabulary/normalize";
-import { isWordBuildable } from "../features/puzzle/generator";
 
 export type Tile = { id: string; letter: string };
 export type SubmissionResult =
@@ -38,7 +37,7 @@ export function updateTilePath(path: string[], tileId: string): string[] {
   return [...path, tileId];
 }
 
-export function submitTilePath(state: GameState, tileIds: string[]): { state: GameState; result: SubmissionResult } {
+function canBuildFromPuzzle(word: string, letters: string[]): boolean {\n  const counts = new Map<string, number>();\n  for (const letter of letters) counts.set(letter, (counts.get(letter) ?? 0) + 1);\n  for (const letter of word) {\n    const remaining = counts.get(letter) ?? 0;\n    if (remaining === 0) return false;\n    counts.set(letter, remaining - 1);\n  }\n  return true;\n}\n\nexport function submitTilePath(state: GameState, tileIds: string[]): { state: GameState; result: SubmissionResult } {
   const word = tileIds.map((id) => state.tiles.find((tile) => tile.id === id)?.letter ?? "").join("");
   const uniqueIds = new Set(tileIds);
   const allExist = tileIds.every((id) => state.tiles.some((tile) => tile.id === id));
@@ -61,7 +60,7 @@ export function submitTilePath(state: GameState, tileIds: string[]): { state: Ga
   const allowedLengths = getAllowedPuzzleLengths(state.puzzle);
   const isEligibleBonus = allowedLengths.includes(normalized.length) &&
     isDictionaryWord(normalized) &&
-    isWordBuildable(normalized, state.puzzle.letters);
+    canBuildFromPuzzle(normalized, state.puzzle.letters);
 
   if (isEligibleBonus) {
     const nextState = { ...state, foundBonus: [...state.foundBonus, normalized], score: state.score + normalized.length * 5 };
