@@ -159,3 +159,20 @@ test("supports touch-pointer drags across adjacent wheel tiles", async ({ page }
   await expect(page.locator(".feedback")).not.toHaveText("Drag through the letters to discover a word.");
   await session.detach();
 });
+
+
+test("keeps the complete game arena inside a phone viewport without scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /play game/i }).click();
+  await expect(page.locator(".crossword-board")).toBeVisible();
+  await expect(page.locator(".wheel-wrap")).toBeVisible();
+  const dimensions = await page.evaluate(() => ({
+    width: document.documentElement.scrollWidth,
+    height: document.documentElement.scrollHeight,
+    viewportWidth: window.innerWidth,
+    viewportHeight: window.innerHeight,
+  }));
+  expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewportWidth);
+  expect(dimensions.height).toBeLessThanOrEqual(dimensions.viewportHeight);
+});
