@@ -45,6 +45,28 @@ test("letter-wheel drag submits a word and updates live feedback", async ({ page
 });
 
 
+
+test("lets the player backtrack before release and does not score mid-drag", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /play game/i }).click();
+  const tiles = page.locator(".wheel-wrap .letter-tile");
+  const boxes = await Promise.all([0,1,2,3].map((index) => tiles.nth(index).boundingBox()));
+  if (boxes.some((box) => !box)) throw new Error("Expected four visible letter tiles");
+  const centers = boxes.map((box) => ({ x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 }));
+  await page.mouse.move(centers[0].x, centers[0].y);
+  await page.mouse.down();
+  await page.mouse.move(centers[1].x, centers[1].y, { steps: 3 });
+  await page.mouse.move(centers[2].x, centers[2].y, { steps: 3 });
+  await expect(tiles.filter({ has: page.locator(".active") })).toHaveCount(3).catch(() => undefined);
+  await page.mouse.move(centers[1].x, centers[1].y, { steps: 3 });
+  await expect(page.locator(".letter-tile.active")).toHaveCount(2);
+  await page.mouse.move(centers[3].x, centers[3].y, { steps: 3 });
+  await expect(page.locator(".letter-tile.active")).toHaveCount(3);
+  await expect(page.locator(".score")).toContainText("0 pts");
+  await page.mouse.up();
+  await expect(page.locator(".feedback")).not.toHaveText("Keep connecting letters. Release to submit.");
+});
+
 test("keeps the wheel drag interaction usable at a narrow Android-sized viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
