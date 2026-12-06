@@ -1,0 +1,129 @@
+import { vocabulary } from "../vocabulary/catalog";
+import { buildVocabularyIndex, isEligible, normalizeWord } from "../vocabulary/normalize";
+import type { Difficulty, PuzzleDefinition, VocabularyEntry, VocabularyFilter, VocabularyRegister } from "../vocabulary/types";
+
+const vocabularyIndex = buildVocabularyIndex(vocabulary);
+
+function randomFactory(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 0x100000000;
+  };
+}
+
+function seededShuffle<T>(items: T[], random: () => number): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+function tilePool(words: string[]): string[] {
+  const maximums = new Map<string, number>();
+  for (const word of words) {
+    const counts = new Map<string, number>();
+    for (const letter of word) counts.set(letter, (counts.get(letter) ?? 0) + 1);
+    for (const [letter, count] of counts) maximums.set(letter, Math.max(maximums.get(letter) ?? 0, count));
+  }
+  return [...maximums.entries()].flatMap(([letter, count]) => Array.from({ length: count }, () => letter)).sort();
+}
+
+function canBuild(word: string, letters: string[]): boolean {
+  const available = new Map<string, number>();
+  for (const letter of letters) available.set(letter, (available.get(letter) ?? 0) + 1);
+  for (const letter of word) {
+    const count = available.get(letter) ?? 0;
+    if (!count) return false;
+    available.set(letter, count - 1);
+  }
+  return true;
+}
+
+export function eligibleVocabulary(filter: VocabularyFilter): VocabularyEntry[] {
+  return vocabulary.filter((entry) => isEligible(entry, filter));
+}
+
+export function createPuzzle(options: {
+  targetLength: 3 | 4 | 5;
+  register: VocabularyRegister;
+  difficulty: Difficulty;
+  seed: number;
+  requiredCount?: number;
+}): PuzzleDefinition {
+  const requiredCount = Math.max(2, Math.min(options.requiredCount ?? 3, 4));
+  const filter: VocabularyFilter = { length: options.targetLength, register: options.register, difficulty: options.difficulty };
+  const candidates = eligibleVocabulary(filter);
+  if (candidates.length < requiredCount) {
+    throw new Error(`Not enough curated words for ${options.register}/${options.difficulty}/${options.targetLength}`);
+  }
+
+  const random = randomFactory(options.seed);
+  const ordered = seededShuffle(candidates, random);
+  let selected: VocabularyEntry[] | undefined;
+  let letters: string[] | undefined;
+
+  search: for (let a = 0; a < ordered.length; a++) {
+    for (let b = a + 1; b < ordered.length; b++) {
+      for (let c = b + 1; c < ordered.length; c++) {
+        const group = [ordered[a], ordered[b], ordered[c]];
+        const pool = tilePool(group.map((entry) => entry.normalized));
+        if (pool.length <= options.targetLength + 4) {
+          selected = group;
+          letters = pool;
+          break search;
+        }
+      }
+    }
+  }
+
+  if (!selected || !letters) {
+    throw new Error(`No compatible shared-wheel puzzle found for ${options.register}/${options.difficulty}/${options.targetLength}`);
+  }
+
+  const requiredWords = selected.map((entry) => entry.normalized).sort();
+  const bonusWords = vocabulary
+    .filter((entry) => entry.length >= 3 && entry.length <= letters!.length && entry.registers.includes(options.register))
+    .filter((entry) => !requiredWords.includes(entry.normalized) && canBuild(entry.normalized, letters!))
+    .map((entry) => entry.normalized)
+    .sort();
+
+  return {
+    id: `puzzle-${options.seed >>> 0}`,
+    seed: options.seed >>> 0,
+    targetLength: options.targetLength,
+    register: options.register,
+    difficulty: options.difficulty,
+    letters: seededShuffle(letters, random),
+    requiredWords,
+    bonusWords,
+  };
+}
+
+export function validatePuzzle(puzzle: PuzzleDefinition): string[] {
+  const errors: string[] = [];
+  if (puzzle.requiredWords.length < 2) errors.push("A puzzle needs at least two required words.");
+  for (const word of puzzle.requiredWords) {
+    if (normalizeWord(word) !== word || word.length !== puzzle.targetLength) errors.push(`Invalid required answer: ${word}`);
+    if (!canBuild(word, puzzle.letters)) errors.push(`Required answer cannot be built from wheel: ${word}`);
+    const entry = vocabularyIndex.get(word);
+    if (!entry || !isEligible(entry, { length: puzzle.targetLength, register: puzzle.register, difficulty: puzzle.difficulty })) {
+      errors.push(`Required answer is not eligible in the selected category: ${word}`);
+    }
+  }
+  for (const word of puzzle.bonusWords) {
+    if (!canBuild(word, puzzle.letters)) errors.push(`Bonus answer cannot be built from wheel: ${word}`);
+    if (!vocabularyIndex.has(word)) errors.push(`Bonus answer is missing from vocabulary: ${word}`);
+  }
+  return errors;
+}
+
+export function getPuzzleLetters(words: string[]): string[] {
+  return tilePool(words);
+}
+
+export function isWordBuildable(word: string, letters: string[]): boolean {
+  return canBuild(normalizeWord(word), letters);
+}
