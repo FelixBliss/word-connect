@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   createInitialSave,
+  currentStreak,
+  DAILY_STARS,
+  daysToStreakBonus,
   parseSave,
   recordDailyCompletion,
+  STREAK_BONUS_STARS,
   recordLevelCompletion,
   serializeSave,
 } from "./save";
@@ -26,6 +30,8 @@ describe("local progression save", () => {
       totalScore: 12,
       endlessBest: 0,
       completedDaily: ["2026-12-06"],
+      streak: 0,
+      lastDaily: "",
     });
   });
 
@@ -54,5 +60,57 @@ describe("local progression save", () => {
     const second = recordDailyCompletion(first.save, 200, "2026-12-06");
     expect(second.awarded).toBe(false);
     expect(second.save.totalScore).toBe(75);
+  });
+});
+
+describe("daily streak", () => {
+  const fresh = () => createInitialSave();
+
+  it("starts at 1 and grows by one for each consecutive day", () => {
+    let save = fresh();
+    save = recordDailyCompletion(save, 10, "2026-12-01").save;
+    expect(save.streak).toBe(1);
+    save = recordDailyCompletion(save, 10, "2026-12-02").save;
+    expect(save.streak).toBe(2);
+  });
+
+  it("resets when a day is skipped", () => {
+    let save = fresh();
+    save = recordDailyCompletion(save, 10, "2026-12-01").save;
+    save = recordDailyCompletion(save, 10, "2026-12-02").save;
+    const after = recordDailyCompletion(save, 10, "2026-12-04");
+    expect(after.streak).toBe(1);
+  });
+
+  it("awards a star per daily and a bonus on every seventh day", () => {
+    let save = fresh();
+    let bonuses = 0;
+    for (let day = 1; day <= 7; day++) {
+      const date = `2026-12-${String(day).padStart(2, "0")}`;
+      const result = recordDailyCompletion(save, 0, date);
+      bonuses += result.bonus;
+      save = result.save;
+    }
+    expect(bonuses).toBe(STREAK_BONUS_STARS);
+    expect(save.stars).toBe(7 * DAILY_STARS + STREAK_BONUS_STARS);
+  });
+
+  it("does not award twice for the same date", () => {
+    const first = recordDailyCompletion(fresh(), 5, "2026-12-01");
+    const again = recordDailyCompletion(first.save, 5, "2026-12-01");
+    expect(again.awarded).toBe(false);
+    expect(again.save.stars).toBe(first.save.stars);
+  });
+
+  it("shows the streak only while it is still alive today", () => {
+    const save = { ...fresh(), streak: 4, lastDaily: "2026-12-05" };
+    expect(currentStreak(save, "2026-12-06")).toBe(4);
+    expect(currentStreak(save, "2026-12-07")).toBe(0);
+  });
+
+  it("counts days to the next bonus", () => {
+    expect(daysToStreakBonus(0)).toBe(7);
+    expect(daysToStreakBonus(6)).toBe(1);
+    expect(daysToStreakBonus(7)).toBe(7);
   });
 });

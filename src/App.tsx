@@ -14,7 +14,7 @@ import { Confetti } from "./components/Confetti";
 import { CosmosStars } from "./components/CosmosStars";
 import { playSfx, setSfxEnabled, sfxEnabled } from "./audio/sfx";
 import { musicEnabled, setMusicEnabled, startMusic } from "./audio/music";
-import { parseSave, recordDailyCompletion, recordLevelCompletion, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
+import { currentStreak, daysToStreakBonus, STREAK_BONUS_STARS, parseSave, recordDailyCompletion, recordLevelCompletion, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
 
 type PlayMode = "campaign" | "daily";
 type GameConfig = { mode: PlayMode; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5; requiredCount?: 3 | 4 | 5 | 6 | 7 };
@@ -73,7 +73,7 @@ function puzzleFor(config: GameConfig, level: number) {
   });
 }
 
-function HomeScreen({ onPlay, level, stars, dailyCompleted }: { onPlay: (config: GameConfig) => void; level: number; stars: number; dailyCompleted: boolean }) {
+function HomeScreen({ onPlay, level, stars, dailyCompleted, streak }: { onPlay: (config: GameConfig) => void; level: number; stars: number; dailyCompleted: boolean; streak: number }) {
   const [panel, setPanel] = useState<HomePanel>(null);
   const [heroSelection, setHeroSelection] = useState<number[]>([]);
   const heroSelectionRef = useRef<number[]>([]);
@@ -166,7 +166,7 @@ function HomeScreen({ onPlay, level, stars, dailyCompleted }: { onPlay: (config:
           <button className="modal-close" onClick={closePanel} aria-label="Close">×</button>
           <span className="modal-spark">✦</span>
           <h2 id="home-modal-title">{panel === "daily" ? "Daily challenge" : panel === "rewards" ? "Your rewards" : "Game settings"}</h2>
-                    {panel === "daily" && <><p>{dailyCompleted ? "You have completed today's challenge. You can replay it, but daily points are awarded only once per date." : "Today's challenge is generated from the UTC date, so the same wheel is available throughout the day—even offline."}</p><button className="modal-primary" onClick={() => start({ mode: "daily" })}>{dailyCompleted ? "REPLAY TODAY'S PUZZLE" : "PLAY TODAY'S PUZZLE"}</button></>}
+                    {panel === "daily" && <><p>{dailyCompleted ? "You have completed today's challenge. You can replay it, but daily points are awarded only once per date." : "Today's challenge is generated from the UTC date, so the same wheel is available throughout the day—even offline."}</p><button className="modal-primary" onClick={() => start({ mode: "daily" })}>{dailyCompleted ? "REPLAY TODAY'S PUZZLE" : "PLAY TODAY'S PUZZLE"}</button><p className="streak-line"><strong>{streak} day{streak === 1 ? "" : "s"} in a row</strong><span>{streak === 0 ? "Finish today's challenge to start a streak." : `${daysToStreakBonus(streak)} day${daysToStreakBonus(streak) === 1 ? "" : "s"} to a +${STREAK_BONUS_STARS} star bonus`}</span></p></>}
           {panel === "rewards" && <><p>Stars are earned by completing campaign levels. Your progress is saved on this device.</p><div className="reward-empty"><span>★</span><b>{stars} STARS COLLECTED</b><small>{level - 1} campaign levels completed</small></div></>}
           {panel === "settings" && <>
             <div className="setting-line"><span><b>Sound effects</b><small>Tones for connecting, finding words and completing puzzles.</small></span><SoundToggle /></div>
@@ -434,6 +434,7 @@ export default function App() {
   const completeDaily = (score: number) => {
     const today = new Date().toISOString().slice(0, 10);
     const result = recordDailyCompletion(save, score, today);
+    if (result.awarded && result.bonus > 0) playSfx("bonus");
     persistSave(result.save);
     setSave(result.save);
     setConfig(null);
@@ -446,7 +447,7 @@ export default function App() {
     else setConfig(null);
   };
   useEffect(() => { persistSave(save); }, [save]);
-  if (!config) return <HomeScreen onPlay={startGame} level={save.campaignLevel} stars={save.stars} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} />;
+  if (!config) return <HomeScreen onPlay={startGame} level={save.campaignLevel} stars={save.stars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} />;
   const activeLevel = config.mode === "campaign" ? save.campaignLevel : 1;
   return <GameScreen key={config.mode + "-" + activeLevel} config={config} level={activeLevel} onHome={() => setConfig(null)} onLevelComplete={completeLevel} onDailyComplete={completeDaily} />;
 }
