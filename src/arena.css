@@ -29,14 +29,34 @@
   background: #ffffff10;
   color: #fff3d7;
 }
-.app-shell .brand { font-size: 15px; }
+.app-shell .brand {
+  font: 900 21px Manrope,sans-serif;
+  letter-spacing: -.3px;
+  gap: 10px;
+}
+.app-shell .brand > span:last-child {
+  color: #fff8ee;
+  text-shadow: 0 2px 0 #2b1d55, 0 0 16px #b59cff55;
+}
+.app-shell .brand .brand-light {
+  font-weight: 900;
+  background: linear-gradient(90deg,#ffe59a,#ffb94f 70%,#ff9a5a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 0 10px #ffc85e66);
+}
 .app-shell .brand-mark {
-  width: 29px;
-  height: 29px;
-  border-radius: 10px;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font: 900 20px Manrope,sans-serif;
   background: linear-gradient(145deg,#ffe59a,#ffb94f);
   color: #382452;
-  box-shadow: 0 4px 0 #a66b38,0 7px 16px #0005;
+  box-shadow: 0 4px 0 #a66b38,0 7px 18px #ffc85e55;
 }
 .app-shell .top-pill,
 .app-shell .intro,
@@ -118,8 +138,7 @@
   font-weight: 900;
   letter-spacing: 1px;
 }
-.app-shell .info-icon-button,
-.app-shell .meaning-toggle {
+.app-shell .info-icon-button {
   width: 25px;
   height: 25px;
   border: 1px solid #b39cff;
@@ -158,9 +177,12 @@
   box-shadow: none;
 }
 .app-shell .crossword-board {
+  --cell: clamp(40px, 11vw, 50px);
   width: 100%;
   max-width: 100%;
-  gap: clamp(3px,1vw,7px);
+  display: grid;
+  grid-auto-rows: var(--cell);
+  gap: 6px;
   align-content: center;
   justify-content: center;
 }
@@ -176,7 +198,7 @@
   background: linear-gradient(145deg,#38336f,#28285e);
   color: #a9a1d5;
   box-shadow: 0 3px 0 #17163f,0 5px 10px #05071b88,inset 0 1px 2px #ffffff22;
-  font: 900 clamp(12px,3vw,19px) Manrope,sans-serif;
+  font: 900 clamp(22px,5.8vw,28px) Manrope,sans-serif;
   transition: transform .22s cubic-bezier(.2,.8,.2,1),background .2s,box-shadow .2s;
 }
 .app-shell .crossword-cell.hidden-letter { background: linear-gradient(145deg,#38336f,#28285e); }
@@ -203,22 +225,20 @@
   flex: 1 1 auto;
   min-height: 0;
   margin: 0;
-  padding: 1px 4px 4px;
+  padding: 18px 2px 4px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  justify-content: center;
+  gap: 12px;
   border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
 }
 .app-shell .wheel-wrap {
-  width: min(100%,min(37svh,320px));
-  max-width: 320px;
-  min-height: 0;
-  max-height: 320px;
-  flex: 0 0 auto;
+  position: relative;
+  width: min(100%, min(40svh, 320px));
   aspect-ratio: 1;
   margin: 0 auto;
   touch-action: none;
@@ -226,21 +246,25 @@
   -webkit-tap-highlight-color: transparent;
 }
 .app-shell .wheel-ring {
-  inset: 7%;
-  border: 2px solid #7766c9;
-  background: radial-gradient(circle,#28265e 0%,#201e50 63%,#17183f 100%);
-  box-shadow: inset 0 0 35px #080b26,0 0 0 7px #9b83ff12,0 0 28px #7f69e744;
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  border: 2px solid #8a77ff;
+  background: radial-gradient(circle, #201c57 0%, #171444 72%, #12103a 100%);
+  box-shadow: 0 0 22px #8067e8aa, 0 0 60px #6a53d255, inset 0 0 24px #8067e866;
 }
-.app-shell .wheel-ring::before {
-  inset: 8%;
-  border: 1px dashed #c3a5ff77;
-  opacity: .65;
+.app-shell .wheel-gutter {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
 }
-.app-shell .wheel-ring::after {
-  inset: 23%;
-  border: 1px solid #c3a5ff30;
-  opacity: .8;
-}
+.app-shell .wheel-gutter circle { fill: none; }
+.app-shell .wheel-gutter .gutter-glow { stroke: #7a66ff44; stroke-width: 25; }
+.app-shell .wheel-gutter .gutter-track { stroke: #0c0e2c; stroke-width: 20; }
 .app-shell .wheel-connect-path {
   filter: drop-shadow(0 0 5px #56e8f4);
 }
@@ -249,22 +273,22 @@
   stroke-width: 2.8;
 }
 .app-shell .letter-tile {
-  width: clamp(51px,14vw,64px);
-  height: clamp(51px,14vw,64px);
-  border: 2px solid #fff0c0;
+  width: clamp(50px,14.5vw,62px);
+  height: clamp(50px,14.5vw,62px);
+  border: 2px solid #ffe6a0;
   border-radius: 50%;
-  background: radial-gradient(circle at 28% 20%,#fff0bd 0%,#ffc45d 55%,#d88739 100%);
-  color: #39224e;
-  font: 900 clamp(20px,5.3vw,27px) Manrope,sans-serif;
-  box-shadow: 0 6px 0 #9e5e31,0 10px 18px #050719a8,inset 0 2px 4px #fff9d9;
-  transition: transform .13s cubic-bezier(.2,.9,.3,1.3),filter .13s,box-shadow .13s;
+  background: linear-gradient(160deg,#ffe08a,#ffb64d);
+  color: #2a1b3d;
+  font: 900 clamp(22px,5.6vw,28px) Manrope,sans-serif;
+  box-shadow: 0 0 16px #ffc45d77;
+  transition: transform .13s cubic-bezier(.2,.9,.3,1.3),background .13s,box-shadow .13s;
 }
 .app-shell .letter-tile.active {
-  border-color: #c9fbff;
-  background: radial-gradient(circle at 28% 20%,#e7ffff 0%,#5be5f4 52%,#278fc5 100%);
+  border-color: #d9fdff;
+  background: linear-gradient(160deg,#e7ffff,#5be5f4);
   color: #102344;
-  transform: translate(-50%,-50%) scale(1.16);
-  box-shadow: 0 4px 0 #176184,0 0 0 4px #5be5f433,0 0 25px #5be5f4cc,inset 0 2px 5px #fff;
+  transform: translate(-50%,-50%) scale(1.14);
+  box-shadow: 0 0 0 4px #5be5f433, 0 0 26px #5be5f4cc;
   z-index: 4;
 }
 .app-shell .word-preview { inset: 29%; }
@@ -287,110 +311,87 @@
   right: -17px;
   pointer-events: auto;
 }
-.app-shell .meaning-toggle:disabled { opacity: .3; }
-/* Control dock: four gamified controls, submit centred and largest. */
-.app-shell .control-dock {
+/* Wheel row: hint and shuffle on the left, meaning and restart on the right. */
+.app-shell .wheel-row {
   width: 100%;
-  flex: 0 0 auto;
   display: grid;
-  grid-template-columns: 1fr 1fr 1.35fr 1fr 1fr;
-  align-items: end;
+  grid-template-columns: 54px minmax(0,1fr) 54px;
+  align-items: center;
   justify-items: center;
   gap: 4px;
-  margin: 2px 0 0;
-  padding: 0 4px;
 }
-.app-shell .control-dock .dock-btn {
-  position: relative;
+.app-shell .side-dock {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
-  height: 66px;
-  gap: 0;
+  justify-content: center;
+  gap: 26px;
+}
+.app-shell .dock-btn {
+  position: relative;
+  width: 56px;
+  height: 56px;
   padding: 0;
-  color: #fff2cf;
-  border: 0;
-  background: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  border: 1px solid;
+  font-size: 0;
+  touch-action: manipulation;
+  transition: transform .14s cubic-bezier(.2,.9,.3,1.3), opacity .2s;
+}
+.app-shell .dock-btn:active:not(:disabled) { transform: scale(.92); }
+.app-shell .dock-btn:disabled { opacity: .38; }
+.app-shell .dock-btn > svg { display: block; }
+.app-shell .dock-label {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
   font-size: 9px;
   font-weight: 800;
   letter-spacing: .6px;
   text-transform: uppercase;
-  touch-action: manipulation;
-  transition: transform .14s cubic-bezier(.2,.9,.3,1.3);
+  color: #d9d0f7;
 }
-.app-shell .control-dock .dock-btn:active:not(:disabled) { transform: translateY(2px) scale(.94); }
-.app-shell .control-dock .dock-btn:disabled { opacity: .35; }
-.app-shell .dock-btn::before {
-  content: "";
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 0;
+.app-shell .dock-hint {
+  border-color: #c7b5ff;
+  background: radial-gradient(circle at 35% 25%,#7d62e6,#4a34a8);
+  box-shadow: 0 0 16px #9a7cff88;
 }
-.app-shell .dock-btn > svg,
-.app-shell .dock-badge,
-.app-shell .dock-label { position: relative; z-index: 1; }
-.app-shell .dock-btn > svg { margin-top: 12px; }
-.app-shell .dock-label { position: absolute; top: 50px; left: 50%; transform: translateX(-50%); white-space: nowrap; line-height: 1; }
-.app-shell .dock-hint::before {
-  background: radial-gradient(circle at 35% 25%, #a890ff, #6548c9 58%, #3a2a86);
-  box-shadow: 0 4px 0 #1f1452, 0 0 14px #9a7cff66, inset 0 1px 0 #ffffff55;
-  border: 1px solid #c7b5ff;
-  box-sizing: border-box;
+.app-shell .dock-shuffle {
+  border-color: #bff7ff;
+  background: radial-gradient(circle at 35% 25%,#4fd5ea,#1f8fb8);
+  box-shadow: 0 0 16px #5be5f488;
 }
-.app-shell .dock-shuffle::before {
-  background: radial-gradient(circle at 35% 25%, #6fe9f7, #2aa6cf 60%, #1a6f97);
-  box-shadow: 0 4px 0 #134b68, 0 0 14px #5be5f455, inset 0 1px 0 #ffffff66;
-  border: 1px solid #bff7ff;
-  box-sizing: border-box;
-}
-.app-shell .dock-reset::before {
-  background: radial-gradient(circle at 35% 25%, #ff9ab3, #d8507a 60%, #8e2c52);
-  box-shadow: 0 4px 0 #5e1c37, 0 0 14px #ff7fa055, inset 0 1px 0 #ffffff55;
-  border: 1px solid #ffc2d2;
-  box-sizing: border-box;
-}
-.app-shell .dock-submit {
+.app-shell .dock-meaning {
+  border-color: #ffe39a;
+  background: radial-gradient(circle at 35% 25%,#ffd76b,#e89a2a);
   color: #3b2550;
-  font-size: 0;
+  box-shadow: 0 0 16px #ffc85e88;
 }
-.app-shell .dock-submit::before {
-  width: 58px;
-  height: 58px;
-  background: radial-gradient(circle at 35% 25%, #fff3c2, #ffc94d 55%, #e8903a);
-  box-shadow: 0 5px 0 #a66b38, 0 0 22px #ffca5a80, inset 0 2px 0 #fffbe6;
-  border: 2px solid #fff0b2;
-  box-sizing: border-box;
+.app-shell .dock-reset {
+  border-color: #ffc2d2;
+  background: radial-gradient(circle at 35% 25%,#ff8fae,#c94a72);
+  box-shadow: 0 0 16px #ff7fa088;
 }
-.app-shell .dock-submit > svg { margin-top: 17px; }
-.app-shell .dock-submit:disabled::before { opacity: .5; }
-.app-shell .dock-submit:not(:disabled) > svg { animation: dock-check-breathe 2.4s ease-in-out infinite; }
-@keyframes dock-check-breathe { 50% { transform: scale(1.1); } }
-.app-shell .dock-submit > svg { position: relative; z-index: 1; }
-.app-shell .dock-submit:disabled > svg { opacity: .9; }
-.app-shell .dock-submit .dock-label { display: none; }
-.app-shell .dock-submit { height: 66px; }
 .app-shell .dock-badge {
   position: absolute;
-  top: -3px;
-  right: calc(50% - 34px);
-  min-width: 18px;
-  height: 18px;
+  top: -4px;
+  right: -4px;
+  min-width: 19px;
+  height: 19px;
   padding: 0 4px;
   display: grid;
   place-items: center;
-  border-radius: 9px;
+  border-radius: 10px;
   background: #ffd16b;
   color: #3a2300;
   font-size: 10px;
   font-weight: 900;
-  letter-spacing: 0;
-  border: 2px solid #191d42;
+  border: 2px solid #171a3d;
   box-sizing: content-box;
 }
 .app-shell .dock-hint:disabled .dock-badge { background: #6f6499; color: #d9d2f0; }
@@ -434,7 +435,7 @@
   position: absolute;
   z-index: 10;
   left: 50%;
-  bottom: 84px;
+  top: 2px;
   transform: translateX(-50%);
   width: min(88%,360px);
   margin: 0;
@@ -476,23 +477,51 @@
   .app-shell .game-layout { gap: 3px; }
   .app-shell .progress-card { flex-basis: 32px; min-height: 32px; }
   .app-shell .crossword-stage { padding: 1px 0 3px; }
-  .app-shell .crossword-board { gap: clamp(2px,.75vw,5px); }
+  .app-shell .crossword-board { gap: 5px; --cell: clamp(38px, 10.5vw, 46px); }
   .app-shell .crossword-cell { border-radius: 7px; }
-  .app-shell .wheel-wrap { width: min(100%,min(36svh,300px)); max-height: 300px; }
   .app-shell .letter-tile { width: clamp(48px,13vw,58px); height: clamp(48px,13vw,58px); }
-  .app-shell .dock-btn::before { width: 42px; height: 42px; }
-  .app-shell .dock-submit::before { width: 52px; height: 52px; }
+  .app-shell .wheel-row { grid-template-columns: 50px minmax(0,1fr) 50px; }
+  .app-shell .dock-btn { width: 50px; height: 50px; }
 }
 @media (max-height:740px) {
   .app-shell { padding-top: 3px; padding-bottom: 4px; }
   .app-shell .topbar { height: 34px; min-height: 34px; flex-basis: 34px; }
   .app-shell .game-layout { gap: 2px; }
   .app-shell .progress-card { flex-basis: 29px; min-height: 29px; }
-  .app-shell .wheel-wrap { width: min(100%,min(32svh,255px)); max-height: 255px; }
-  .app-shell .dock-btn::before { width: 38px; height: 38px; }
-  .app-shell .dock-submit::before { width: 46px; height: 46px; }
-  .app-shell .control-dock .dock-label { font-size: 8px; }
+  .app-shell .wheel-row { grid-template-columns: 46px minmax(0,1fr) 46px; }
+  .app-shell .dock-btn { width: 44px; height: 44px; }
+  .app-shell .side-dock { gap: 20px; }
 }
 @media (prefers-reduced-motion:reduce) {
   .app-shell .crossword-cell,.app-shell .letter-tile,.app-shell .word-preview strong { animation:none !important; transition:none !important; }
+}
+
+/* Puzzle-complete confetti: bursts from the centre of the screen, then falls. */
+.confetti-burst {
+  position: fixed;
+  left: 50%;
+  top: 42%;
+  width: 0;
+  height: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+.confetti-burst i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  opacity: 0;
+  animation-name: confetti-burst;
+  animation-timing-function: cubic-bezier(.2,.7,.3,1);
+  animation-fill-mode: both;
+  will-change: transform, opacity;
+}
+@keyframes confetti-burst {
+  0% { transform: translate(0,0) rotate(0deg); opacity: 1; }
+  30% { transform: translate(var(--dx), var(--dy)) rotate(calc(var(--spin) * .4)); opacity: 1; }
+  100% { transform: translate(calc(var(--dx) * 1.15), calc(var(--dy) + 62vh)) rotate(var(--spin)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti-burst { display: none; }
 }

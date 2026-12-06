@@ -5,7 +5,8 @@ import { buildCrosswordLayout } from "./features/board/crossword";
 import { vocabulary } from "./features/vocabulary/catalog";
 import { buildVocabularyIndex } from "./features/vocabulary/normalize";
 import type { Difficulty, VocabularyRegister } from "./features/vocabulary/types";
-import { BackIcon, CheckIcon, DefinitionIcon, GemIcon, HintIcon, InfoIcon, RestartIcon, ShuffleIcon, StarIcon } from "./components/GameIcons";
+import { BackIcon, DefinitionIcon, GemIcon, HintIcon, InfoIcon, RestartIcon, ShuffleIcon, StarIcon } from "./components/GameIcons";
+import { Confetti } from "./components/Confetti";
 import { parseSave, recordDailyCompletion, recordLevelCompletion, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
 
 type PlayMode = "campaign" | "daily" | "endless" | "random" | "custom";
@@ -329,10 +330,6 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
       window.removeEventListener("pointercancel", cancelSelection);
     };
   }, []);
-  const submitKeyboardWord = () => {
-    if (dragging.current) finishWord();
-    else if (pathRef.current.length) { dragging.current = true; finishWord(); }
-  };
   const shuffle = () => {
     setGame((current) => ({ ...current, tiles: [...current.tiles].sort(() => Math.random() - 0.5) }));
     setMessage("Wheel shuffled. Find another connection.");
@@ -374,7 +371,7 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
           <div className="section-heading"><span className="board-count">{game.foundRequired.length}/{game.puzzle.requiredWords.length} words</span><span className="bonus-chip" aria-label={"Bonus words found: " + game.foundBonus.length}><GemIcon />{game.foundBonus.length}</span><button className="info-icon-button" type="button" aria-label="Game information" aria-expanded={boardInfoOpen} onClick={() => setBoardInfoOpen((open) => !open)}><InfoIcon /></button></div>
           {boardInfoOpen && <p className="board-info">Find every connected word. Extra valid words earn bonus points.</p>}
           {crossword ? <div className="crossword-stage" aria-label="Interconnected word board. Shared letters are single junction tiles.">
-            <div className="crossword-board" style={{ gridTemplateColumns: `repeat(${crossword.width}, minmax(0, 1fr))`, maxWidth: `min(100%, ${Math.min(560, window.innerHeight * 0.36 * crossword.width / crossword.height)}px)` }}>
+            <div className="crossword-board" style={{ gridTemplateColumns: `repeat(${crossword.width}, var(--cell))` }}>
               {crossword.cells.map((cell) => {
                 const revealed = cell.wordIds.some((word) => game.foundRequired.includes(word));
                 const junction = cell.wordIds.length > 1;
@@ -394,8 +391,16 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
           {game.foundBonus.length > 0 && <div className="bonus-row"><span>✦ BONUS WORDS</span>{game.foundBonus.map((word) => <b key={word}>{word}</b>)}</div>}
         </section>
         <section className="wheel-section">
-          <div className="wheel-wrap" ref={wheelRef}><div className="wheel-ring" aria-hidden="true" /><svg className="wheel-connect-path" viewBox="0 0 100 100" aria-hidden="true"><polyline points={selectedPath} fill="none" stroke="#ffd477" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            <div className="word-preview" aria-live="polite"><strong>{currentWord || lastFound || " "}</strong><button className="meaning-toggle" type="button" aria-label="Show word meaning" aria-expanded={meaningOpen} disabled={!foundEntry} onClick={() => setMeaningOpen((open) => !open)}><DefinitionIcon /></button></div>
+          <div className="wheel-row">
+            <div className="side-dock side-left" role="group" aria-label="Hint and shuffle">
+              <button className="dock-btn dock-hint" onClick={revealHint} disabled={game.completed || hintCount >= 3} aria-label="Hint"><HintIcon /><span className="dock-badge" aria-hidden="true">{3 - hintCount}</span><span className="dock-label">Hint</span></button>
+              <button className="dock-btn dock-shuffle" onClick={shuffle} disabled={game.completed} aria-label="Shuffle letters"><ShuffleIcon /><span className="dock-label">Shuffle</span></button>
+            </div>
+          <div className="wheel-wrap" ref={wheelRef}>
+            <svg className="wheel-gutter" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" className="gutter-glow" /><circle cx="50" cy="50" r="40" className="gutter-track" /></svg>
+            <div className="wheel-ring" aria-hidden="true" />
+            <svg className="wheel-connect-path" viewBox="0 0 100 100" aria-hidden="true"><polyline points={selectedPath} fill="none" stroke="#ffd477" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <div className="word-preview" aria-live="polite"><strong>{currentWord || lastFound || " "}</strong></div>
             {game.tiles.map((tile, index) => {
               const pos = wheelPositions[index];
               const active = selected.includes(tile.id);
@@ -409,11 +414,16 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
                 }}>{tile.letter}</button>;
             })}
           </div>
+            <div className="side-dock side-right" role="group" aria-label="Meaning and restart">
+              <button className="dock-btn dock-meaning" onClick={() => setMeaningOpen((open) => !open)} disabled={!foundEntry} aria-label="Show word meaning" aria-expanded={meaningOpen}><DefinitionIcon /><span className="dock-label">Meaning</span></button>
+              <button className="dock-btn dock-reset" onClick={reset} aria-label="Restart puzzle"><RestartIcon /><span className="dock-label">Restart</span></button>
+            </div>
+          </div>
           <div className={"feedback " + (game.completed ? "success" : "")} role="status">{message}</div>
           {hint && <div className="hint-message">💡 {hint}</div>}
           {foundEntry && meaningOpen && <div className="word-learning"><strong>{foundEntry.spelling}</strong><span>{foundEntry.definition}</span><small>{foundEntry.example}</small></div>}
-          <nav className="control-dock" aria-label="Game controls"><button className="dock-btn dock-hint" onClick={revealHint} disabled={game.completed || hintCount >= 3} aria-label="Hint"><HintIcon /><span className="dock-badge" aria-hidden="true">{3 - hintCount}</span><span className="dock-label">Hint</span></button><button className="dock-btn dock-shuffle" onClick={shuffle} disabled={game.completed} aria-label="Shuffle letters"><ShuffleIcon /><span className="dock-label">Shuffle</span></button><button className="dock-btn dock-submit" onClick={submitKeyboardWord} disabled={game.completed || selected.length < 3} aria-label="Submit word"><CheckIcon /></button><button className="dock-btn dock-reset" onClick={reset} aria-label="Restart puzzle"><RestartIcon /><span className="dock-label">Restart</span></button></nav>
         </section>
+        {game.completed && <Confetti />}
         {game.completed && <div className="complete-banner"><div><span className="eyebrow">PUZZLE COMPLETE</span><h2>Beautifully connected!</h2><p>{game.score} points earned · {game.foundBonus.length} bonus words found</p></div>
           {config.mode === "daily" ? <button onClick={() => onDailyComplete(game.score)}>Finish <span>→</span></button> : <button onClick={() => onLevelComplete(game.score)}>{config.mode === "campaign" ? "Next level" : config.mode === "endless" ? "Next round" : "Play again"} <span>→</span></button>}
         </div>}
