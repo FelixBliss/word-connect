@@ -321,3 +321,134 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 @keyframes answer-pop{0%{transform:scale(.94)}65%{transform:scale(1.04)}100%{transform:scale(1)}}
 .submit-button:not(:disabled){cursor:pointer}
 @media(max-width:380px){.custom-controls{gap:9px}.home-modal{padding:23px 18px}.word-learning{padding:9px 10px}}
+
+
+/* Home screen refinement: generous spacing, single-line wordmark, restrained depth */
+.home-shell {
+  min-height:100svh;
+  padding:calc(20px + env(safe-area-inset-top)) clamp(20px,6vw,34px) calc(20px + env(safe-area-inset-bottom));
+  gap:0;
+}
+.home-shell .home-topbar {
+  flex:0 0 auto;
+  height:46px;
+}
+.home-shell .home-hero {
+  flex:1 0 auto;
+  justify-content:center;
+  padding:clamp(20px,3.5vh,32px) 0 0;
+}
+.home-shell .orbit-kicker {
+  display:flex !important;
+  margin-bottom:4px;
+  font-size:8px;
+  letter-spacing:2px;
+}
+.home-shell .hero-wheel {
+  width:min(70vw,300px);
+  margin:18px auto 0;
+  transform:none;
+  box-shadow:0 12px 30px #03071970,inset 0 3px 9px #ffffff12,inset 0 -9px 18px #05091f55;
+}
+.home-shell .hero-wheel:before {
+  background:linear-gradient(145deg,#ffffff0c,transparent 42%,#070b2610 78%);
+  box-shadow:inset 0 1px 1px #ffffff18;
+}
+.home-shell .hero-letter {
+  box-shadow:0 3px 0 #a58a6d,0 6px 11px #05091d66,inset 0 1px 2px #fff;
+}
+.home-shell .hero-hub {
+  box-shadow:0 3px 0 #a46a2e,0 7px 15px #02061766,inset 0 2px 4px #fff9d9;
+}
+.home-shell .hero-title-lockup,
+.home-shell .home-title-lockup {
+  display:flex;
+  flex-direction:row;
+  align-items:baseline;
+  justify-content:center;
+  flex-wrap:nowrap;
+  white-space:nowrap;
+  gap:.16em;
+  width:100%;
+  margin-top:clamp(22px,3vh,30px);
+  font-size:clamp(31px,8.5vw,46px);
+  line-height:1;
+  letter-spacing:-1.7px;
+  text-shadow:0 3px 12px #05081c55;
+}
+.home-shell .home-title-lockup>span { color:#fff; }
+.home-shell .home-title-lockup strong {
+  letter-spacing:-1.7px;
+  filter:drop-shadow(0 2px 5px #f6b74b18);
+}
+.home-shell .home-tagline {
+  display:block !important;
+  margin:12px 0 0;
+  font-size:11px;
+  letter-spacing:1.4px;
+}
+.home-shell .home-subtitle {
+  display:block !important;
+  margin:7px 0 0;
+  font-size:10px;
+}
+.home-shell .home-actions {
+  flex:0 0 auto;
+  margin:clamp(26px,4vh,38px) auto 0;
+}
+.home-shell .play-cta {
+  min-height:70px;
+  border-radius:17px;
+  box-shadow:0 4px 0 #a76c2b,0 9px 18px #03081766,inset 0 1px 2px #fff7d2;
+}
+.home-shell .play-badge {
+  box-shadow:0 2px 4px #0006,inset 0 1px 3px #ffffff25;
+}
+.home-shell .play-copy small { display:block !important; }
+.home-shell .home-feature-row {
+  gap:14px;
+  margin-top:20px;
+}
+.home-shell .feature-card {
+  min-height:88px;
+  border-radius:16px;
+  box-shadow:0 3px 0 #0a1029,0 7px 13px #02061755,inset 0 1px 2px #ffffff12;
+}
+.home-shell .feature-icon {
+  box-shadow:0 2px 0 #191632,0 4px 8px #03071855,inset 0 1px 2px #ffffff35;
+}
+.home-shell .feature-card strong { display:block !important; }
+.home-shell .home-footer {
+  display:flex !important;
+  flex:0 0 auto;
+  margin:24px auto 0;
+  padding-top:0;
+  gap:5px;
+  text-align:center;
+}
+.home-shell .home-settings {
+  box-shadow:0 3px 0 #090e26,0 5px 10px #02061755,inset 0 1px 2px #ffffff18;
+}
+@media (max-height:760px) {
+  .home-shell { overflow-y:auto; }
+  .home-shell .home-hero { padding-top:12px; }
+  .home-shell .hero-wheel { width:min(62vw,255px); margin-top:12px; }
+  .home-shell .home-title-lockup { margin-top:17px; font-size:clamp(29px,7.5vw,39px); }
+  .home-shell .home-tagline { margin-top:8px; }
+  .home-shell .home-subtitle { margin-top:5px; }
+  .home-shell .home-actions { margin-top:19px; }
+  .home-shell .play-cta { min-height:62px; }
+  .home-shell .home-feature-row { margin-top:14px; }
+  .home-shell .feature-card { min-height:76px; }
+  .home-shell .home-footer { margin-top:16px; }
+}
+@media (max-width:350px) {
+  .home-shell .home-title-lockup { font-size:clamp(27px,8vw,31px); letter-spacing:-1.3px; }
+  .home-shell .home-title-lockup strong { letter-spacing:-1.3px; }
+  .home-shell .home-feature-row { gap:9px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .home-shell .hero-hub { animation:none; }
+  .home-shell .hero-letter { animation:none; }
+  .home-shell .play-cta:before { animation:none; }
+}
