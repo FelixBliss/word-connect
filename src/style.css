@@ -477,3 +477,191 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 }
 .home-shell .play-copy { align-items:flex-start; }
 .home-shell .play-copy strong { font-size:clamp(18px,5vw,22px); letter-spacing:1.5px; }
+
+
+/* Word Connect gameplay identity: carry the approved cosmic connect wheel into play. */
+.app-shell {
+  position:relative;
+  isolation:isolate;
+  max-width:760px;
+  color:#f7f0ff;
+  background:
+    radial-gradient(ellipse at 50% 4%,#30245f 0%,#19183f 36%,#10152f 76%,#0c1328 100%);
+}
+.app-shell::before {
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  opacity:.58;
+  background:
+    radial-gradient(circle at 13% 17%,#fff 0 1px,transparent 1.7px),
+    radial-gradient(circle at 82% 24%,#d9c9ff 0 1px,transparent 1.8px),
+    radial-gradient(circle at 28% 73%,#fff 0 1px,transparent 1.7px),
+    radial-gradient(circle at 91% 82%,#f4d28e 0 1px,transparent 1.8px),
+    radial-gradient(ellipse at 50% 48%,#8d70d51a,transparent 62%);
+  background-size:113px 127px,157px 139px,181px 167px,211px 193px,100% 100%;
+}
+.app-shell .topbar { border-color:#a89bd322; }
+.app-shell .brand-mark {
+  background:linear-gradient(145deg,#fff0bd,#e5a83f 72%,#a86a2e);
+  color:#38254c;
+  box-shadow:0 3px 0 #8f5d2d,0 8px 18px #03071988,inset 0 2px 4px #fff9df;
+}
+.app-shell .brand-light { color:#b5a7d7; }
+.app-shell .top-pill { border-color:#76669d66;color:#c5b8e3;background:#1b1940aa; }
+.app-shell .live-dot { background:#ffd477;box-shadow:0 0 9px #ffd477; }
+.app-shell .eyebrow { color:#e9c477; }
+.app-shell .intro p { color:#b2a9ca; }
+.app-shell .progress-card,
+.app-shell .word-panel,
+.app-shell .wheel-section {
+  background:linear-gradient(145deg,#25204fef,#171b3fee 72%,#141a37f2);
+  border:1px solid #a997df35;
+  box-shadow:0 14px 34px #03071970,inset 0 1px #ffffff12;
+}
+.app-shell .progress-copy>span,
+.app-shell .section-heading,
+.app-shell .wheel-heading { color:#c1b4e0; }
+.app-shell .progress-copy strong { color:#fff8e9; }
+.app-shell .progress-track { background:#39345f; }
+.app-shell .progress-track span { background:linear-gradient(90deg,#d79a3e,#ffe19a); }
+.app-shell .score { color:#ffe09a; }
+.app-shell .score b { color:#ffd477; }
+.app-shell .answer-slot {
+  background:#131832;
+  border-color:#756b9b;
+  color:#a59aba;
+}
+.app-shell .answer-slot.found {
+  background:linear-gradient(145deg,#fff0bd,#e7ad4e);
+  border:1px solid #fff0b8;
+  color:#38264c;
+  box-shadow:0 3px 0 #98612e,0 7px 14px #03071970,inset 0 2px 3px #fff;
+}
+.app-shell .answer-slot.found .check { color:#62401f; }
+.app-shell .bonus-row { border-color:#8d784d66; }
+.app-shell .bonus-row span { color:#ffd477; }
+.app-shell .bonus-row b { color:#ffe7b0;background:#4b382a88;border-color:#b28b4c77; }
+.app-shell .wheel-section { overflow:hidden; }
+.app-shell .wheel-heading { color:#e4d9f4; }
+.app-shell .text-button { color:#ffd477; }
+.app-shell .wheel-wrap { width:min(100%,330px);margin-top:12px; }
+.app-shell .wheel-ring {
+  inset:7%;
+  border-color:#a795db55;
+  background:
+    radial-gradient(circle at 34% 25%,#45366f 0%,#292451 42%,#171a3b 78%,#111731 100%);
+  box-shadow:inset 0 0 34px #080b25aa,0 0 0 6px #a38ad51a,0 0 28px #8e73d51c;
+}
+.app-shell .wheel-ring::before {
+  inset:10%;
+  border-color:#d8c4ff39;
+  border-style:solid;
+  opacity:.8;
+}
+.app-shell .wheel-ring::after {
+  inset:23%;
+  border-color:#eacb8b35;
+  border-style:dashed;
+  opacity:.65;
+}
+.app-shell .wheel-connect-path {
+  position:absolute;
+  inset:0;
+  z-index:1;
+  width:100%;
+  height:100%;
+  overflow:visible;
+  pointer-events:none;
+  filter:drop-shadow(0 0 4px #ffd477aa) drop-shadow(0 0 10px #ffc75e66);
+}
+.app-shell .wheel-connect-path polyline {
+  stroke-dasharray:1;
+  animation:game-path-glow .18s ease-out both;
+}
+@keyframes game-path-glow {
+  from { opacity:.45;stroke-width:1.2; }
+  to { opacity:1;stroke-width:2.2; }
+}
+.app-shell .word-preview {
+  z-index:2;
+  inset:30%;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 25%,#2d2858cc,#111832ee 78%);
+  box-shadow:0 0 0 1px #c4a6ff22,inset 0 2px 9px #ffffff0b,0 0 24px #05091d66;
+}
+.app-shell .preview-label { color:#c2b3e1; }
+.app-shell .word-preview strong { color:#fff0c8;text-shadow:0 0 15px #ffd47755; }
+.app-shell .preview-hint { color:#a99fc5; }
+.app-shell .letter-tile {
+  width:clamp(48px,14vw,58px);
+  height:clamp(48px,14vw,58px);
+  border-radius:17px;
+  border:1px solid #fff2cf;
+  background:linear-gradient(145deg,#fffdf3 0%,#f4e4c5 42%,#d4b88d 100%);
+  color:#392747;
+  font:900 21px Manrope,sans-serif;
+  text-shadow:0 1px #fff;
+  box-shadow:0 3px 0 #b99b70,0 7px 0 #806447,0 11px 17px #03071999,inset 0 2px 4px #fff;
+  transition:background .12s,border-color .12s,transform .12s,box-shadow .12s,filter .12s;
+}
+.app-shell .letter-tile:active,
+.app-shell .letter-tile.active {
+  background:linear-gradient(145deg,#fff8d7 0%,#ffdf8c 48%,#e5a33e 100%);
+  border-color:#fff2b7;
+  color:#342242;
+  transform:translate(-50%,-50%) scale(1.1);
+  box-shadow:0 3px 0 #b77b35,0 7px 0 #85501f,0 0 0 4px #ffd47725,0 0 23px #ffd477bb,inset 0 2px 4px #fff;
+  filter:brightness(1.08);
+}
+.app-shell .interaction-note { color:#a9a0c5; }
+.app-shell .feedback {
+  background:#111832;
+  border-color:#625987;
+  color:#d1c8e7;
+}
+.app-shell .feedback.success {
+  background:#2b244f;
+  border-color:#d9b96f;
+  color:#ffe5a5;
+}
+.app-shell .hint-message { color:#ffdc8c; }
+.app-shell .word-learning {
+  background:linear-gradient(135deg,#25204f,#17203d);
+  border-color:#8d784d;
+}
+.app-shell .word-learning strong { color:#ffe09a; }
+.app-shell .word-learning span { color:#e2d9f1; }
+.app-shell .word-learning small { color:#b8accf; }
+.app-shell .hint-button {
+  background:linear-gradient(145deg,#332d61,#201e47);
+  border-color:#75679f;
+  color:#eee5ff;
+}
+.app-shell .submit-button {
+  background:linear-gradient(145deg,#fff0bd,#e8ad4c);
+  color:#392548;
+  box-shadow:0 4px 0 #99632f,0 9px 18px #03071988,inset 0 2px 4px #fff;
+}
+.app-shell .bottom-row b { color:#f4eaff; }
+.app-shell .bottom-row small { color:#b3a8cd; }
+.app-shell .bottom-icon {
+  background:linear-gradient(145deg,#55447e,#29234f);
+  color:#ffdc8c;
+  box-shadow:0 3px 0 #151630,inset 0 1px 2px #ffffff22;
+}
+.app-shell .bottom-row>button {
+  color:#ffdb88;
+  border-color:#806e9e;
+}
+.app-shell footer { color:#9f94bd; }
+@media (max-width:390px) {
+  .app-shell { padding-left:15px;padding-right:15px; }
+  .app-shell .letter-tile { width:47px;height:47px;border-radius:14px;font-size:19px; }
+  .app-shell .wheel-wrap { width:min(100%,300px); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .app-shell .wheel-connect-path polyline { animation:none; }
+}

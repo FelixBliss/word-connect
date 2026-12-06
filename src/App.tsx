@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createGame, submitTilePath, type GameState } from "./game/engine";
 import { createPuzzle } from "./features/puzzle/generator";
-import { ConstellationBoard } from "./features/game/ConstellationBoard";
-import { generateConstellationLayout } from "./features/game/constellation";
-import "./features/game/constellation.css";
 import { vocabulary } from "./features/vocabulary/catalog";
 import { buildVocabularyIndex } from "./features/vocabulary/normalize";
 import type { Difficulty, VocabularyRegister } from "./features/vocabulary/types";
@@ -217,8 +214,6 @@ const positions = (count: number) => Array.from({ length: count }, (_, index) =>
 function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }: { config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number) => void; onDailyComplete: (score: number) => void }) {
   const [puzzle] = useState(() => puzzleFor(config, level));
   const [game, setGame] = useState<GameState>(() => createGame(puzzle));
-  // The constellation is seeded from the puzzle and never changes gameplay rules.
-  const constellation = useMemo(() => generateConstellationLayout(puzzle.requiredWords, puzzle.seed), [puzzle]);
   const [selected, setSelected] = useState<string[]>([]);
   const [message, setMessage] = useState("Drag through the letters to discover a word.");
   const [hint, setHint] = useState("");
@@ -230,6 +225,12 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
   const completedRef = useRef(false);
   const currentWord = selected.map((id) => game.tiles.find((tile) => tile.id === id)?.letter ?? "").join("");
   const percent = Math.round((game.foundRequired.length / game.puzzle.requiredWords.length) * 100);
+  const wheelPositions = positions(game.tiles.length);
+  const selectedPath = selected.map((id) => {
+    const index = game.tiles.findIndex((tile) => tile.id === id);
+    const point = wheelPositions[index];
+    return point ? `${Number.parseFloat(point.left)},${Number.parseFloat(point.top)}` : "";
+  }).filter(Boolean).join(" ");
 
   const finishWord = () => {
     if (!dragging.current) return;
@@ -351,13 +352,12 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
           })}</div>
           {game.foundBonus.length > 0 && <div className="bonus-row"><span>✦ BONUS WORDS</span>{game.foundBonus.map((word) => <b key={word}>{word}</b>)}</div>}
         </section>
-        <ConstellationBoard layout={constellation} foundWords={game.foundRequired} />
         <section className="wheel-section">
           <div className="wheel-heading"><span>CONNECT THE LETTERS</span><button className="text-button" onClick={shuffle} disabled={game.completed}>↻ Shuffle</button></div>
-          <div className="wheel-wrap" ref={wheelRef} onPointerMove={moveWheelPointer}><div className="wheel-ring" aria-hidden="true" />
+          <div className="wheel-wrap" ref={wheelRef} onPointerMove={moveWheelPointer}><div className="wheel-ring" aria-hidden="true" /><svg className="wheel-connect-path" viewBox="0 0 100 100" aria-hidden="true"><polyline points={selectedPath} fill="none" stroke="#ffd477" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
             <div className="word-preview" aria-live="polite"><span className="preview-label">YOUR WORD</span><strong>{currentWord || " "}</strong><span className="preview-hint">{currentWord ? "Release to submit" : "Drag to connect"}</span></div>
             {game.tiles.map((tile, index) => {
-              const pos = positions(game.tiles.length)[index];
+              const pos = wheelPositions[index];
               const active = selected.includes(tile.id);
               return <button className={"letter-tile " + (active ? "active" : "")} style={{ left: pos.left, top: pos.top }} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
                 onPointerDown={(event) => { event.preventDefault(); startWord(tile.id, event); }}
