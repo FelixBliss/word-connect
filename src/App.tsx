@@ -138,6 +138,8 @@ function HomeScreen({ onPlay, level, stars, dailyCompleted }: { onPlay: (config:
   };
   const endHeroDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    heroSelectionRef.current = [];
+    setHeroSelection([]);
   };
   const heroLine = heroSelection.map((index) => nodes[index]).filter(Boolean);
   const closePanel = () => setPanel(null);

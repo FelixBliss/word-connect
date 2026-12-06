@@ -902,3 +902,44 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 @media(prefers-reduced-motion:reduce){
   .app-shell .crossword-cell,.app-shell .letter-tile{transition:none!important;animation:none!important}
 }
+
+
+/* ---- Home refinements (PR #17): flat glow hero, raised title, balanced star counter, larger feature icons ---- */
+.home-shell .hero-letter {
+  background: linear-gradient(160deg,#ffe08a,#ffb64d);
+  border: 2px solid #ffe6a0;
+  color: #2a1b3d;
+  box-shadow: 0 0 16px #ffc45d77;
+  text-shadow: none;
+}
+.home-shell .hero-letter.is-selected {
+  background: linear-gradient(160deg,#e7ffff,#5be5f4);
+  border-color: #d9fdff;
+  color: #102344;
+  box-shadow: 0 0 0 4px #5be5f433, 0 0 26px #5be5f4cc;
+}
+.home-shell .hero-hub {
+  background: radial-gradient(circle at 50% 45%,#ffe08a,#ffb64d);
+  border: 2px solid #ffe6a0;
+  box-shadow: 0 0 30px #ffc45d88;
+}
+.home-shell .star-counter {
+  min-width: 0;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 18px;
+}
+.home-shell .hero-wheel { margin-top: 0; }
+.home-shell .home-title-lockup {
+  margin-top: 6px;
+  text-shadow: 0 0 22px #b59cff66;
+}
+.home-shell .home-title-lockup>span { color: #fff8ee; }
+.home-shell .home-title-lockup strong { filter: drop-shadow(0 0 12px #ffc85e66); }
+.home-shell .feature-card strong { display: block !important; font-size: 11px; letter-spacing: 1.6px; }
+.home-shell .feature-icon { width: 52px; height: 52px; border-radius: 17px; }
+.home-shell .feature-icon:before { inset: 13px; }
+.home-shell .mode-card .feature-icon:before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2v-13ZM9 4.5v13M15 6.5v13'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2v-13ZM9 4.5v13M15 6.5v13'/%3E%3C/svg%3E");
+}
