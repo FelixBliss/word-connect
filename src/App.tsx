@@ -6,7 +6,7 @@ import { buildVocabularyIndex } from "./features/vocabulary/normalize";
 import type { Difficulty, VocabularyRegister } from "./features/vocabulary/types";
 
 type PlayMode = "campaign" | "daily" | "endless" | "random" | "custom";
-type GameConfig = { mode: PlayMode; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5 };
+type GameConfig = { mode: PlayMode; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5; requiredCount?: 3 | 4 | 5 | 6 | 7 };
 type HomePanel = "modes" | "daily" | "rewards" | "settings" | "custom" | null;
 type SaveData = { campaignLevel: number; stars: number; totalScore: number; completedDaily: string[]; endlessBest: number };
 const SAVE_KEY = "word-connect-save-v1";
@@ -94,7 +94,7 @@ function HomeScreen({ onPlay, level, stars }: { onPlay: (config: GameConfig) => 
   const [heroSelection, setHeroSelection] = useState<number[]>([]);
   const [customLength, setCustomLength] = useState<"3" | "4" | "5">("4");
   const [customRegister, setCustomRegister] = useState<VocabularyRegister>("General");
-  const [customDifficulty, setCustomDifficulty] = useState<Difficulty>("Beginner");
+  const [customDifficulty, setCustomDifficulty] = useState<Difficulty>("Beginner");\n  const [customRequiredCount, setCustomRequiredCount] = useState<"3" | "4" | "5" | "6" | "7">("3");
   const heroSelectionRef = useRef<number[]>([]);
   const letters = ["C", "O", "N", "N", "E", "C", "T"];
   const nodes = letters.map((letter, index) => {
