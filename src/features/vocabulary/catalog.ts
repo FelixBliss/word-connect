@@ -193,6 +193,10 @@ const rows: Seed[] = [
 ["USURY","The practice of charging excessively high interest on a loan.","The economics lesson examined laws designed to prevent usury.","Expert",["Market"]],
 ["SCRIP","A certificate or substitute currency used in place of money.","The historical account described workers being paid in company scrip.","Expert",["Market","School"]],
 ["LIENS","Legal claims against property used to secure payment of a debt.","The finance text explained how liens can affect property sales.","Expert",["Market"]]
+["QUOTA","A fixed share or limit of something that may be produced, sold or received.","The import quota limited the number of goods entering the market.","Advanced",["Market","School"]],
+["AXIOM","A statement accepted as a starting point for reasoning or proof.","The mathematics lesson began with a familiar axiom.","Expert",["School"]],
+["LEMMA","A statement or proposition used as a step in a mathematical proof.","The student proved the lemma before moving to the main theorem.","Expert",["School"]],
+["TENET","A principle or belief that is central to a system of thought.","Evidence and careful reasoning are tenets of scientific study.","Expert",["School","General"]]
 ];
 
 export const vocabulary: VocabularyEntry[] = rows.map(([spelling, definition, example, difficulty, registers]) => {
