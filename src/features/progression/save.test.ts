@@ -9,6 +9,7 @@ import {
   STREAK_BONUS_STARS,
   recordLevelCompletion,
   rateLevelPerformance,
+  starTargets,
   serializeSave,
 } from "./save";
 
@@ -148,5 +149,22 @@ describe("daily streak", () => {
     expect(daysToStreakBonus(0)).toBe(7);
     expect(daysToStreakBonus(6)).toBe(1);
     expect(daysToStreakBonus(7)).toBe(7);
+  });
+});
+
+describe("star targets and replays", () => {
+  it("gives exact 2 and 3 star thresholds from the base score", () => {
+    expect(starTargets(100)).toEqual({ two: 120, three: 150 });
+    expect(starTargets(33)).toEqual({ two: 40, three: 50 });
+    expect(rateLevelPerformance(39, 33)).toBe(1);
+    expect(rateLevelPerformance(40, 33)).toBe(2);
+    expect(rateLevelPerformance(50, 33)).toBe(3);
+  });
+
+  it("raises a finished level's stars on replay without moving progress", () => {
+    const save = { ...createInitialSave(), campaignLevel: 5, levelStars: { "2": 1 }, stars: 1 };
+    const next = recordLevelCompletion(save, "campaign", 200, 1, 2, 100);
+    expect(next.levelStars["2"]).toBe(3);
+    expect(next.campaignLevel).toBe(5);
   });
 });

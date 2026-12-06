@@ -98,11 +98,20 @@ export function serializeSave(save: SaveData): string {
   return JSON.stringify(save);
 }
 
+/**
+ * Scores needed for 2 and 3 stars on a level whose required words are worth baseScore.
+ * Integer arithmetic keeps the thresholds exact.
+ */
+export function starTargets(baseScore: number): { two: number; three: number } {
+  const baseline = Math.max(1, safeInteger(baseScore, 1));
+  return { two: Math.ceil((baseline * 6) / 5), three: Math.ceil((baseline * 3) / 2) };
+}
+
 export function rateLevelPerformance(score: number, baseScore: number): number {
   const safeScore = safeInteger(score);
-  const baseline = Math.max(1, safeInteger(baseScore, 1));
-  if (safeScore >= baseline * 1.5) return 3;
-  if (safeScore >= baseline * 1.2) return 2;
+  const targets = starTargets(baseScore);
+  if (safeScore >= targets.three) return 3;
+  if (safeScore >= targets.two) return 2;
   return 1;
 }
 

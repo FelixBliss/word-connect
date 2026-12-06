@@ -14,10 +14,10 @@ import { Confetti } from "./components/Confetti";
 import { CosmosStars } from "./components/CosmosStars";
 import { playSfx, setSfxEnabled, sfxEnabled } from "./audio/sfx";
 import { musicEnabled, setMusicEnabled, startMusic } from "./audio/music";
-import { currentStreak, daysToStreakBonus, STREAK_BONUS_STARS, parseSave, recordDailyCompletion, recordLevelCompletion, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
+import { currentStreak, daysToStreakBonus, starTargets, STREAK_BONUS_STARS, parseSave, recordDailyCompletion, recordLevelCompletion, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
 
 type PlayMode = "campaign" | "daily" | "computer";
-type GameConfig = { mode: PlayMode; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5; requiredCount?: 3 | 4 | 5 | 6 | 7 };
+type GameConfig = { mode: PlayMode; level?: number; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5; requiredCount?: 3 | 4 | 5 | 6 | 7 };
 type HomePanel = "modes" | "levels" | "daily" | "rewards" | "settings" | null;
 const registers: VocabularyRegister[] = ["General", "Medical", "School", "Market"];
 const difficulties: Difficulty[] = ["Beginner", "Intermediate", "Advanced", "Expert"];
@@ -160,7 +160,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, streak
         </nav>
       </section>
       {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={48} onBack={closePanel} onSelect={(mode) => mode === "solo" ? setPanel("levels") : start({ mode: "computer" })} /></div>
-        : panel === "levels" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose a level"><LevelsScreen current={level} starsByLevel={starsByLevel} onBack={() => setPanel("modes")} onPlay={(chosen) => { if (chosen === level) start({ mode: "campaign" }); }} /></div>
+        : panel === "levels" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose a level"><LevelsScreen current={level} starsByLevel={starsByLevel} onBack={() => setPanel("modes")} onPlay={(chosen) => { if (chosen === level) start({ mode: "campaign" }); else if (chosen < level) start({ mode: "campaign", level: chosen }); }} /></div>
         : panel && <div className="home-modal-backdrop" role="presentation" onClick={closePanel}>
         <section className="home-modal" role="dialog" aria-modal="true" aria-labelledby="home-modal-title" onClick={(event) => event.stopPropagation()}>
           <button className="modal-close" onClick={closePanel} aria-label="Close">×</button>
@@ -364,7 +364,7 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
         <section className="progress-card" aria-label="Puzzle progress">
           <div className="progress-copy"><strong>{game.foundRequired.length}<i>/</i>{game.puzzle.requiredWords.length}</strong></div>
           <div className="progress-track"><span style={{ width: percent + "%" }} /></div>
-          <div className="progress-bottom"><span className="score"><StarIcon className="score-star" /> {game.score}</span></div>
+          <div className="progress-bottom"><span className="score"><StarIcon className="score-star" /> {game.score}</span>{config.mode === "campaign" && (() => { const base = game.puzzle.requiredWords.reduce((sum, word) => sum + word.length * 10, 0); const t = starTargets(base); return <span className="star-target">{game.score >= t.three ? "3 stars reached" : game.score >= t.two ? `3★ at ${t.three} pts` : `2★ at ${t.two} pts`}</span>; })()}</div>
           {config.mode === "computer" && <div className="computer-race" aria-label={`Computer progress: ${computerFound} of ${game.puzzle.requiredWords.length} words`}><span>YOU {game.foundRequired.length}/{game.puzzle.requiredWords.length}</span><span>CPU {computerFound}/{game.puzzle.requiredWords.length}</span></div>}
         </section>
         <section className="word-panel crossword-panel">
@@ -464,14 +464,16 @@ export default function App() {
   };
   const completeLevel = (score: number, baseScore: number) => {
     if (config?.mode === "computer") { setConfig(null); return; }
-    const next = recordLevelCompletion(save, "campaign", score, 1, save.campaignLevel, baseScore);
+    const playedLevel = config?.level ?? save.campaignLevel;
+    const next = recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore);
     persistSave(next);
     setSave(next);
-    if (config?.mode === "campaign") setConfig({ mode: "campaign" });
+    // Replays return to the map; a new level continues straight into the next one.
+    if (config?.mode === "campaign" && config.level === undefined) setConfig({ mode: "campaign" });
     else setConfig(null);
   };
   useEffect(() => { persistSave(save); }, [save]);
   if (!config) return <HomeScreen onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} />;
-  const activeLevel = config.mode === "campaign" ? save.campaignLevel : 1;
+  const activeLevel = config.mode === "campaign" ? (config.level ?? save.campaignLevel) : 1;
   return <GameScreen key={config.mode + "-" + activeLevel} config={config} level={activeLevel} onHome={() => setConfig(null)} onLevelComplete={completeLevel} onDailyComplete={completeDaily} />;
 }

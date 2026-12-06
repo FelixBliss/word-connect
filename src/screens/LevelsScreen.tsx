@@ -39,14 +39,14 @@ export function LevelsScreen({ current, starsByLevel, onBack, onPlay }: LevelsSc
         </svg>
         <div className="level-grid">
           {levels.map(({ level, row, column, state, stars }) => {
-            const label = state === "done" ? `completed with ${stars} stars` : state === "current" ? "next" : "locked";
+            const label = state === "done" ? `completed with ${stars} stars, replay for more` : state === "current" ? "next" : "locked";
             return (
               <button
                 key={level}
                 type="button"
                 className={`level-node is-${state}`}
                 style={{ gridColumn: column + 1, gridRow: row + 1 }}
-                disabled={state !== "current"}
+                disabled={state === "locked"}
                 aria-label={`Level ${level}, ${label}`}
                 onClick={() => onPlay(level)}
               >
