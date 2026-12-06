@@ -2,25 +2,90 @@ import { useEffect, useRef, useState } from "react";
 import { starterPuzzle } from "./data/puzzles";
 import { createGame, submitTilePath, type GameState } from "./game/engine";
 
+type HomePanel = "modes" | "daily" | "rewards" | "settings" | null;
+
+function HomeScreen({ onPlay }: { onPlay: () => void }) {
+  const [panel, setPanel] = useState<HomePanel>(null);
+  const [light, setLight] = useState(false);
+  const letters = ["C", "O", "N", "N", "E", "C", "T"];
+  const nodes = letters.map((letter, index) => {
+    const angle = (Math.PI * 2 * index) / letters.length - Math.PI / 2;
+    return { letter, x: 50 + Math.cos(angle) * 41, y: 50 + Math.sin(angle) * 41, index };
+  });
+  const path = nodes.slice(0, 4);
+  const closePanel = () => setPanel(null);
+
+  return (
+    <main className={"home-shell " + (light ? "home-light" : "")}>
+      <div className="cosmos-stars" aria-hidden="true">
+        {Array.from({ length: 34 }, (_, i) => <i key={i} style={{ left: ((i * 37 + 11) % 97) + "%", top: ((i * 53 + 7) % 96) + "%", animationDelay: ((i % 7) * -0.7) + "s", opacity: 0.25 + (i % 5) * 0.12 }} />)}
+      </div>
+      <header className="home-topbar">
+        <div className="star-counter"><span className="gold-star">★</span><strong>0</strong></div>
+        <button className="home-settings" aria-label="Theme and settings" onClick={() => setPanel("settings")}>☼</button>
+      </header>
+
+      <section className="home-hero">
+        <div className="orbit-kicker"><span /> A LITTLE DAILY BRAIN MAGIC <span /></div>
+        <div className="hero-wheel" aria-label="Decorative letter wheel showing C O N N E C T">
+          <div className="hero-orbit orbit-one" />
+          <div className="hero-orbit orbit-two" />
+          <div className="hero-dash" />
+          <svg className="hero-path" viewBox="0 0 100 100" aria-hidden="true">
+            <polyline points={path.map((node) => node.x + "," + node.y).join(" ")} fill="none" stroke="#ffc75e" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            {path.map((node) => <circle key={node.index} cx={node.x} cy={node.y} r="1.6" fill="#ffe3a0" />)}
+          </svg>
+          <div className="hero-hub"><span>MAKE</span><strong>WORD</strong><span>MAGIC</span></div>
+          {nodes.map((node) => <div className={"hero-letter letter-" + node.index} key={node.index} style={{ left: node.x + "%", top: node.y + "%" }}>{node.letter}</div>)}
+          <div className="wheel-glint glint-a" /><div className="wheel-glint glint-b" />
+        </div>
+        <div className="home-title-lockup"><span>WORD</span><strong>CONNECT</strong></div>
+        <p className="home-tagline">Swipe. Connect. Discover.</p>
+        <p className="home-subtitle">Find the hidden words in every wheel.</p>
+      </section>
+
+      <section className="home-actions">
+        <button className="play-cta" onClick={onPlay}>
+          <span className="play-badge"><span /></span>
+          <span className="play-copy"><strong>PLAY</strong><small>LEVEL 1 <i>·</i> YOUR JOURNEY BEGINS</small></span>
+          <span className="play-arrow">→</span>
+        </button>
+        <nav className="home-feature-row" aria-label="More game features">
+          <button className="feature-card mode-card" onClick={() => setPanel("modes")}><span className="feature-icon">▱</span><strong>MODES</strong></button>
+          <button className="feature-card daily-card" onClick={() => setPanel("daily")}><span className="feature-notice" /><span className="feature-icon">▦</span><strong>DAILY</strong></button>
+          <button className="feature-card reward-card" onClick={() => setPanel("rewards")}><span className="reward-count">0</span><span className="feature-icon">♜</span><strong>REWARDS</strong></button>
+        </nav>
+      </section>
+
+      <footer className="home-footer"><span>THINK <i>✦</i> CONNECT <i>✦</i> DISCOVER</span><span>WORD CONNECT · 2026</span></footer>
+
+      {panel && <div className="home-modal-backdrop" role="presentation" onClick={closePanel}>
+        <section className="home-modal" role="dialog" aria-modal="true" aria-labelledby="home-modal-title" onClick={(event) => event.stopPropagation()}>
+          <button className="modal-close" onClick={closePanel} aria-label="Close">×</button>
+          <span className="modal-spark">✦</span>
+          <h2 id="home-modal-title">{panel === "modes" ? "Choose your mode" : panel === "daily" ? "Daily challenge" : panel === "rewards" ? "Your rewards" : "Game settings"}</h2>
+          {panel === "modes" && <div className="modal-options"><button onClick={() => { closePanel(); onPlay(); }}><b>✦ Campaign</b><small>Play curated levels and progress your journey</small></button><button onClick={() => setPanel("daily")}><b>☼ Daily puzzle</b><small>One fresh challenge every day</small></button><button disabled><b>♟ Play with a friend</b><small>Coming soon</small></button></div>}
+          {panel === "daily" && <><p>A fresh word wheel is waiting every day. Your daily challenge journey starts with Level 1.</p><button className="modal-primary" onClick={() => { closePanel(); onPlay(); }}>PLAY TODAY'S PUZZLE</button></>}
+          {panel === "rewards" && <><p>Collect stars as you solve puzzles, discover bonus words and complete challenges.</p><div className="reward-empty"><span>★</span><b>0 STARS COLLECTED</b><small>Your first reward is waiting to be earned.</small></div></>}
+          {panel === "settings" && <div className="setting-line"><span><b>Bright theme</b><small>Switch the home screen atmosphere</small></span><button className={"theme-switch " + (light ? "is-on" : "")} onClick={() => setLight(!light)} aria-label="Toggle bright theme"><i /></button></div>}
+        </section>
+      </div>}
+    </main>
+  );
+}
+
 const positions = (count: number) => Array.from({ length: count }, (_, index) => {
   const angle = (Math.PI * 2 * index) / count - Math.PI / 2;
   return { left: (50 + Math.cos(angle) * 40) + "%", top: (50 + Math.sin(angle) * 40) + "%" };
 });
 
-export default function App() {
+function GameScreen({ onHome }: { onHome: () => void }) {
   const [game, setGame] = useState<GameState>(() => createGame(starterPuzzle));
   const [selected, setSelected] = useState<string[]>([]);
   const [message, setMessage] = useState("Drag across the letters to make a word.");
   const [hint, setHint] = useState("");
   const dragging = useRef(false);
   const pathRef = useRef<string[]>([]);
-
-  const addTile = (id: string) => {
-    if (!dragging.current || pathRef.current.includes(id)) return;
-    const next = [...pathRef.current, id];
-    pathRef.current = next;
-    setSelected(next);
-  };
 
   const finishWord = () => {
     if (!dragging.current) return;
@@ -43,10 +108,7 @@ export default function App() {
     const onPointerUp = () => finishWord();
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("pointercancel", onPointerUp);
-    return () => {
-      window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerUp);
-    };
+    return () => { window.removeEventListener("pointerup", onPointerUp); window.removeEventListener("pointercancel", onPointerUp); };
   });
 
   const startWord = (id: string) => {
@@ -56,42 +118,36 @@ export default function App() {
     setSelected([id]);
     setMessage("Keep dragging to connect letters.");
   };
-
+  const addTile = (id: string) => {
+    if (!dragging.current || pathRef.current.includes(id)) return;
+    const next = [...pathRef.current, id];
+    pathRef.current = next;
+    setSelected(next);
+  };
   const shuffle = () => {
     setGame((current) => ({ ...current, tiles: [...current.tiles].sort(() => Math.random() - 0.5) }));
     setMessage("Letters shuffled. Find a new connection.");
   };
-
   const revealHint = () => {
     const next = game.puzzle.requiredWords.find((word) => !game.foundRequired.includes(word));
     if (next) setHint("One answer begins with “" + next[0] + "” and has " + next.length + " letters.");
   };
-
   const reset = () => {
-    dragging.current = false;
-    pathRef.current = [];
-    setGame(createGame(starterPuzzle));
-    setSelected([]);
-    setHint("");
-    setMessage("Fresh round. Find all 4 words.");
+    dragging.current = false; pathRef.current = [];
+    setGame(createGame(starterPuzzle)); setSelected([]); setHint(""); setMessage("Fresh round. Find all 4 words.");
   };
-
   const tilePositions = positions(game.tiles.length);
   const currentWord = selected.map((id) => game.tiles.find((tile) => tile.id === id)?.letter ?? "").join("");
 
   return (
     <main className="app-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="Word Connect home"><span className="brand-mark">W</span><span>word<span className="brand-light">connect</span></span></a>
+        <button className="back-home" onClick={onHome} aria-label="Back to home">←</button>
+        <a className="brand" href="/" onClick={(event) => { event.preventDefault(); onHome(); }}><span className="brand-mark">W</span><span>word<span className="brand-light">connect</span></span></a>
         <div className="top-pill"><span className="live-dot" /> DAILY BRAIN BREAK</div>
-        <button className="icon-button" aria-label="Settings" title="Settings">⚙</button>
       </header>
       <section className="game-layout">
-        <div className="intro">
-          <div className="eyebrow">GENERAL · BEGINNER</div>
-          <h1>Word Connect</h1>
-          <p>Every letter has a place. Find the words hiding in the wheel.</p>
-        </div>
+        <div className="intro"><div className="eyebrow">GENERAL · BEGINNER</div><h1>Word Connect</h1><p>Every letter has a place. Find the words hiding in the wheel.</p></div>
         <section className="progress-card" aria-label="Puzzle progress">
           <div className="progress-copy"><span>YOUR PROGRESS</span><strong>{game.foundRequired.length}<i>/</i>{game.puzzle.requiredWords.length} <small>WORDS</small></strong></div>
           <div className="progress-track"><span style={{ width: (game.foundRequired.length / game.puzzle.requiredWords.length * 100) + "%" }} /></div>
@@ -99,52 +155,37 @@ export default function App() {
         </section>
         <section className="word-panel">
           <div className="section-heading"><span>YOUR WORDS</span><span className="muted">{game.foundRequired.length} OF 4 FOUND</span></div>
-          <div className="answer-grid">
-            {game.puzzle.requiredWords.map((word) => {
-              const found = game.foundRequired.includes(word);
-              return <div className={"answer-slot " + (found ? "found" : "")} key={word} aria-label={found ? word : word.length + " letter word not found"}>
-                {found ? <><span>{word}</span><span className="check">✓</span></> : <span className="letter-blanks">{Array.from({ length: word.length }, () => "·").join(" ")}</span>}
-              </div>;
-            })}
-          </div>
+          <div className="answer-grid">{game.puzzle.requiredWords.map((word) => {
+            const found = game.foundRequired.includes(word);
+            return <div className={"answer-slot " + (found ? "found" : "")} key={word} aria-label={found ? word : word.length + " letter word not found"}>
+              {found ? <><span>{word}</span><span className="check">✓</span></> : <span className="letter-blanks">{Array.from({ length: word.length }, () => "·").join(" ")}</span>}
+            </div>;
+          })}</div>
           {game.foundBonus.length > 0 && <div className="bonus-row"><span>✦ BONUS DISCOVERIES</span>{game.foundBonus.map((word) => <b key={word}>{word}</b>)}</div>}
         </section>
         <section className="wheel-section">
           <div className="wheel-heading"><span>CONNECT THE LETTERS</span><button className="text-button" onClick={shuffle}>↻ Shuffle</button></div>
-          <div className="wheel-wrap">
-            <div className="wheel-ring" aria-hidden="true" />
-            <div className="word-preview" aria-live="polite"><span className="preview-label">YOUR WORD</span><strong>{currentWord || " "}</strong><span className="preview-hint">{currentWord ? "Release to submit" : "Drag to connect"}</span></div>
-            {game.tiles.map((tile, index) => {
-              const pos = tilePositions[index];
-              const active = selected.includes(tile.id);
+          <div className="wheel-wrap"><div className="wheel-ring" aria-hidden="true" /><div className="word-preview" aria-live="polite"><span className="preview-label">YOUR WORD</span><strong>{currentWord || " "}</strong><span className="preview-hint">{currentWord ? "Release to submit" : "Drag to connect"}</span></div>
+            {game.tiles.map((tile, index) => { const pos = tilePositions[index]; const active = selected.includes(tile.id);
               return <button className={"letter-tile " + (active ? "active" : "")} style={{ left: pos.left, top: pos.top }} key={tile.id} aria-label={tile.letter}
-                onPointerDown={(event) => { event.preventDefault(); startWord(tile.id); }}
-                onPointerEnter={() => addTile(tile.id)}
-                onClick={(event) => {
-                  if (event.detail !== 0 || game.completed) return;
-                  dragging.current = true;
-                  const next = [...selected, tile.id];
-                  setSelected(next);
-                  pathRef.current = next;
-                }}
-              >{tile.letter}</button>;
+                onPointerDown={(event) => { event.preventDefault(); startWord(tile.id); }} onPointerEnter={() => addTile(tile.id)}
+                onClick={(event) => { if (event.detail !== 0 || game.completed) return; dragging.current = true; const next = [...selected, tile.id]; setSelected(next); pathRef.current = next; }}>{tile.letter}</button>;
             })}
           </div>
           <p className="interaction-note">Touch and drag through the letters · Use each tile once per word</p>
           <div className={"feedback " + (game.completed ? "success" : "")} role="status">{game.completed ? "✦ Puzzle complete — beautifully done!" : message}</div>
           {hint && <div className="hint-message">💡 {hint}</div>}
-          <div className="action-row">
-            <button className="hint-button" onClick={revealHint} disabled={game.completed}>Lightbulb&nbsp; Hint</button>
-            <button className="submit-button" onClick={finishWord} disabled={game.completed || selected.length < 3}>SUBMIT WORD <span>↗</span></button>
-          </div>
+          <div className="action-row"><button className="hint-button" onClick={revealHint} disabled={game.completed}>Lightbulb&nbsp; Hint</button><button className="submit-button" onClick={finishWord} disabled={game.completed || selected.length < 3}>SUBMIT WORD <span>↗</span></button></div>
         </section>
-        <section className="bottom-row">
-          <div><span className="bottom-icon">✧</span><span><b>Bonus words</b><small>Discover extra words for points</small></span></div>
-          <button onClick={reset}>Restart puzzle ↻</button>
-        </section>
+        <section className="bottom-row"><div><span className="bottom-icon">✧</span><span><b>Bonus words</b><small>Discover extra words for points</small></span></div><button onClick={reset}>Restart puzzle ↻</button></section>
         {game.completed && <div className="complete-banner"><div><span className="eyebrow">LEVEL COMPLETE</span><h2>You found them all!</h2><p>Your first Orbit Wheel puzzle is complete.</p></div><button onClick={reset}>Play again <span>→</span></button></div>}
       </section>
       <footer><span>WORD CONNECT</span><span>THINK · CONNECT · DISCOVER</span></footer>
     </main>
   );
+}
+
+export default function App() {
+  const [screen, setScreen] = useState<"home" | "game">("home");
+  return screen === "home" ? <HomeScreen onPlay={() => setScreen("game")} /> : <GameScreen onHome={() => setScreen("home")} />;
 }
