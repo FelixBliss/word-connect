@@ -244,7 +244,8 @@ const rows: Seed[] = [
 ["AGIO","A premium or difference in value between currencies or between a currency and its nominal value.","The finance text explained the agio charged in a currency exchange.","Expert",["Market"]],
 ["REPO","A repurchase agreement in which securities are sold and later bought back, commonly used for short-term secured finance.","The bank used a repo transaction to obtain short-term funding.","Expert",["Market"]],
 ["STOP","A market order that becomes active when a specified trigger price is reached.","The trader placed a stop order to limit potential losses.","Advanced",["Market"]],
-["RUGA","A ridge or fold in a bodily structure, such as the folds of the stomach lining or palate.","The anatomy text described a ruga as a fold in a tissue surface.","Expert",["Medical"]]
+["RUGA","A ridge or fold in a bodily structure, such as the folds of the stomach lining or palate.","The anatomy text described a ruga as a fold in a tissue surface.","Expert",["Medical"]],
+["UREA","A nitrogen-containing waste product formed in the liver during protein metabolism and normally excreted by the kidneys.","The laboratory report included the blood urea result.","Expert",["Medical"]]
 ];
 
 export const vocabulary: VocabularyEntry[] = rows.map(([spelling, definition, example, difficulty, registers]) => {
