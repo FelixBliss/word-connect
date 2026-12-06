@@ -15,6 +15,12 @@ describe("shared-wheel puzzle generation", () => {
     expect(validatePuzzle(puzzle)).toEqual([]);
   });
 
+  it("honours a configured required-answer count", () => {
+    const puzzle = createPuzzle({ targetLength: 3, register: "General", difficulty: "Beginner", seed: 12, requiredCount: 2 });
+    expect(puzzle.requiredWords).toHaveLength(2);
+    expect(validatePuzzle(puzzle)).toEqual([]);
+  });
+
   it("respects repeated-letter tile multiplicity", () => {
     expect(isWordBuildable("BEE", ["B", "E"])).toBe(false);
     expect(isWordBuildable("BEE", ["B", "E", "E"])).toBe(true);
