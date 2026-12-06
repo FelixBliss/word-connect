@@ -53,7 +53,7 @@ export function createPuzzle(options: {
   seed: number;
   requiredCount?: number;
 }): PuzzleDefinition {
-  const requiredCount = Math.max(2, Math.min(options.requiredCount ?? 3, 4));
+  const requiredCount = Math.max(3, Math.min(options.requiredCount ?? 3, 7));
   const filter: VocabularyFilter = { length: options.targetLength, register: options.register, difficulty: options.difficulty };
   const candidates = eligibleVocabulary(filter);
   if (candidates.length < requiredCount) {
@@ -109,7 +109,7 @@ export function createPuzzle(options: {
 
 export function validatePuzzle(puzzle: PuzzleDefinition): string[] {
   const errors: string[] = [];
-  if (puzzle.requiredWords.length < 2) errors.push("A puzzle needs at least two required words.");
+  if (puzzle.requiredWords.length < 3 || puzzle.requiredWords.length > 7) errors.push("A solo puzzle needs between three and seven required answers.");
   for (const word of puzzle.requiredWords) {
     if (normalizeWord(word) !== word || word.length !== puzzle.targetLength) errors.push(`Invalid required answer: ${word}`);
     if (!canBuild(word, puzzle.letters)) errors.push(`Required answer cannot be built from wheel: ${word}`);
