@@ -35,6 +35,6 @@ Difficulty is a player-facing challenge classification, not a measure of word le
 
 ## Validation
 
-Catalog expansion commit: `aa31308432b725022beca677abe0157134e4bec6`.
+Catalog expansion and syntax-correction commit: `817ff555391a5f2ed5978188798118c3e139e8ee`.
 
 GitHub Actions must pass the build, audit, unit tests and browser tests for this expanded catalog. Passing CI does not replace manual gameplay validation on the target Android browser.
