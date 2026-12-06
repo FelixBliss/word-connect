@@ -7,7 +7,7 @@ test("opens the real Word Connect campaign from the home screen", async ({ page 
   await page.getByRole("button", { name: /continue/i }).click();
   await expect(page.getByRole("heading", { name: "Find the hidden words" })).toBeVisible();
   await expect(page.locator(".progress-card")).toContainText("PUZZLE PROGRESS");
-  await expect(page.locator(".letter-tile").count()).resolves.toBeGreaterThanOrEqual(5);
+  expect(await page.locator(".letter-tile").count()).toBeGreaterThanOrEqual(5);
 });
 
 test("letter-wheel drag submits a word and updates live feedback", async ({ page }) => {
