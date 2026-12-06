@@ -4,7 +4,6 @@ import type { Difficulty, VocabularyRegister } from "../vocabulary/types";
 export const CAMPAIGN_LEVELS = 48;
 
 const REGISTERS: VocabularyRegister[] = ["General", "Medical", "School", "Market"];
-const DIFFICULTIES: Difficulty[] = ["Beginner", "Intermediate", "Advanced", "Expert"];
 
 export type LevelSpec = {
   register: VocabularyRegister;
