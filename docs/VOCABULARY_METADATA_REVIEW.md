@@ -24,4 +24,4 @@ This note records the first reconciliation pass between PR #4's 48-entry starter
 
 ## Scope and status
 
-This is a targeted reconciliation of six entries with meaningful metadata differences. It does not certify the entire catalog, resolve every possible editorial issue, or establish full Release 1 coverage. PR #4 remains a separate open pull request; its content has been copied into PR #3's branch, not merged through GitHub.
+This is a targeted reconciliation of six entries with meaningful metadata differences. PR #4 was closed unmerged. A direct comparison of its original 48-entry starter dataset against the current 245-entry catalog on main confirms that all 48 canonical spellings are retained. Their records have since been expanded or editorially revised in the current catalog. This reconciliation does not certify the entire catalog or establish final Release 1 editorial approval.
