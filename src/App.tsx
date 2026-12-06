@@ -266,19 +266,20 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
     }
   }, [game.completed]);
 
-  const startWord = (id: string, event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (game.completed) return;
+  const beginWord = (id: string) => {
+    if (game.completed || dragging.current) return;
     dragging.current = true;
     pathRef.current = [id];
     setSelected([id]);
-    // Capture the gesture on the wheel, not the first tile. On Android, touch
-    // pointers otherwise remain implicitly captured by that tile and never
-    // enter the neighbouring tiles while the finger is moving.
-    const wheel = wheelRef.current;
-    if (wheel && event.pointerId >= 0) {
-      try { wheel.setPointerCapture(event.pointerId); } catch { /* Browser may not support capture for this pointer. */ }
-    }
     setMessage("Keep connecting letters. Release to submit.");
+  };
+  const startWord = (id: string, event: ReactPointerEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    beginWord(id);
+    const wheel = wheelRef.current;
+    if (wheel && dragging.current && event.pointerId >= 0) {
+      try { wheel.setPointerCapture(event.pointerId); } catch { /* Pointer capture is an enhancement; mouse/touch fallbacks remain active. */ }
+    }
   };
   const addTile = (id: string) => {
     if (!dragging.current || pathRef.current.includes(id)) return;
@@ -306,20 +307,42 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
       }
     };
     const onPointerUp = () => finishWord();
-    const onPointerCancel = () => {
+    const cancelSelection = () => {
       if (!dragging.current) return;
       dragging.current = false;
       pathRef.current = [];
       setSelected([]);
       setMessage("Selection cancelled. Try again.");
     };
+    const onTouchMove = (event: TouchEvent) => {
+      if (!dragging.current) return;
+      const touch = event.touches[0];
+      const wheel = wheelRef.current;
+      if (!touch || !wheel) return;
+      const tiles = wheel.querySelectorAll<HTMLButtonElement>(".letter-tile");
+      for (const tile of Array.from(tiles)) {
+        const bounds = tile.getBoundingClientRect();
+        if (touch.clientX < bounds.left || touch.clientX > bounds.right ||
+            touch.clientY < bounds.top || touch.clientY > bounds.bottom) continue;
+        const tileId = tile.dataset.tileId;
+        if (tileId) addTile(tileId);
+        event.preventDefault();
+        return;
+      }
+    };
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp);
-    window.addEventListener("pointercancel", onPointerCancel);
+    window.addEventListener("pointercancel", cancelSelection);
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("touchend", onPointerUp);
+    window.addEventListener("touchcancel", cancelSelection);
     return () => {
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerCancel);
+      window.removeEventListener("pointercancel", cancelSelection);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onPointerUp);
+      window.removeEventListener("touchcancel", cancelSelection);
     };
   }, []);
   const submitKeyboardWord = () => {
@@ -394,8 +417,11 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
               const pos = wheelPositions[index];
               const active = selected.includes(tile.id);
               return <button className={"letter-tile " + (active ? "active" : "")} style={{ left: pos.left, top: pos.top }} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
-                onPointerDown={(event) => { event.preventDefault(); startWord(tile.id, event); }}
+                onPointerDown={(event) => startWord(tile.id, event)}
                 onPointerEnter={() => addTile(tile.id)}
+                onMouseDown={(event) => { if (!dragging.current) { event.preventDefault(); beginWord(tile.id); } }}
+                onMouseEnter={() => addTile(tile.id)}
+                onTouchStart={(event) => { if (!dragging.current) { event.preventDefault(); beginWord(tile.id); } }}
                 onClick={(event) => {
                   if (event.detail !== 0 || game.completed) return;
                   const next = [...pathRef.current, tile.id];
