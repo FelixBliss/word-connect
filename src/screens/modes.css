@@ -1,5 +1,6 @@
 /* Mode select and level select: the home screen's look (deep violet sky, twinkling stars, gold and dark-violet cards). */
-.modes-overlay{position:fixed;inset:0;z-index:1000;overflow-y:auto;overscroll-behavior:contain;isolation:isolate;background:transparent}
+.modes-overlay{position:fixed;inset:0;z-index:1000;overflow-y:auto;overscroll-behavior:contain;isolation:isolate;background:radial-gradient(ellipse at 50% 37%,#28225b 0%,#17183e 39%,#0b1029 78%,#080d20 100%)}
+/* Opaque: the overlay sits inside the home screen, so a transparent background lets the home contents show through. */
 .modes,.modes *,.modes *::before,.modes *::after{box-sizing:border-box}
 .modes{--ink:#f8f4ff;--muted:#a5a2c8;--gold:#ffc75e;position:relative;width:100%;max-width:560px;min-height:100%;margin:0 auto;padding:clamp(15px,3.4vh,28px) clamp(20px,6vw,34px) 26px;color:var(--ink);display:flex;flex-direction:column;gap:clamp(14px,2.5vh,22px);overflow:hidden;font-family:Manrope,sans-serif}
 .modes>*{position:relative;z-index:1}
@@ -63,3 +64,10 @@
 @media(max-height:700px){.modes{gap:11px;padding-top:10px;padding-bottom:14px}.campaign-stage{min-height:128px;padding:14px}.campaign-art{width:52px;height:52px}.mode-tile{min-height:76px;padding:11px}.coming-soon{gap:4px}}
 @media(max-width:360px){.modes{padding-left:16px;padding-right:16px}.mode-grid{gap:9px}.tile-copy strong{font-size:13px}.campaign-stage{gap:11px}.campaign-play{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.modes *{animation:none!important;transition:none!important}}
+
+/* Found words list */
+.word-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.word-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:12px 15px;border:1px solid #b5a5ff30;border-radius:14px;background:linear-gradient(145deg,#302c68 0%,#1c204c 65%,#121936 100%);color:#fff;font:900 15px Manrope,sans-serif;letter-spacing:.8px;text-align:left;cursor:pointer}
+.word-row span{font-size:20px;color:#ffc75e;line-height:1}
+.word-detail{margin:-6px 0 0;padding:14px 16px;border-radius:0 0 14px 14px;background:#141a3a;color:#d6d2f0;font-size:13px;line-height:1.45}
+.word-detail small{display:block;margin-top:7px;color:#a5a2c8;font-style:italic}

@@ -7,6 +7,7 @@ import {
   parseSave,
   recordDailyCompletion,
   STREAK_BONUS_STARS,
+  recordFoundWords,
   recordLevelCompletion,
   rateLevelPerformance,
   starTargets,
@@ -34,6 +35,7 @@ describe("local progression save", () => {
       completedDaily: ["2026-12-06"],
       levelStars: {},
       bonusStars: 0,
+      foundWords: [],
       streak: 0,
       lastDaily: "",
     });
@@ -166,5 +168,23 @@ describe("star targets and replays", () => {
     const next = recordLevelCompletion(save, "campaign", 200, 1, 2, 100);
     expect(next.levelStars["2"]).toBe(3);
     expect(next.campaignLevel).toBe(5);
+  });
+});
+
+describe("found words", () => {
+  it("keeps each word once, in the order it was first found", () => {
+    let save = recordFoundWords(createInitialSave(), ["CAT", "DOG"]);
+    save = recordFoundWords(save, ["DOG", "BIRD", "CAT"]);
+    expect(save.foundWords).toEqual(["CAT", "DOG", "BIRD"]);
+  });
+
+  it("returns the same save when nothing new was found", () => {
+    const save = recordFoundWords(createInitialSave(), ["CAT"]);
+    expect(recordFoundWords(save, ["CAT"])).toBe(save);
+  });
+
+  it("drops malformed words from saved data and loads older saves with none", () => {
+    expect(parseSave(JSON.stringify({ foundWords: ["CAT", "cat", "x", 3, "DON'T", "ICE CREAM", "<b>"] })).foundWords).toEqual(["CAT", "DON'T", "ICE CREAM"]);
+    expect(parseSave(JSON.stringify({ campaignLevel: 2 })).foundWords).toEqual([]);
   });
 });

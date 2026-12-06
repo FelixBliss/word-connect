@@ -8,6 +8,8 @@ export type SaveData = {
   levelStars: Record<string, number>;
   /** Stars from daily challenges and streak bonuses (not tied to a campaign level). */
   bonusStars: number;
+  /** Every distinct word found in any game, as normalised spellings, in the order first found. */
+  foundWords: string[];
   /** Days in a row the daily challenge has been completed, ending on lastDaily. */
   streak: number;
   lastDaily: string;
@@ -21,7 +23,7 @@ export const STREAK_BONUS_STARS = 5;
 export const SAVE_KEY = "word-connect-save-v1";
 
 export function createInitialSave(): SaveData {
-  return { campaignLevel: 1, stars: 0, totalScore: 0, completedDaily: [], endlessBest: 0, levelStars: {}, bonusStars: 0, streak: 0, lastDaily: "" };
+  return { campaignLevel: 1, stars: 0, totalScore: 0, completedDaily: [], endlessBest: 0, levelStars: {}, bonusStars: 0, foundWords: [], streak: 0, lastDaily: "" };
 }
 
 function safeInteger(value: unknown, minimum = 0): number {
@@ -58,6 +60,20 @@ function migrateLegacyStars(campaignLevel: number, legacyStars: number): Record<
   return result;
 }
 
+const FOUND_WORD = /^[A-Z][A-Z' ]{1,39}$/;
+
+function sanitizeFoundWords(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((word): word is string => typeof word === "string" && FOUND_WORD.test(word)))];
+}
+
+/** Adds words found in a game, keeping the list unique and in the order they were first found. */
+export function recordFoundWords(save: SaveData, words: string[]): SaveData {
+  const merged = sanitizeFoundWords([...save.foundWords, ...words]);
+  if (merged.length === save.foundWords.length) return save;
+  return { ...save, foundWords: merged };
+}
+
 /** Every star the player has: best level ratings plus daily and streak bonus stars. */
 export function starTotal(levelStars: Record<string, number>, bonusStars: number): number {
   return Object.values(levelStars).reduce((sum, rating) => sum + rating, 0) + bonusStars;
@@ -86,6 +102,7 @@ export function parseSave(raw: string | null): SaveData {
       endlessBest: safeInteger(parsed.endlessBest),
       levelStars,
       bonusStars,
+      foundWords: sanitizeFoundWords(parsed.foundWords),
       streak: safeInteger(parsed.streak),
       lastDaily: typeof parsed.lastDaily === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.lastDaily) ? parsed.lastDaily : "",
     };
