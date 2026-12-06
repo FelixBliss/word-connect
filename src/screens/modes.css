@@ -1,5 +1,5 @@
 /* Mode select and level select: the home screen's look (deep violet sky, twinkling stars, gold and dark-violet cards). */
-.modes-overlay{position:fixed;inset:0;z-index:1000;overflow-y:auto;overscroll-behavior:contain;isolation:isolate;background:radial-gradient(ellipse at 50% 37%,#28225b 0%,#17183e 39%,#0b1029 78%,#080d20 100%)}
+.modes-overlay{position:fixed;inset:0;z-index:1000;overflow-y:auto;overscroll-behavior:contain;isolation:isolate;background:transparent}
 .modes,.modes *,.modes *::before,.modes *::after{box-sizing:border-box}
 .modes{--ink:#f8f4ff;--muted:#a5a2c8;--gold:#ffc75e;position:relative;width:100%;max-width:560px;min-height:100%;margin:0 auto;padding:clamp(15px,3.4vh,28px) clamp(20px,6vw,34px) 26px;color:var(--ink);display:flex;flex-direction:column;gap:clamp(14px,2.5vh,22px);overflow:hidden;font-family:Manrope,sans-serif}
 .modes>*{position:relative;z-index:1}
@@ -42,17 +42,24 @@
 .coming-mode>span{font-size:12px;font-weight:750}
 .coming-mode small{margin-left:auto;font-size:8px;font-weight:850;letter-spacing:1px;color:#6b6896}
 
-/* Level select */
+/* Continuous Solo level journey */
+.levels{gap:clamp(12px,2vh,18px)}
 .levels-summary{margin:0;font-size:13px;color:var(--muted);font-weight:700}
-.level-band{display:flex;flex-direction:column;gap:10px}
-.level-band-title{font-size:9px;font-weight:900;letter-spacing:1.6px;text-transform:uppercase;color:#ffc75e}
-.level-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-.level-node{aspect-ratio:1;min-width:0;display:grid;place-items:center;padding:0;border-radius:13px;border:1px solid #b5a5ff30;background:linear-gradient(145deg,#302c68 0%,#1c204c 65%,#121936 100%);color:var(--ink);font:900 15px Manrope,sans-serif;cursor:pointer;box-shadow:0 3px 8px #02061747;transition:transform .12s}
-.level-node.is-done{background:linear-gradient(105deg,#ffdc83 0%,#ffc75f 48%,#f0aa42 100%);color:#30203a;border-color:#ffe3a0;box-shadow:0 3px 0 #a76c2b}
-.level-node.is-current{border-color:#ffe3a0;box-shadow:0 0 0 2px #ffc75e66,0 0 18px #ffc75e66}
-.level-node.is-locked{color:#6d6a94;opacity:.6;cursor:default;box-shadow:none}
-.level-node:not(:disabled):active{transform:scale(.94)}
+.level-map{position:relative;width:100%;max-width:430px;aspect-ratio:3/4;max-height:500px;margin:0 auto;isolation:isolate}
+.level-route{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:0}
+.level-route-shadow,.level-route-line{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.level-route-shadow{stroke:#070b20aa;stroke-width:17}
+.level-route-line{stroke:#a995ff70;stroke-width:8;stroke-dasharray:2 3}
+.level-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));gap:0}
+.level-node{position:relative;z-index:1;width:68%;max-width:48px;aspect-ratio:1;justify-self:center;align-self:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0;border-radius:50%;border:1px solid #b5a5ff55;background:linear-gradient(145deg,#302c68 0%,#1c204c 65%,#121936 100%);color:var(--ink);font:900 14px Manrope,sans-serif;cursor:pointer;box-shadow:0 3px 8px #02061777;transition:transform .12s}
+.level-node.is-done{background:linear-gradient(105deg,#ffdc83 0%,#ffc75f 48%,#f0aa42 100%);color:#30203a;border:1px solid #ffe3a0;box-shadow:0 3px 0 #a76c2b}
+.level-node.is-done strong{font-size:13px;line-height:1}
+.level-node.is-done small{font-size:7px;line-height:1.2;letter-spacing:-.5px}
+.level-node.is-current{border:2px solid #ffe3a0;box-shadow:0 0 0 3px #ffc75e55,0 0 20px #ffc75e88;animation:current-level-pulse 1.8s ease-in-out infinite}
+.level-node.is-locked{color:#6d6a94;opacity:.72;cursor:default;box-shadow:none}
+.level-node:not(:disabled):active{transform:scale(.92)}
 .level-node:focus-visible{outline:2px solid #ffe3a0;outline-offset:3px}
+@keyframes current-level-pulse{0%,100%{box-shadow:0 0 0 2px #ffc75e44,0 0 12px #ffc75e55}50%{box-shadow:0 0 0 5px #ffc75e22,0 0 22px #ffc75e99}}
 @media(max-height:700px){.modes{gap:11px;padding-top:10px;padding-bottom:14px}.campaign-stage{min-height:128px;padding:14px}.campaign-art{width:52px;height:52px}.mode-tile{min-height:76px;padding:11px}.coming-soon{gap:4px}}
 @media(max-width:360px){.modes{padding-left:16px;padding-right:16px}.mode-grid{gap:9px}.tile-copy strong{font-size:13px}.campaign-stage{gap:11px}.campaign-play{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.modes *{animation:none!important;transition:none!important}}

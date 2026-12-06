@@ -4,6 +4,10 @@ export type SaveData = {
   totalScore: number;
   completedDaily: string[];
   endlessBest: number;
+  /** Best star rating earned on each completed campaign level, keyed by level number. */
+  levelStars: Record<string, number>;
+  /** Stars from daily challenges and streak bonuses (not tied to a campaign level). */
+  bonusStars: number;
   /** Days in a row the daily challenge has been completed, ending on lastDaily. */
   streak: number;
   lastDaily: string;
@@ -17,12 +21,46 @@ export const STREAK_BONUS_STARS = 5;
 export const SAVE_KEY = "word-connect-save-v1";
 
 export function createInitialSave(): SaveData {
-  return { campaignLevel: 1, stars: 0, totalScore: 0, completedDaily: [], endlessBest: 0, streak: 0, lastDaily: "" };
+  return { campaignLevel: 1, stars: 0, totalScore: 0, completedDaily: [], endlessBest: 0, levelStars: {}, bonusStars: 0, streak: 0, lastDaily: "" };
 }
 
 function safeInteger(value: unknown, minimum = 0): number {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? Math.max(minimum, Math.floor(parsed)) : minimum;
+}
+
+function sanitizeLevelStars(value: unknown): Record<string, number> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const result: Record<string, number> = {};
+  for (const [level, rating] of Object.entries(value as Record<string, unknown>)) {
+    if (!/^[1-9]\d*$/.test(level)) continue;
+    const stars = safeInteger(rating);
+    if (stars >= 1 && stars <= 3) result[level] = stars;
+  }
+  return result;
+}
+
+/** Older saves stored only a total star count. Reconstruct one star per cleared level. */
+function migrateLegacyStars(campaignLevel: number, legacyStars: number): Record<string, number> {
+  const result: Record<string, number> = {};
+  let remaining = legacyStars;
+  for (let level = 1; level < campaignLevel && remaining > 0; level++) {
+    result[String(level)] = 1;
+    remaining--;
+  }
+  // Preserve extra legacy stars where possible without inventing stars for locked levels.
+  for (let level = 1; level < campaignLevel && remaining > 0; level++) {
+    const key = String(level);
+    const extra = Math.min(2, remaining);
+    result[key] = (result[key] ?? 1) + extra;
+    remaining -= extra;
+  }
+  return result;
+}
+
+/** Every star the player has: best level ratings plus daily and streak bonus stars. */
+export function starTotal(levelStars: Record<string, number>, bonusStars: number): number {
+  return Object.values(levelStars).reduce((sum, rating) => sum + rating, 0) + bonusStars;
 }
 
 export function parseSave(raw: string | null): SaveData {
@@ -33,12 +71,21 @@ export function parseSave(raw: string | null): SaveData {
       ? [...new Set(parsed.completedDaily.filter((value): value is string =>
           typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)))]
       : [];
+    const campaignLevel = safeInteger(parsed.campaignLevel, 1);
+    const legacyStars = safeInteger(parsed.stars);
+    const storedLevelStars = sanitizeLevelStars(parsed.levelStars);
+    const levelStars = Object.keys(storedLevelStars).length > 0
+      ? storedLevelStars
+      : migrateLegacyStars(campaignLevel, legacyStars);
+    const bonusStars = safeInteger(parsed.bonusStars);
     return {
-      campaignLevel: safeInteger(parsed.campaignLevel, 1),
-      stars: safeInteger(parsed.stars),
+      campaignLevel,
+      stars: starTotal(levelStars, bonusStars),
       totalScore: safeInteger(parsed.totalScore),
       completedDaily,
       endlessBest: safeInteger(parsed.endlessBest),
+      levelStars,
+      bonusStars,
       streak: safeInteger(parsed.streak),
       lastDaily: typeof parsed.lastDaily === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.lastDaily) ? parsed.lastDaily : "",
     };
@@ -51,19 +98,40 @@ export function serializeSave(save: SaveData): string {
   return JSON.stringify(save);
 }
 
+export function rateLevelPerformance(score: number, baseScore: number): number {
+  const safeScore = safeInteger(score);
+  const baseline = Math.max(1, safeInteger(baseScore, 1));
+  if (safeScore >= baseline * 1.5) return 3;
+  if (safeScore >= baseline * 1.2) return 2;
+  return 1;
+}
+
 export function recordLevelCompletion(
   save: SaveData,
   mode: "campaign" | "endless" | "random" | "custom",
   score: number,
   endlessRound: number,
+  level = save.campaignLevel,
+  baseScore = score,
 ): SaveData {
   const safeScore = safeInteger(score);
+  if (mode !== "campaign") {
+    return {
+      ...save,
+      totalScore: save.totalScore + safeScore,
+      endlessBest: mode === "endless" ? Math.max(save.endlessBest, safeInteger(endlessRound)) : save.endlessBest,
+    };
+  }
+  const levelStars = { ...save.levelStars };
+  const previousRating = levelStars[String(level)] ?? 0;
+  const rating = Math.max(previousRating, rateLevelPerformance(safeScore, baseScore));
+  levelStars[String(level)] = rating;
   return {
     ...save,
-    campaignLevel: mode === "campaign" ? save.campaignLevel + 1 : save.campaignLevel,
-    stars: mode === "campaign" ? save.stars + 1 : save.stars,
+    campaignLevel: Math.max(save.campaignLevel, level + 1),
+    stars: starTotal(levelStars, save.bonusStars),
+    levelStars,
     totalScore: save.totalScore + safeScore,
-    endlessBest: mode === "endless" ? Math.max(save.endlessBest, safeInteger(endlessRound)) : save.endlessBest,
   };
 }
 
@@ -88,11 +156,13 @@ export function recordDailyCompletion(save: SaveData, score: number, date: strin
   if (save.completedDaily.includes(date)) return { save, awarded: false, streak: save.streak, bonus: 0 };
   const streak = save.lastDaily === previousDate(date) ? save.streak + 1 : 1;
   const bonus = streak % STREAK_BONUS_EVERY === 0 ? STREAK_BONUS_STARS : 0;
+  const bonusStars = save.bonusStars + DAILY_STARS + bonus;
   return {
     save: {
       ...save,
       totalScore: save.totalScore + safeInteger(score),
-      stars: save.stars + DAILY_STARS + bonus,
+      bonusStars,
+      stars: starTotal(save.levelStars, bonusStars),
       completedDaily: [...save.completedDaily, date],
       streak,
       lastDaily: date,
