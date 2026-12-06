@@ -1,5 +1,5 @@
 /* Mode select and level select: the home screen's look (deep violet sky, twinkling stars, gold and dark-violet cards). */
-.modes-overlay{position:fixed;inset:0;z-index:1000;overflow-y:auto;overscroll-behavior:contain;isolation:isolate;background:radial-gradient(ellipse at 50% 37%,#28225b 0%,#17183e 39%,#0b1029 78%,#080d20 100%)}
+.modes-overlay{position:fixed;inset:0;z-index:1000;overflow-y:auto;overscroll-behavior:contain;isolation:isolate;background:transparent}
 .modes,.modes *,.modes *::before,.modes *::after{box-sizing:border-box}
 .modes{--ink:#f8f4ff;--muted:#a5a2c8;--gold:#ffc75e;position:relative;width:100%;max-width:560px;min-height:100%;margin:0 auto;padding:clamp(15px,3.4vh,28px) clamp(20px,6vw,34px) 26px;color:var(--ink);display:flex;flex-direction:column;gap:clamp(14px,2.5vh,22px);overflow:hidden;font-family:Manrope,sans-serif}
 .modes>*{position:relative;z-index:1}
