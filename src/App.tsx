@@ -275,7 +275,7 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
     setMessage("Keep connecting letters. Release to submit.");
   };
   const addTile = (id: string) => {
-    if (!dragging.current || pathRef.current.includes(id)) return;
+    if (!dragging.current) return;
     const next = updateTilePath(pathRef.current, id);
     if (next === pathRef.current) return;
     pathRef.current = next;
