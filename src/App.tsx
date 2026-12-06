@@ -299,32 +299,15 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
     };
     const onPointerDown = (event: PointerEvent) => {
       const tileId = tileAt(event.clientX, event.clientY);
-      if (tileId) beginWord(tileId);
-    };
-    const onMouseDown = (event: MouseEvent) => {
-      const tileId = tileAt(event.clientX, event.clientY);
-      if (tileId) beginWord(tileId);
-    };
-    const onTouchStart = (event: TouchEvent) => {
-      const touch = event.touches[0];
-      if (!touch) return;
-      const tileId = tileAt(touch.clientX, touch.clientY);
-      if (tileId) beginWord(tileId);
+      if (tileId) {
+        event.preventDefault();
+        beginWord(tileId);
+      }
     };
     const onPointerMove = (event: PointerEvent) => {
       if (!dragging.current) return;
       const tileId = tileAt(event.clientX, event.clientY);
       if (tileId) addTile(tileId);
-    };
-    const onTouchMove = (event: TouchEvent) => {
-      if (!dragging.current) return;
-      const touch = event.touches[0];
-      if (!touch) return;
-      const tileId = tileAt(touch.clientX, touch.clientY);
-      if (tileId) {
-        addTile(tileId);
-        event.preventDefault();
-      }
     };
     const onPointerUp = () => finishWord();
     const cancelSelection = () => {
@@ -335,24 +318,14 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
       setMessage("Selection cancelled. Try again.");
     };
     window.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("mousedown", onMouseDown);
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("pointercancel", cancelSelection);
-    window.addEventListener("touchmove", onTouchMove, { passive: false });
-    window.addEventListener("touchend", onPointerUp);
-    window.addEventListener("touchcancel", cancelSelection);
     return () => {
       window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("mousedown", onMouseDown);
-      window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", cancelSelection);
-      window.removeEventListener("touchmove", onTouchMove);
-      window.removeEventListener("touchend", onPointerUp);
-      window.removeEventListener("touchcancel", cancelSelection);
     };
   }, []);
   const submitKeyboardWord = () => {
@@ -400,7 +373,7 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
           <div className="section-heading"><span className="board-count">{game.foundRequired.length}/{game.puzzle.requiredWords.length}</span><button className="info-icon-button" type="button" aria-label="Game information" aria-expanded={boardInfoOpen} onClick={() => setBoardInfoOpen((open) => !open)}>i</button></div>
           {boardInfoOpen && <p className="board-info">Find every connected word. Extra valid words earn bonus points.</p>}
           {crossword ? <div className="crossword-stage" aria-label="Interconnected word board. Shared letters are single junction tiles.">
-            <div className="crossword-board" style={{ gridTemplateColumns: `repeat(${crossword.width}, minmax(0, 1fr))`, maxWidth: `min(100%, ${Math.min(550, 270 * crossword.width / crossword.height)}px)` }}>
+            <div className="crossword-board" style={{ gridTemplateColumns: `repeat(${crossword.width}, minmax(0, 1fr))`, maxWidth: `min(100%, ${Math.min(560, window.innerHeight * 0.36 * crossword.width / crossword.height)}px)` }}>
               {crossword.cells.map((cell) => {
                 const revealed = cell.wordIds.some((word) => game.foundRequired.includes(word));
                 const junction = cell.wordIds.length > 1;
@@ -421,18 +394,7 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
         </section>
         <section className="wheel-section">
           <div className="wheel-heading"><button className="text-button" onClick={shuffle} disabled={game.completed} aria-label="Shuffle letters">↻</button></div>
-          <div className="wheel-wrap" ref={wheelRef}
-            onPointerDown={(event) => {
-              const tile = (event.target as HTMLElement).closest<HTMLElement>(".letter-tile");
-              const tileId = tile?.dataset.tileId;
-              if (tileId) beginWord(tileId);
-            }}
-            onPointerMove={(event) => {
-              if (!dragging.current) return;
-              const tile = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>(".letter-tile");
-              const tileId = tile?.dataset.tileId;
-              if (tileId) addTile(tileId);
-            }}><div className="wheel-ring" aria-hidden="true" /><svg className="wheel-connect-path" viewBox="0 0 100 100" aria-hidden="true"><polyline points={selectedPath} fill="none" stroke="#ffd477" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <div className="wheel-wrap" ref={wheelRef}><div className="wheel-ring" aria-hidden="true" /><svg className="wheel-connect-path" viewBox="0 0 100 100" aria-hidden="true"><polyline points={selectedPath} fill="none" stroke="#ffd477" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
             <div className="word-preview" aria-live="polite"><strong>{currentWord || lastFound || " "}</strong><button className="meaning-toggle" type="button" aria-label="Show word meaning" aria-expanded={meaningOpen} disabled={!foundEntry} onClick={() => setMeaningOpen((open) => !open)}>i</button></div>
             {game.tiles.map((tile, index) => {
               const pos = wheelPositions[index];
