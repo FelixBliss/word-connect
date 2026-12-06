@@ -43,6 +43,19 @@ function hashSeed(value: string): number {
   return hash >>> 0;
 }
 
+function createSoloPuzzle(options: Parameters<typeof createPuzzle>[0]) {
+  const requestedCount = Math.max(3, Math.min(options.requiredCount ?? 3, 7));
+  let lastError: unknown;
+  for (let count = requestedCount; count >= 3; count--) {
+    try {
+      return createSoloPuzzle({ ...options, requiredCount: count });
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("Unable to generate a valid solo puzzle.");
+}
+
 function puzzleFor(config: GameConfig, level: number) {
   if (config.mode === "custom") {
     return createPuzzle({
