@@ -1,22 +1,106 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { starterPuzzle } from "./data/puzzles";
 import { createGame, submitTilePath, type GameState } from "./game/engine";
+import { createPuzzle } from "./features/puzzle/generator";
+import { vocabulary } from "./features/vocabulary/catalog";
+import { buildVocabularyIndex, type Difficulty, type VocabularyRegister } from "./features/vocabulary/normalize";
 
-type HomePanel = "modes" | "daily" | "rewards" | "settings" | null;
+type PlayMode = "campaign" | "daily" | "endless" | "random" | "custom";
+type GameConfig = { mode: PlayMode; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5 };
+type HomePanel = "modes" | "daily" | "rewards" | "settings" | "custom" | null;
+type SaveData = { campaignLevel: number; stars: number; totalScore: number; completedDaily: string[]; endlessBest: number };
+const SAVE_KEY = "word-connect-save-v1";
+const registers: VocabularyRegister[] = ["General", "Medical", "School", "Market"];
+const difficulties: Difficulty[] = ["Beginner", "Intermediate", "Advanced", "Expert"];
+const lengths = [3, 4, 5] as const;
+const wordIndex = buildVocabularyIndex(vocabulary);
 
-function HomeScreen({ onPlay }: { onPlay: () => void }) {
+function loadSave(): SaveData {
+  const fallback: SaveData = { campaignLevel: 1, stars: 0, totalScore: 0, completedDaily: [], endlessBest: 0 };
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<SaveData>;
+    return {
+      campaignLevel: Math.max(1, Number(parsed.campaignLevel) || 1),
+      stars: Math.max(0, Number(parsed.stars) || 0),
+      totalScore: Math.max(0, Number(parsed.totalScore) || 0),
+      completedDaily: Array.isArray(parsed.completedDaily) ? parsed.completedDaily.filter((value): value is string => typeof value === "string") : [],
+      endlessBest: Math.max(0, Number(parsed.endlessBest) || 0),
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+function persistSave(save: SaveData) {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* Private browsing or storage quota: keep the current session playable. */ }
+}
+
+function hashSeed(value: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i++) hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
+  return hash >>> 0;
+}
+
+function puzzleFor(config: GameConfig, level: number) {
+  if (config.mode === "custom") {
+    return createPuzzle({
+      targetLength: config.length ?? 4,
+      register: config.register ?? "General",
+      difficulty: config.difficulty ?? "Beginner",
+      seed: hashSeed([config.length, config.register, config.difficulty, Date.now()].join("-")),
+    });
+  }
+  if (config.mode === "daily") {
+    const date = new Date().toISOString().slice(0, 10);
+    const seed = hashSeed("word-connect-daily-" + date);
+    return createPuzzle({
+      targetLength: lengths[seed % lengths.length],
+      register: registers[Math.floor(seed / 7) % registers.length],
+      difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
+      seed,
+    });
+  }
+  if (config.mode === "random") {
+    const seed = Math.floor(Math.random() * 0xffffffff);
+    return createPuzzle({
+      targetLength: lengths[seed % lengths.length],
+      register: registers[Math.floor(seed / 7) % registers.length],
+      difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
+      seed,
+    });
+  }
+  if (config.mode === "endless") {
+    const seed = (level * 7919 + 20261206) >>> 0;
+    return createPuzzle({
+      targetLength: lengths[(level - 1) % lengths.length],
+      register: registers[Math.floor((level - 1) / 3) % registers.length],
+      difficulty: difficulties[Math.min(3, Math.floor((level - 1) / 12))],
+      seed,
+    });
+  }
+  const index = (level - 1) % 48;
+  return createPuzzle({
+    targetLength: lengths[Math.floor(index / 4) % lengths.length],
+    register: registers[index % registers.length],
+    difficulty: difficulties[Math.floor(index / 12) % difficulties.length],
+    seed: (level * 104729 + 20261206) >>> 0,
+  });
+}
+
+function HomeScreen({ onPlay, level, stars }: { onPlay: (config: GameConfig) => void; level: number; stars: number }) {
   const [panel, setPanel] = useState<HomePanel>(null);
   const [light, setLight] = useState(false);
   const [heroSelection, setHeroSelection] = useState<number[]>([]);
-  const heroWheelRef = useRef<HTMLDivElement>(null);
+  const [customLength, setCustomLength] = useState<"3" | "4" | "5">("4");
+  const [customRegister, setCustomRegister] = useState<VocabularyRegister>("General");
+  const [customDifficulty, setCustomDifficulty] = useState<Difficulty>("Beginner");
   const heroSelectionRef = useRef<number[]>([]);
   const letters = ["C", "O", "N", "N", "E", "C", "T"];
   const nodes = letters.map((letter, index) => {
     const angle = (Math.PI * 2 * index) / letters.length - Math.PI / 2;
     return { letter, x: 50 + Math.cos(angle) * 41, y: 50 + Math.sin(angle) * 41, index };
   });
-  const path = nodes;
-  const closePanel = () => setPanel(null);
   const pickHeroLetter = (event: ReactPointerEvent<HTMLDivElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();
     const x = ((event.clientX - bounds.left) / bounds.width) * 100;
@@ -52,6 +136,8 @@ function HomeScreen({ onPlay }: { onPlay: () => void }) {
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   };
   const heroLine = heroSelection.map((index) => nodes[index]).filter(Boolean);
+  const closePanel = () => setPanel(null);
+  const start = (config: GameConfig) => { closePanel(); onPlay(config); };
 
   return (
     <main className={"home-shell " + (light ? "home-light" : "")}>
@@ -59,27 +145,18 @@ function HomeScreen({ onPlay }: { onPlay: () => void }) {
         {Array.from({ length: 34 }, (_, i) => <i key={i} style={{ left: ((i * 37 + 11) % 97) + "%", top: ((i * 53 + 7) % 96) + "%", animationDelay: ((i % 7) * -0.7) + "s", opacity: 0.25 + (i % 5) * 0.12 }} />)}
       </div>
       <header className="home-topbar">
-        <div className="star-counter"><span className="gold-star">★</span><strong>0</strong></div>
+        <div className="star-counter"><span className="gold-star">★</span><strong>{stars}</strong></div>
         <button className="home-settings" aria-label="Settings" onClick={() => setPanel("settings")}>⚙</button>
       </header>
-
       <section className="home-hero">
-        <div className="orbit-kicker"><span /> A LITTLE DAILY BRAIN MAGIC <span /></div>
-        <div
-          className={"hero-wheel " + (heroSelection.length ? "hero-wheel-active" : "")}
-          ref={heroWheelRef}
+        <div className="orbit-kicker"><span /> YOUR NEXT WORD ADVENTURE <span /></div>
+        <div className={"hero-wheel " + (heroSelection.length ? "hero-wheel-active" : "")}
           aria-label="Interactive letter wheel. Touch and drag across the letters to spell CONNECT."
-          onPointerDown={beginHeroDrag}
-          onPointerMove={moveHeroDrag}
-          onPointerUp={endHeroDrag}
-          onPointerCancel={endHeroDrag}
-        >
-          <div className="hero-orbit orbit-one" />
-          <div className="hero-orbit orbit-two" />
-          <div className="hero-dash" />
+          onPointerDown={beginHeroDrag} onPointerMove={moveHeroDrag} onPointerUp={endHeroDrag} onPointerCancel={endHeroDrag}>
+          <div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" /><div className="hero-dash" />
           <svg className="hero-path" viewBox="0 0 100 100" aria-hidden="true">
-            <polyline className="hero-path-line" points={path.map((node) => node.x + "," + node.y).join(" ")} fill="none" stroke="#ffc75e" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" pathLength="1" />
-            {path.map((node) => <circle key={node.index} cx={node.x} cy={node.y} r="1.6" fill="#ffe3a0" />)}
+            <polyline className="hero-path-line" points={nodes.map((node) => node.x + "," + node.y).join(" ")} fill="none" stroke="#ffc75e" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" pathLength="1" />
+            {nodes.map((node) => <circle key={node.index} cx={node.x} cy={node.y} r="1.6" fill="#ffe3a0" />)}
             {heroLine.length > 1 && <polyline className="hero-selection-line" points={heroLine.map((node) => node.x + "," + node.y).join(" ")} fill="none" stroke="#fff0b2" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />}
           </svg>
           <div className="hero-hub"><span>{heroSelection.length ? "YOUR WORD" : "MAKE"}</span><strong>{heroSelection.map((index) => letters[index]).join("") || "WORD"}</strong><span>{heroSelection.length === 7 ? "NICE!" : "MAGIC"}</span></div>
@@ -88,13 +165,12 @@ function HomeScreen({ onPlay }: { onPlay: () => void }) {
         </div>
         <div className="home-title-lockup"><span>WORD</span><strong>CONNECT</strong></div>
         <p className="home-tagline">Swipe. Connect. Discover.</p>
-        <p className="home-subtitle">Find the hidden words in every wheel.</p>
+        <p className="home-subtitle">A new puzzle every time you play.</p>
       </section>
-
       <section className="home-actions">
-        <button className="play-cta" onClick={onPlay}>
+        <button className="play-cta" onClick={() => start({ mode: "campaign" })}>
           <span className="play-badge"><span /></span>
-          <span className="play-copy"><strong>PLAY</strong><small>LEVEL 1 <i>·</i> YOUR JOURNEY BEGINS</small></span>
+          <span className="play-copy"><strong>CONTINUE</strong><small>LEVEL {level} <i>·</i> YOUR JOURNEY</small></span>
           <span className="play-arrow">→</span>
         </button>
         <nav className="home-feature-row" aria-label="More game features">
@@ -103,17 +179,28 @@ function HomeScreen({ onPlay }: { onPlay: () => void }) {
           <button className="feature-card reward-card" onClick={() => setPanel("rewards")}><span className="feature-icon">♜</span><strong>REWARDS</strong></button>
         </nav>
       </section>
-
-      <footer className="home-footer"><span>THINK <i>✦</i> CONNECT <i>✦</i> DISCOVER</span><span>WORD CONNECT · 2026</span></footer>
-
+      <footer className="home-footer"><span>THINK <i>✦</i> CONNECT <i>✦</i> DISCOVER</span><span>WORD CONNECT</span></footer>
       {panel && <div className="home-modal-backdrop" role="presentation" onClick={closePanel}>
         <section className="home-modal" role="dialog" aria-modal="true" aria-labelledby="home-modal-title" onClick={(event) => event.stopPropagation()}>
           <button className="modal-close" onClick={closePanel} aria-label="Close">×</button>
           <span className="modal-spark">✦</span>
-          <h2 id="home-modal-title">{panel === "modes" ? "Choose your mode" : panel === "daily" ? "Daily challenge" : panel === "rewards" ? "Your rewards" : "Game settings"}</h2>
-          {panel === "modes" && <div className="modal-options"><button onClick={() => { closePanel(); onPlay(); }}><b>✦ Campaign</b><small>Play curated levels and progress your journey</small></button><button onClick={() => setPanel("daily")}><b>☼ Daily puzzle</b><small>One fresh challenge every day</small></button><button disabled><b>♟ Play with a friend</b><small>Coming soon</small></button></div>}
-          {panel === "daily" && <><p>A fresh word wheel is waiting every day. Your daily challenge journey starts with Level 1.</p><button className="modal-primary" onClick={() => { closePanel(); onPlay(); }}>PLAY TODAY'S PUZZLE</button></>}
-          {panel === "rewards" && <><p>Collect stars as you solve puzzles, discover bonus words and complete challenges.</p><div className="reward-empty"><span>★</span><b>0 STARS COLLECTED</b><small>Your first reward is waiting to be earned.</small></div></>}
+          <h2 id="home-modal-title">{panel === "modes" ? "Choose your mode" : panel === "daily" ? "Daily challenge" : panel === "rewards" ? "Your rewards" : panel === "custom" ? "Build your puzzle" : "Game settings"}</h2>
+          {panel === "modes" && <div className="modal-options">
+            <button onClick={() => start({ mode: "campaign" })}><b>✦ Campaign</b><small>Curated levels. Unlock the next puzzle as you play.</small></button>
+            <button onClick={() => start({ mode: "endless" })}><b>∞ Endless</b><small>Keep solving and beat your best run.</small></button>
+            <button onClick={() => start({ mode: "random" })}><b>✧ Random Play</b><small>A new register, difficulty and wheel each round.</small></button>
+            <button onClick={() => setPanel("custom")}><b>⚙ Custom Play</b><small>Choose your word length, category and difficulty.</small></button>
+            <button onClick={() => setPanel("daily")}><b>☼ Daily challenge</b><small>One shared daily puzzle, stable for today's date.</small></button>
+            <button disabled><b>♟ Play with a friend</b><small>Coming soon</small></button>
+          </div>}
+          {panel === "custom" && <div className="custom-controls">
+            <label>WORD LENGTH<select value={customLength} onChange={(event) => setCustomLength(event.target.value as "3" | "4" | "5")}><option value="3">3 letters</option><option value="4">4 letters</option><option value="5">5 letters</option></select></label>
+            <label>CATEGORY<select value={customRegister} onChange={(event) => setCustomRegister(event.target.value as VocabularyRegister)}>{registers.map((register) => <option key={register}>{register}</option>)}</select></label>
+            <label>DIFFICULTY<select value={customDifficulty} onChange={(event) => setCustomDifficulty(event.target.value as Difficulty)}>{difficulties.map((difficulty) => <option key={difficulty}>{difficulty}</option>)}</select></label>
+            <button className="modal-primary" onClick={() => start({ mode: "custom", length: Number(customLength) as 3 | 4 | 5, register: customRegister, difficulty: customDifficulty })}>CREATE MY PUZZLE</button>
+          </div>}
+          {panel === "daily" && <><p>Today's challenge is generated from the UTC date, so the same wheel is available throughout the day—even offline.</p><button className="modal-primary" onClick={() => start({ mode: "daily" })}>PLAY TODAY'S PUZZLE</button></>}
+          {panel === "rewards" && <><p>Stars are earned by completing campaign levels. Your progress is saved on this device.</p><div className="reward-empty"><span>★</span><b>{stars} STARS COLLECTED</b><small>{level - 1} campaign levels completed</small></div></>}
           {panel === "settings" && <div className="setting-line"><span><b>Bright theme</b><small>Switch the home screen atmosphere</small></span><button className={"theme-switch " + (light ? "is-on" : "")} onClick={() => setLight(!light)} aria-label="Toggle bright theme"><i /></button></div>}
         </section>
       </div>}
@@ -126,13 +213,19 @@ const positions = (count: number) => Array.from({ length: count }, (_, index) =>
   return { left: (50 + Math.cos(angle) * 40) + "%", top: (50 + Math.sin(angle) * 40) + "%" };
 });
 
-function GameScreen({ onHome }: { onHome: () => void }) {
-  const [game, setGame] = useState<GameState>(() => createGame(starterPuzzle));
+function GameScreen({ config, level, onHome, onLevelComplete }: { config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number) => void }) {
+  const [puzzle] = useState(() => puzzleFor(config, level));
+  const [game, setGame] = useState<GameState>(() => createGame(puzzle));
   const [selected, setSelected] = useState<string[]>([]);
-  const [message, setMessage] = useState("Drag across the letters to make a word.");
+  const [message, setMessage] = useState("Drag through the letters to discover a word.");
   const [hint, setHint] = useState("");
+  const [lastFound, setLastFound] = useState("");
+  const [hintCount, setHintCount] = useState(0);
   const dragging = useRef(false);
   const pathRef = useRef<string[]>([]);
+  const completedRef = useRef(false);
+  const currentWord = selected.map((id) => game.tiles.find((tile) => tile.id === id)?.letter ?? "").join("");
+  const percent = Math.round((game.foundRequired.length / game.puzzle.requiredWords.length) * 100);
 
   const finishWord = () => {
     if (!dragging.current) return;
@@ -143,27 +236,44 @@ function GameScreen({ onHome }: { onHome: () => void }) {
     if (!path.length) return;
     const submitted = submitTilePath(game, path);
     const result = submitted.result;
-    if (result.status === "required") setMessage(result.completed ? "Brilliant! You found every required word." : "“" + result.word + "” found · +" + result.score + " points");
-    else if (result.status === "bonus") setMessage("Bonus word “" + result.word + "” · +" + result.score + " points");
-    else if (result.status === "duplicate") setMessage("“" + result.word + "” was already found.");
-    else if (result.status === "not-found") setMessage("“" + result.word + "” isn't in this puzzle. Try another word.");
+    if (result.status === "required") {
+      setLastFound(result.word);
+      setMessage(result.completed ? "Every required word found. Level complete!" : result.word + " discovered · +" + result.score + " points");
+      if (navigator.vibrate) navigator.vibrate(result.completed ? [18, 35, 24] : 12);
+    } else if (result.status === "bonus") {
+      setLastFound(result.word);
+      setMessage("Bonus discovery: " + result.word + " · +" + result.score + " points");
+      if (navigator.vibrate) navigator.vibrate(8);
+    } else if (result.status === "duplicate") setMessage(result.word + " has already been discovered.");
+    else if (result.status === "not-found") setMessage(result.word + " is not in this puzzle's vocabulary. Try another word.");
     else setMessage("Use each letter tile only once in a word.");
     setGame(submitted.state);
   };
 
   useEffect(() => {
     const onPointerUp = () => finishWord();
+    const onPointerCancel = () => finishWord();
     window.addEventListener("pointerup", onPointerUp);
-    window.addEventListener("pointercancel", onPointerUp);
-    return () => { window.removeEventListener("pointerup", onPointerUp); window.removeEventListener("pointercancel", onPointerUp); };
+    window.addEventListener("pointercancel", onPointerCancel);
+    return () => {
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerCancel);
+    };
   });
+
+  useEffect(() => {
+    if (game.completed && !completedRef.current) {
+      completedRef.current = true;
+      setMessage("Puzzle complete. Your next level is ready.");
+    }
+  }, [game.completed]);
 
   const startWord = (id: string) => {
     if (game.completed) return;
     dragging.current = true;
     pathRef.current = [id];
     setSelected([id]);
-    setMessage("Keep dragging to connect letters.");
+    setMessage("Keep connecting letters. Release to submit.");
   };
   const addTile = (id: string) => {
     if (!dragging.current || pathRef.current.includes(id)) return;
@@ -171,61 +281,87 @@ function GameScreen({ onHome }: { onHome: () => void }) {
     pathRef.current = next;
     setSelected(next);
   };
+  const submitKeyboardWord = () => {
+    if (dragging.current) finishWord();
+    else if (pathRef.current.length) { dragging.current = true; finishWord(); }
+  };
   const shuffle = () => {
     setGame((current) => ({ ...current, tiles: [...current.tiles].sort(() => Math.random() - 0.5) }));
-    setMessage("Letters shuffled. Find a new connection.");
+    setMessage("Wheel shuffled. Find another connection.");
   };
   const revealHint = () => {
     const next = game.puzzle.requiredWords.find((word) => !game.foundRequired.includes(word));
-    if (next) setHint("One answer begins with “" + next[0] + "” and has " + next.length + " letters.");
+    if (!next) return;
+    setHintCount((count) => count + 1);
+    setHint("A required answer begins with " + next[0] + " and contains " + next.length + " letters.");
   };
   const reset = () => {
-    dragging.current = false; pathRef.current = [];
-    setGame(createGame(starterPuzzle)); setSelected([]); setHint(""); setMessage("Fresh round. Find all 4 words.");
+    dragging.current = false;
+    pathRef.current = [];
+    setGame(createGame(puzzle));
+    setSelected([]);
+    setHint("");
+    setLastFound("");
+    setHintCount(0);
+    completedRef.current = false;
+    setMessage("Puzzle reset. Find every required word.");
   };
-  const tilePositions = positions(game.tiles.length);
-  const currentWord = selected.map((id) => game.tiles.find((tile) => tile.id === id)?.letter ?? "").join("");
+  const foundEntry = lastFound ? wordIndex.get(lastFound) : undefined;
+  const modeLabel = config.mode === "campaign" ? "CAMPAIGN · LEVEL " + level : config.mode === "daily" ? "DAILY CHALLENGE" : config.mode === "endless" ? "ENDLESS · ROUND " + level : config.mode === "custom" ? "CUSTOM PUZZLE" : "RANDOM PLAY";
 
   return (
     <main className="app-shell">
       <header className="topbar">
         <button className="back-home" onClick={onHome} aria-label="Back to home">←</button>
         <a className="brand" href="/" onClick={(event) => { event.preventDefault(); onHome(); }}><span className="brand-mark">W</span><span>word<span className="brand-light">connect</span></span></a>
-        <div className="top-pill"><span className="live-dot" /> DAILY BRAIN BREAK</div>
+        <div className="top-pill"><span className="live-dot" /> {config.mode === "daily" ? "DAILY PLAY" : "WORD ADVENTURE"}</div>
       </header>
       <section className="game-layout">
-        <div className="intro"><div className="eyebrow">GENERAL · BEGINNER</div><h1>Word Connect</h1><p>Every letter has a place. Find the words hiding in the wheel.</p></div>
+        <div className="intro"><div className="eyebrow">{modeLabel} · {game.puzzle.register.toUpperCase()} · {game.puzzle.difficulty.toUpperCase()}</div><h1>Find the hidden words</h1><p>Connect the letters in the wheel. Every tile can be reused in another word.</p></div>
         <section className="progress-card" aria-label="Puzzle progress">
-          <div className="progress-copy"><span>YOUR PROGRESS</span><strong>{game.foundRequired.length}<i>/</i>{game.puzzle.requiredWords.length} <small>WORDS</small></strong></div>
-          <div className="progress-track"><span style={{ width: (game.foundRequired.length / game.puzzle.requiredWords.length * 100) + "%" }} /></div>
-          <div className="progress-bottom"><span>{game.completed ? "Puzzle completed" : "Find all 4 words"}</span><span className="score"><b>✦</b> {game.score} pts</span></div>
+          <div className="progress-copy"><span>PUZZLE PROGRESS</span><strong>{game.foundRequired.length}<i>/</i>{game.puzzle.requiredWords.length} <small>WORDS</small></strong></div>
+          <div className="progress-track"><span style={{ width: percent + "%" }} /></div>
+          <div className="progress-bottom"><span>{game.completed ? "All required words discovered" : "Find all " + game.puzzle.requiredWords.length + " words · " + game.puzzle.targetLength + " letters each"}</span><span className="score"><b>✦</b> {game.score} pts</span></div>
         </section>
         <section className="word-panel">
-          <div className="section-heading"><span>YOUR WORDS</span><span className="muted">{game.foundRequired.length} OF 4 FOUND</span></div>
+          <div className="section-heading"><span>YOUR WORDS</span><span className="muted">{game.foundRequired.length} OF {game.puzzle.requiredWords.length} FOUND</span></div>
           <div className="answer-grid">{game.puzzle.requiredWords.map((word) => {
             const found = game.foundRequired.includes(word);
             return <div className={"answer-slot " + (found ? "found" : "")} key={word} aria-label={found ? word : word.length + " letter word not found"}>
               {found ? <><span>{word}</span><span className="check">✓</span></> : <span className="letter-blanks">{Array.from({ length: word.length }, () => "·").join(" ")}</span>}
             </div>;
           })}</div>
-          {game.foundBonus.length > 0 && <div className="bonus-row"><span>✦ BONUS DISCOVERIES</span>{game.foundBonus.map((word) => <b key={word}>{word}</b>)}</div>}
+          {game.foundBonus.length > 0 && <div className="bonus-row"><span>✦ BONUS WORDS</span>{game.foundBonus.map((word) => <b key={word}>{word}</b>)}</div>}
         </section>
         <section className="wheel-section">
-          <div className="wheel-heading"><span>CONNECT THE LETTERS</span><button className="text-button" onClick={shuffle}>↻ Shuffle</button></div>
-          <div className="wheel-wrap"><div className="wheel-ring" aria-hidden="true" /><div className="word-preview" aria-live="polite"><span className="preview-label">YOUR WORD</span><strong>{currentWord || " "}</strong><span className="preview-hint">{currentWord ? "Release to submit" : "Drag to connect"}</span></div>
-            {game.tiles.map((tile, index) => { const pos = tilePositions[index]; const active = selected.includes(tile.id);
-              return <button className={"letter-tile " + (active ? "active" : "")} style={{ left: pos.left, top: pos.top }} key={tile.id} aria-label={tile.letter}
-                onPointerDown={(event) => { event.preventDefault(); startWord(tile.id); }} onPointerEnter={() => addTile(tile.id)}
-                onClick={(event) => { if (event.detail !== 0 || game.completed) return; dragging.current = true; const next = [...selected, tile.id]; setSelected(next); pathRef.current = next; }}>{tile.letter}</button>;
+          <div className="wheel-heading"><span>CONNECT THE LETTERS</span><button className="text-button" onClick={shuffle} disabled={game.completed}>↻ Shuffle</button></div>
+          <div className="wheel-wrap"><div className="wheel-ring" aria-hidden="true" />
+            <div className="word-preview" aria-live="polite"><span className="preview-label">YOUR WORD</span><strong>{currentWord || " "}</strong><span className="preview-hint">{currentWord ? "Release to submit" : "Drag to connect"}</span></div>
+            {game.tiles.map((tile, index) => {
+              const pos = positions(game.tiles.length)[index];
+              const active = selected.includes(tile.id);
+              return <button className={"letter-tile " + (active ? "active" : "")} style={{ left: pos.left, top: pos.top }} key={tile.id} aria-label={"Letter " + tile.letter}
+                onPointerDown={(event) => { event.preventDefault(); startWord(tile.id); }}
+                onPointerEnter={() => addTile(tile.id)}
+                onClick={(event) => {
+                  if (event.detail !== 0 || game.completed) return;
+                  const next = [...pathRef.current, tile.id];
+                  pathRef.current = next;
+                  setSelected(next);
+                  setMessage("Selected " + next.length + " letters. Press submit when ready.");
+                }}>{tile.letter}</button>;
             })}
           </div>
-          <p className="interaction-note">Touch and drag through the letters · Use each tile once per word</p>
-          <div className={"feedback " + (game.completed ? "success" : "")} role="status">{game.completed ? "✦ Puzzle complete — beautifully done!" : message}</div>
+          <p className="interaction-note">Touch and drag across letters · Release to submit · Tiles reset for each word</p>
+          <div className={"feedback " + (game.completed ? "success" : "")} role="status">{message}</div>
           {hint && <div className="hint-message">💡 {hint}</div>}
-          <div className="action-row"><button className="hint-button" onClick={revealHint} disabled={game.completed}>Lightbulb&nbsp; Hint</button><button className="submit-button" onClick={finishWord} disabled={game.completed || selected.length < 3}>SUBMIT WORD <span>↗</span></button></div>
+          {foundEntry && <div className="word-learning"><strong>{foundEntry.spelling}</strong><span>{foundEntry.definition}</span><small>Example: {foundEntry.example}</small></div>}
+          <div className="action-row"><button className="hint-button" onClick={revealHint} disabled={game.completed || hintCount >= 3}>💡 Hint {hintCount ? "(" + hintCount + "/3)" : ""}</button><button className="submit-button" onClick={submitKeyboardWord} disabled={game.completed || selected.length < 3}>SUBMIT WORD <span>↗</span></button></div>
         </section>
-        <section className="bottom-row"><div><span className="bottom-icon">✧</span><span><b>Bonus words</b><small>Discover extra words for points</small></span></div><button onClick={reset}>Restart puzzle ↻</button></section>
-        {game.completed && <div className="complete-banner"><div><span className="eyebrow">LEVEL COMPLETE</span><h2>You found them all!</h2><p>Your first Orbit Wheel puzzle is complete.</p></div><button onClick={reset}>Play again <span>→</span></button></div>}
+        <section className="bottom-row"><div><span className="bottom-icon">✧</span><span><b>Bonus discoveries</b><small>Optional words earn extra points</small></span></div><button onClick={reset}>Restart puzzle ↻</button></section>
+        {game.completed && <div className="complete-banner"><div><span className="eyebrow">PUZZLE COMPLETE</span><h2>Beautifully connected!</h2><p>{game.score} points earned · {game.foundBonus.length} bonus words found</p></div>
+          {config.mode === "daily" ? <button onClick={onHome}>Finish <span>→</span></button> : <button onClick={() => onLevelComplete(game.score)}>{config.mode === "campaign" ? "Next level" : config.mode === "endless" ? "Next round" : "Play again"} <span>→</span></button>}
+        </div>}
       </section>
       <footer><span>WORD CONNECT</span><span>THINK · CONNECT · DISCOVER</span></footer>
     </main>
@@ -233,6 +369,30 @@ function GameScreen({ onHome }: { onHome: () => void }) {
 }
 
 export default function App() {
-  const [screen, setScreen] = useState<"home" | "game">("home");
-  return screen === "home" ? <HomeScreen onPlay={() => setScreen("game")} /> : <GameScreen onHome={() => setScreen("home")} />;
+  const [save, setSave] = useState<SaveData>(loadSave);
+  const [config, setConfig] = useState<GameConfig | null>(null);
+  const [endlessRound, setEndlessRound] = useState(1);
+  const startGame = (next: GameConfig) => {
+    setConfig(next);
+    if (next.mode === "endless") setEndlessRound(1);
+  };
+  const completeLevel = (score: number) => {
+    const next: SaveData = {
+      ...save,
+      campaignLevel: config?.mode === "campaign" ? save.campaignLevel + 1 : save.campaignLevel,
+      stars: config?.mode === "campaign" ? save.stars + 1 : save.stars,
+      totalScore: save.totalScore + score,
+      endlessBest: config?.mode === "endless" ? Math.max(save.endlessBest, endlessRound) : save.endlessBest,
+    };
+    persistSave(next);
+    setSave(next);
+    if (config?.mode === "endless") setEndlessRound((round) => round + 1);
+    else if (config?.mode === "campaign") setConfig({ mode: "campaign" });
+    else if (config?.mode === "random") setConfig({ mode: "random" });
+    else setConfig(null);
+  };
+  useEffect(() => { persistSave(save); }, [save]);
+  if (!config) return <HomeScreen onPlay={startGame} level={save.campaignLevel} stars={save.stars} />;
+  const activeLevel = config.mode === "campaign" ? save.campaignLevel : config.mode === "endless" ? endlessRound : 1;
+  return <GameScreen key={config.mode + "-" + activeLevel + "-" + (config.mode === "random" ? endlessRound : "")} config={config} level={activeLevel} onHome={() => setConfig(null)} onLevelComplete={completeLevel} />;
 }
