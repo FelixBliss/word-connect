@@ -3,7 +3,7 @@ import { normalizeWord } from "./normalize";
 import type { PuzzleDefinition, ShuffleAnalysis } from "./types";
 
 const words = lexiconSource
-  .split(/\\r?\\n/)
+  .split(/\r?\n/)
   .map((word) => word.trim().toUpperCase())
   .filter((word) => /^[A-Z]{3,12}$/.test(word));
 
@@ -25,9 +25,7 @@ export function isDictionaryWord(value: string): boolean {
 
 /** Required-answer length and bonus-answer length are separate concepts. */
 export function getAllowedPuzzleLengths(puzzle: PuzzleDefinition): number[] {
-  const configured = puzzle.allowedLengths?.length
-    ? puzzle.allowedLengths
-    : [3, 4, 5];
+  const configured = puzzle.allowedLengths?.length ? puzzle.allowedLengths : [3, 4, 5];
   return [...new Set(configured.filter((length) => Number.isInteger(length) && length >= 3 && length <= 12))].sort((a, b) => a - b);
 }
 
@@ -45,7 +43,7 @@ function canBuildFromTiles(word: string, letters: string[]): boolean {
 /** Exhaustively returns every dictionary word formable from this exact wheel and permitted lengths. */
 export function analyzeShuffle(letters: string[], allowedLengths: number[] = [3, 4, 5]): ShuffleAnalysis {
   const lengths = [...new Set(allowedLengths)].filter((length) => Number.isInteger(length) && length >= 3 && length <= 12).sort((a, b) => a - b);
-  const key = `${[...letters].sort().join("")}|${lengths.join(",")}`;
+  const key = [...letters].sort().join("") + "|" + lengths.join(",");
   const cached = analysisCache.get(key);
   if (cached) return cached;
 
