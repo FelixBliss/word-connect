@@ -345,6 +345,8 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
     setHint("");
     setLastFound("");
     setHintCount(0);
+    setComputerFound(0);
+    setComputerLost(false);
     completedRef.current = false;
     setMessage("Puzzle reset. Find every required word.");
   };
@@ -391,8 +393,8 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
         <section className="wheel-section">
           <div className="wheel-row">
             <div className="side-dock side-left" role="group" aria-label="Hint and shuffle">
-              <button className="dock-btn dock-hint" onClick={revealHint} disabled={game.completed || hintCount >= 3} aria-label="Hint"><HintIcon /><span className="dock-badge" aria-hidden="true">{3 - hintCount}</span><span className="dock-label">Hint</span></button>
-              <button className="dock-btn dock-shuffle" onClick={shuffle} disabled={game.completed} aria-label="Shuffle letters"><ShuffleIcon /><span className="dock-label">Shuffle</span></button>
+              <button className="dock-btn dock-hint" onClick={revealHint} disabled={game.completed || computerLost || hintCount >= 3} aria-label="Hint"><HintIcon /><span className="dock-badge" aria-hidden="true">{3 - hintCount}</span><span className="dock-label">Hint</span></button>
+              <button className="dock-btn dock-shuffle" onClick={shuffle} disabled={game.completed || computerLost} aria-label="Shuffle letters"><ShuffleIcon /><span className="dock-label">Shuffle</span></button>
             </div>
           <div className="wheel-wrap" ref={wheelRef}>
             <svg className="wheel-gutter" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" className="gutter-glow" /><circle cx="50" cy="50" r="40" className="gutter-track" /></svg>
