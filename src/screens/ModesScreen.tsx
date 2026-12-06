@@ -16,7 +16,7 @@ const iconFor = (id: ModeTileId): "solo" | "cpu" | "users" =>
 export function ModesScreen({ campaignCompleted, campaignTotal, onSelect, onBack }: ModesScreenProps) {
   const tiles = buildModeTiles({ campaignCompleted, campaignTotal });
   const solo = tiles.find((tile) => tile.featured)!;
-  const soon = tiles.filter((tile) => !tile.playable);
+  const computer = tiles.find((tile) => tile.id === "play-with-computer")!;
 
   return (
     <section className="modes" aria-labelledby="modes-title">
@@ -38,14 +38,20 @@ export function ModesScreen({ campaignCompleted, campaignTotal, onSelect, onBack
         <span className="campaign-spark spark-one" /><span className="campaign-spark spark-two" />
       </button>
 
+      <div className="mode-grid">
+        <button type="button" className="mode-tile computer-tile" onClick={() => onSelect("play-with-computer")}>
+          <span className="tile-icon"><ModeIcon id={iconFor(computer.id)} size={24} /></span>
+          <span className="tile-copy"><strong>{computer.title}</strong><small>{computer.caption}</small></span>
+          <span className="tile-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+
       <div className="coming-soon">
-        <span className="coming-title">ON THE WAY</span>
-        {soon.map((tile) => (
-          <div key={tile.id} className="coming-mode" aria-label={`${tile.title}, coming soon`}>
-            <ModeIcon id={iconFor(tile.id)} size={19} />
-            <span>{tile.title}</span><small>COMING SOON</small>
-          </div>
-        ))}
+        <span className="coming-title">COMING SOON</span>
+        <div className="coming-mode" aria-label="Play with Friend, coming soon">
+          <ModeIcon id="users" size={19} />
+          <span>Play with Friend</span><small>COMING SOON</small>
+        </div>
       </div>
     </section>
   );
