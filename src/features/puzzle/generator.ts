@@ -64,8 +64,12 @@ export function createPuzzle(options: {
   const ordered = seededShuffle(candidates, random);
   let selected: VocabularyEntry[] | undefined;
   let letters: string[] | undefined;
+  let visitedNodes = 0;
+  const searchBudget = 50000;
 
   const choose = (start: number, group: VocabularyEntry[]): boolean => {
+    visitedNodes += 1;
+    if (visitedNodes > searchBudget) return false;
     if (group.length === requiredCount) {
       const pool = tilePool(group.map((entry) => entry.normalized));
       const maxWheelLength = options.targetLength + (options.targetLength === 5 ? 6 : 4);
@@ -76,7 +80,7 @@ export function createPuzzle(options: {
       }
       return false;
     }
-    for (let i = start; i <= ordered.length - (requiredCount - group.length); i++) {
+    for (let i = start; i <= ordered.length - (requiredCount - group.length) && visitedNodes <= searchBudget; i++) {
       if (choose(i + 1, [...group, ordered[i]])) return true;
     }
     return false;
