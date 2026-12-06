@@ -22,7 +22,7 @@ export type GameState = {
 export function createGame(puzzle: PuzzleDefinition): GameState {
   return {
     puzzle,
-    tiles: puzzle.letters.map((letter, index) => ({ id: `tile-${index}`, letter })),
+    tiles: puzzle.letters.map((letter, index) => ({ id: "tile-" + index, letter })),
     foundRequired: [],
     foundBonus: [],
     score: 0,
@@ -37,7 +37,18 @@ export function updateTilePath(path: string[], tileId: string): string[] {
   return [...path, tileId];
 }
 
-function canBuildFromPuzzle(word: string, letters: string[]): boolean {\n  const counts = new Map<string, number>();\n  for (const letter of letters) counts.set(letter, (counts.get(letter) ?? 0) + 1);\n  for (const letter of word) {\n    const remaining = counts.get(letter) ?? 0;\n    if (remaining === 0) return false;\n    counts.set(letter, remaining - 1);\n  }\n  return true;\n}\n\nexport function submitTilePath(state: GameState, tileIds: string[]): { state: GameState; result: SubmissionResult } {
+function canBuildFromPuzzle(word: string, letters: string[]): boolean {
+  const counts = new Map<string, number>();
+  for (const letter of letters) counts.set(letter, (counts.get(letter) ?? 0) + 1);
+  for (const letter of word) {
+    const remaining = counts.get(letter) ?? 0;
+    if (remaining === 0) return false;
+    counts.set(letter, remaining - 1);
+  }
+  return true;
+}
+
+export function submitTilePath(state: GameState, tileIds: string[]): { state: GameState; result: SubmissionResult } {
   const word = tileIds.map((id) => state.tiles.find((tile) => tile.id === id)?.letter ?? "").join("");
   const uniqueIds = new Set(tileIds);
   const allExist = tileIds.every((id) => state.tiles.some((tile) => tile.id === id));
