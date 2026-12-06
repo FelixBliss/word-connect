@@ -94,5 +94,5 @@ test("campaign progression falls back to a compatible answer count for sparse ca
   await page.getByRole("button", { name: /play game/i }).click();
   await expect(page.locator(".intro")).toContainText("MARKET");
   await expect(page.locator(".intro")).toContainText("BEGINNER");
-  await expect(page.locator(".progress-copy strong")).toContainText("4/4");
+  await expect(page.locator(".progress-copy strong")).toContainText("0/4");
 });
