@@ -99,7 +99,8 @@ function HomeScreen({ onPlay, level, stars }: { onPlay: (config: GameConfig) => 
   const [heroSelection, setHeroSelection] = useState<number[]>([]);
   const [customLength, setCustomLength] = useState<"3" | "4" | "5">("4");
   const [customRegister, setCustomRegister] = useState<VocabularyRegister>("General");
-  const [customDifficulty, setCustomDifficulty] = useState<Difficulty>("Beginner");\n  const [customRequiredCount, setCustomRequiredCount] = useState<"3" | "4" | "5" | "6" | "7">("3");
+  const [customDifficulty, setCustomDifficulty] = useState<Difficulty>("Beginner");
+  const [customRequiredCount, setCustomRequiredCount] = useState<"3" | "4" | "5" | "6" | "7">("3");
   const heroSelectionRef = useRef<number[]>([]);
   const letters = ["C", "O", "N", "N", "E", "C", "T"];
   const nodes = letters.map((letter, index) => {
