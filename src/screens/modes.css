@@ -47,3 +47,18 @@
 @media(max-height:700px){.modes{gap:11px;padding-top:10px;padding-bottom:14px}.campaign-stage{min-height:128px;padding:14px}.campaign-art{width:56px;height:56px}.mode-tile{min-height:88px;padding:11px}.coming-soon{gap:4px}}
 @media(max-width:360px){.modes{padding-left:14px;padding-right:14px}.mode-grid{column-gap:12px}.mode-tile{gap:8px;padding:10px 0}.tile-icon{width:48px;height:48px}.tile-copy strong{font-size:14px}.tile-copy small{font-size:9px}.campaign-stage{gap:11px}.campaign-play{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.modes *{animation:none!important;transition:none!important}}
+
+/* Level select */
+.levels-summary{margin:0;font-size:13px;color:var(--muted);font-weight:650}
+.level-band{display:flex;flex-direction:column;gap:10px}
+.level-band-title{font-size:9px;font-weight:900;letter-spacing:1.6px;text-transform:uppercase;color:#f3ce83}
+.level-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.level-node{aspect-ratio:1;min-width:0;display:grid;place-items:center;padding:0;border-radius:12px;border:1px solid #ffffff1f;background:#162038;color:var(--ink);font:900 15px Manrope,sans-serif;cursor:pointer;transition:transform .12s}
+.level-node.is-done{background:linear-gradient(145deg,#ffe08a,#ffb64d);color:#3a2450;border-color:#ffe3a0}
+.level-node.is-current{border-color:var(--mint);box-shadow:0 0 0 2px #68f0cf55,0 0 18px #68f0cf55}
+.level-node.is-locked{color:#7d8aa3;opacity:.6;cursor:default}
+.level-node:not(:disabled):active{transform:scale(.94)}
+.level-node:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+
+/* With only one mode in the grid, let it span the full width */
+.mode-grid .mode-tile:only-child{grid-column:1/-1}

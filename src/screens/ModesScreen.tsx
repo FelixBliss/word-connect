@@ -1,22 +1,21 @@
 import "./modes.css";
-import { buildModeTiles, isPlayableMode, type ModeTile, type PlayableModeId } from "../features/modes/modeTiles";
+import { buildModeTiles, isPlayableMode, type ModeTile, type ModeTileId, type PlayableModeId } from "../features/modes/modeTiles";
 import { ModeIcon } from "../components/ModeIcon";
 
 export type ModesScreenProps = {
   campaignCompleted: number;
   campaignTotal: number;
-  dailyDone: boolean;
-  endlessBest?: number;
   onSelect: (mode: PlayableModeId) => void;
   onBack: () => void;
 };
 
-const iconFor = (tile: ModeTile) => tile.id === "play-with-computer" ? "cpu" : tile.id === "play-with-friend" ? "users" : tile.id;
+const iconFor = (id: ModeTileId): "solo" | "random" | "cpu" | "users" =>
+  id === "play-with-computer" ? "cpu" : id === "play-with-friend" ? "users" : id;
 
-export function ModesScreen({ campaignCompleted, campaignTotal, dailyDone, endlessBest, onSelect, onBack }: ModesScreenProps) {
-  const tiles = buildModeTiles({ campaignCompleted, campaignTotal, dailyDone, endlessBest });
-  const campaign = tiles.find((tile) => tile.id === "campaign")!;
-  const modes = tiles.filter((tile) => ["endless", "daily", "custom", "random"].includes(tile.id));
+export function ModesScreen({ campaignCompleted, campaignTotal, onSelect, onBack }: ModesScreenProps) {
+  const tiles = buildModeTiles({ campaignCompleted, campaignTotal });
+  const solo = tiles.find((tile) => tile.featured)!;
+  const modes = tiles.filter((tile) => tile.playable && !tile.featured);
   const soon = tiles.filter((tile) => !tile.playable);
 
   return (
@@ -26,12 +25,12 @@ export function ModesScreen({ campaignCompleted, campaignTotal, dailyDone, endle
         <div><span className="modes-kicker">WORD CONNECT</span><h2 id="modes-title">Choose your mode</h2></div>
       </header>
 
-      <button type="button" className="campaign-stage" onClick={() => onSelect("campaign")}>
-        <span className="campaign-art" aria-hidden="true"><ModeIcon id="campaign" size={48} /></span>
+      <button type="button" className="campaign-stage" onClick={() => onSelect("solo")}>
+        <span className="campaign-art" aria-hidden="true"><ModeIcon id="solo" size={48} /></span>
         <span className="campaign-copy">
-          <span className="mode-eyebrow">THE MAIN ADVENTURE</span>
-          <strong>Campaign</strong>
-          <span className="campaign-progress">{campaign.caption}</span>
+          <span className="mode-eyebrow">LEVEL BY LEVEL</span>
+          <strong>{solo.title}</strong>
+          <span className="campaign-progress">{solo.caption}</span>
           <span className="campaign-track"><i style={{ width: `${campaignTotal > 0 ? Math.min(100, campaignCompleted / campaignTotal * 100) : 0}%` }} /></span>
         </span>
         <span className="campaign-play" aria-hidden="true">PLAY <b>→</b></span>
@@ -39,12 +38,11 @@ export function ModesScreen({ campaignCompleted, campaignTotal, dailyDone, endle
       </button>
 
       <div className="mode-grid" aria-label="Other game modes">
-        {modes.map((tile) => (
-          <button key={tile.id} type="button" className={`mode-tile mode-${tile.id}`} aria-label={tile.id === "random" ? "Random Play" : undefined} onClick={() => isPlayableMode(tile.id) && onSelect(tile.id)}>
-            <span className="tile-icon"><ModeIcon id={tile.id as PlayableModeId} size={31} /></span>
+        {modes.map((tile: ModeTile) => (
+          <button key={tile.id} type="button" className={`mode-tile mode-${tile.id}`} onClick={() => isPlayableMode(tile.id) && onSelect(tile.id)}>
+            <span className="tile-icon"><ModeIcon id={iconFor(tile.id)} size={31} /></span>
             <span className="tile-copy"><strong>{tile.title}</strong><small>{tile.caption}</small></span>
             <span className="tile-arrow" aria-hidden="true">↗</span>
-            {tile.id === "daily" && !dailyDone && <span className="daily-new">NEW</span>}
           </button>
         ))}
       </div>
@@ -53,7 +51,7 @@ export function ModesScreen({ campaignCompleted, campaignTotal, dailyDone, endle
         <span className="coming-title">ON THE WAY</span>
         {soon.map((tile) => (
           <div key={tile.id} className="coming-mode" aria-label={`${tile.title}, coming soon`}>
-            <ModeIcon id={iconFor(tile) as "cpu" | "users"} size={19} />
+            <ModeIcon id={iconFor(tile.id)} size={19} />
             <span>{tile.title}</span><small>COMING SOON</small>
           </div>
         ))}

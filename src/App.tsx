@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ModesScreen } from "./screens/ModesScreen";
+import { LevelsScreen } from "./screens/LevelsScreen";
+import { levelSpec } from "./features/modes/levels";
 import { createGame, submitTilePath, updateTilePath, type GameState } from "./game/engine";
 import { createPuzzle } from "./features/puzzle/generator";
 import { buildCrosswordLayout } from "./features/board/crossword";
@@ -12,9 +14,9 @@ import { playSfx, setSfxEnabled, sfxEnabled } from "./audio/sfx";
 import { musicEnabled, setMusicEnabled, startMusic } from "./audio/music";
 import { parseSave, recordDailyCompletion, recordLevelCompletion, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
 
-type PlayMode = "campaign" | "daily" | "endless" | "random" | "custom";
+type PlayMode = "campaign" | "daily" | "random";
 type GameConfig = { mode: PlayMode; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5; requiredCount?: 3 | 4 | 5 | 6 | 7 };
-type HomePanel = "modes" | "daily" | "rewards" | "settings" | "custom" | null;
+type HomePanel = "modes" | "levels" | "daily" | "rewards" | "settings" | null;
 const registers: VocabularyRegister[] = ["General", "Medical", "School", "Market"];
 const difficulties: Difficulty[] = ["Beginner", "Intermediate", "Advanced", "Expert"];
 const wordIndex = buildVocabularyIndex(vocabulary);
@@ -49,15 +51,6 @@ function createSoloPuzzle(options: Parameters<typeof createPuzzle>[0]) {
 }
 
 function puzzleFor(config: GameConfig, level: number) {
-  if (config.mode === "custom") {
-    return createSoloPuzzle({
-      targetLength: config.length ?? 4,
-      register: config.register ?? "General",
-      difficulty: config.difficulty ?? "Beginner",
-      requiredCount: config.requiredCount ?? 3,
-      seed: hashSeed([config.length, config.register, config.difficulty, config.requiredCount, Date.now()].join("-")),
-    });
-  }
   if (config.mode === "daily") {
     const date = new Date().toISOString().slice(0, 10);
     const seed = hashSeed("word-connect-daily-" + date);
@@ -77,31 +70,19 @@ function puzzleFor(config: GameConfig, level: number) {
       seed,
     });
   }
-  if (config.mode === "endless") {
-    const seed = (level * 7919 + 20261206) >>> 0;
-    return createSoloPuzzle({
-      register: registers[Math.floor((level - 1) / 3) % registers.length],
-      difficulty: difficulties[Math.min(3, Math.floor((level - 1) / 12))],
-      requiredCount: 3 + ((level - 1) % 5),
-      seed,
-    });
-  }
-  const index = (level - 1) % 48;
+  const spec = levelSpec(level);
   return createSoloPuzzle({
-    register: registers[index % registers.length],
-    difficulty: difficulties[Math.floor(index / 12) % difficulties.length],
-    requiredCount: 3 + ((level - 1) % 5),
+    register: spec.register,
+    difficulty: spec.difficulty,
+    targetLength: spec.length,
+    requiredCount: spec.requiredCount,
     seed: (level * 104729 + 20261206) >>> 0,
   });
 }
 
-function HomeScreen({ onPlay, level, stars, dailyCompleted, endlessBest }: { onPlay: (config: GameConfig) => void; level: number; stars: number; dailyCompleted: boolean; endlessBest: number }) {
+function HomeScreen({ onPlay, level, stars, dailyCompleted }: { onPlay: (config: GameConfig) => void; level: number; stars: number; dailyCompleted: boolean }) {
   const [panel, setPanel] = useState<HomePanel>(null);
   const [heroSelection, setHeroSelection] = useState<number[]>([]);
-  const [customLength, setCustomLength] = useState<"3" | "4" | "5">("4");
-  const [customRegister, setCustomRegister] = useState<VocabularyRegister>("General");
-  const [customDifficulty, setCustomDifficulty] = useState<Difficulty>("Beginner");
-  const [customRequiredCount, setCustomRequiredCount] = useState<"3" | "4" | "5" | "6" | "7">("3");
   const heroSelectionRef = useRef<number[]>([]);
   const letters = ["C", "O", "N", "N", "E", "C", "T"];
   const nodes = letters.map((letter, index) => {
@@ -187,19 +168,14 @@ function HomeScreen({ onPlay, level, stars, dailyCompleted, endlessBest }: { onP
           <button className="feature-card reward-card" onClick={() => setPanel("rewards")}><span className="feature-icon">♜</span><strong>REWARDS</strong></button>
         </nav>
       </section>
-      {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={48} dailyDone={dailyCompleted} endlessBest={endlessBest} onBack={closePanel} onSelect={(mode) => { if (mode === "custom") setPanel("custom"); else start({ mode }); }} /></div> : panel && <div className="home-modal-backdrop" role="presentation" onClick={closePanel}>
+      {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={48} onBack={closePanel} onSelect={(mode) => { if (mode === "solo") setPanel("levels"); else start({ mode: "random" }); }} /></div>
+        : panel === "levels" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose a level"><LevelsScreen current={level} onBack={() => setPanel("modes")} onPlay={(chosen) => { if (chosen === level) start({ mode: "campaign" }); }} /></div>
+        : panel && <div className="home-modal-backdrop" role="presentation" onClick={closePanel}>
         <section className="home-modal" role="dialog" aria-modal="true" aria-labelledby="home-modal-title" onClick={(event) => event.stopPropagation()}>
           <button className="modal-close" onClick={closePanel} aria-label="Close">×</button>
           <span className="modal-spark">✦</span>
-          <h2 id="home-modal-title">{panel === "daily" ? "Daily challenge" : panel === "rewards" ? "Your rewards" : panel === "custom" ? "Build your puzzle" : "Game settings"}</h2>
-          {panel === "custom" && <div className="custom-controls">
-            <label>WORD LENGTH<select value={customLength} onChange={(event) => setCustomLength(event.target.value as "3" | "4" | "5")}><option value="3">3 letters</option><option value="4">4 letters</option><option value="5">5 letters</option></select></label>
-            <label>CATEGORY<select value={customRegister} onChange={(event) => setCustomRegister(event.target.value as VocabularyRegister)}>{registers.map((register) => <option key={register}>{register}</option>)}</select></label>
-            <label>DIFFICULTY<select value={customDifficulty} onChange={(event) => setCustomDifficulty(event.target.value as Difficulty)}>{difficulties.map((difficulty) => <option key={difficulty}>{difficulty}</option>)}</select></label>
-            <label>REQUIRED WORDS<select value={customRequiredCount} onChange={(event) => setCustomRequiredCount(event.target.value as "3" | "4" | "5" | "6" | "7")}>{[3, 4, 5, 6, 7].map((count) => <option key={count} value={count}>{count} words</option>)}</select></label>
-            <button className="modal-primary" onClick={() => start({ mode: "custom", length: Number(customLength) as 3 | 4 | 5, register: customRegister, difficulty: customDifficulty, requiredCount: Number(customRequiredCount) as 3 | 4 | 5 | 6 | 7 })}>CREATE MY PUZZLE</button>
-          </div>}
-          {panel === "daily" && <><p>{dailyCompleted ? "You have completed today's challenge. You can replay it, but daily points are awarded only once per date." : "Today's challenge is generated from the UTC date, so the same wheel is available throughout the day—even offline."}</p><button className="modal-primary" onClick={() => start({ mode: "daily" })}>{dailyCompleted ? "REPLAY TODAY'S PUZZLE" : "PLAY TODAY'S PUZZLE"}</button></>}
+          <h2 id="home-modal-title">{panel === "daily" ? "Daily challenge" : panel === "rewards" ? "Your rewards" : "Game settings"}</h2>
+                    {panel === "daily" && <><p>{dailyCompleted ? "You have completed today's challenge. You can replay it, but daily points are awarded only once per date." : "Today's challenge is generated from the UTC date, so the same wheel is available throughout the day—even offline."}</p><button className="modal-primary" onClick={() => start({ mode: "daily" })}>{dailyCompleted ? "REPLAY TODAY'S PUZZLE" : "PLAY TODAY'S PUZZLE"}</button></>}
           {panel === "rewards" && <><p>Stars are earned by completing campaign levels. Your progress is saved on this device.</p><div className="reward-empty"><span>★</span><b>{stars} STARS COLLECTED</b><small>{level - 1} campaign levels completed</small></div></>}
           {panel === "settings" && <>
             <div className="setting-line"><span><b>Sound effects</b><small>Tones for connecting, finding words and completing puzzles.</small></span><SoundToggle /></div>
@@ -462,7 +438,7 @@ export default function App() {
   const [endlessRound, setEndlessRound] = useState(1);
   const startGame = (next: GameConfig) => {
     setConfig(next);
-    if (next.mode === "endless") setEndlessRound(1);
+    if (next.mode === "random") setEndlessRound(1);
   };
   const completeDaily = (score: number) => {
     const today = new Date().toISOString().slice(0, 10);
@@ -472,19 +448,16 @@ export default function App() {
     setConfig(null);
   };
   const completeLevel = (score: number) => {
-    const mode = config?.mode === "campaign" || config?.mode === "endless" || config?.mode === "random" || config?.mode === "custom"
-      ? config.mode
-      : "custom";
+    const mode = config?.mode === "random" ? "random" : "campaign";
     const next = recordLevelCompletion(save, mode, score, endlessRound);
     persistSave(next);
     setSave(next);
-    if (config?.mode === "endless") setEndlessRound((round) => round + 1);
-    else if (config?.mode === "campaign") setConfig({ mode: "campaign" });
+    if (config?.mode === "campaign") setConfig({ mode: "campaign" });
     else if (config?.mode === "random") { setEndlessRound((round) => round + 1); setConfig({ mode: "random" }); }
     else setConfig(null);
   };
   useEffect(() => { persistSave(save); }, [save]);
-  if (!config) return <HomeScreen onPlay={startGame} level={save.campaignLevel} stars={save.stars} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} endlessBest={save.endlessBest} />;
-  const activeLevel = config.mode === "campaign" ? save.campaignLevel : config.mode === "endless" ? endlessRound : 1;
+  if (!config) return <HomeScreen onPlay={startGame} level={save.campaignLevel} stars={save.stars} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} />;
+  const activeLevel = config.mode === "campaign" ? save.campaignLevel : config.mode === "random" ? endlessRound : 1;
   return <GameScreen key={config.mode + "-" + activeLevel + "-" + (config.mode === "random" ? endlessRound : "")} config={config} level={activeLevel} onHome={() => setConfig(null)} onLevelComplete={completeLevel} onDailyComplete={completeDaily} />;
 }

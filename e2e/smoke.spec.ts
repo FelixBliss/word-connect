@@ -95,19 +95,13 @@ test("opens every solo mode with a valid required-word set", async ({ page }) =>
 
   await page.getByRole("button", { name: /back to home/i }).click();
   await page.getByRole("button", { name: /modes/i }).click();
-  await page.getByRole("button", { name: /endless/i }).click();
+  await page.getByRole("button", { name: /solo/i }).click();
+  await page.getByRole("button", { name: /level 1, next/i }).click();
   await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
 
   await page.getByRole("button", { name: /back to home/i }).click();
   await page.getByRole("button", { name: /modes/i }).click();
-  await page.getByRole("button", { name: /random play/i }).click();
-  await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
-
-  await page.getByRole("button", { name: /back to home/i }).click();
-  await page.getByRole("button", { name: /modes/i }).click();
-  await page.getByRole("button", { name: /custom play/i }).click();
-  await page.getByLabel("REQUIRED WORDS").selectOption("7");
-  await page.getByRole("button", { name: /create my puzzle/i }).click();
+  await page.getByRole("button", { name: /^random/i }).click();
   await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
 
   await page.getByRole("button", { name: /back to home/i }).click();
