@@ -1,6 +1,7 @@
 import { vocabulary } from "../vocabulary/catalog";
 import { buildVocabularyIndex, isEligible, normalizeWord } from "../vocabulary/normalize";
 import type { Difficulty, PuzzleDefinition, VocabularyEntry, VocabularyFilter, VocabularyRegister } from "../vocabulary/types";
+import { buildCrosswordLayout, hasConnectedWordNetwork } from "../board/crossword";
 
 const vocabularyIndex = buildVocabularyIndex(vocabulary);
 
@@ -47,17 +48,21 @@ export function eligibleVocabulary(filter: VocabularyFilter): VocabularyEntry[] 
 }
 
 export function createPuzzle(options: {
-  targetLength: 3 | 4 | 5;
+  targetLength?: 3 | 4 | 5;
   register: VocabularyRegister;
   difficulty: Difficulty;
   seed: number;
   requiredCount?: number;
 }): PuzzleDefinition {
   const requiredCount = Math.max(3, Math.min(options.requiredCount ?? 3, 7));
-  const filter: VocabularyFilter = { length: options.targetLength, register: options.register, difficulty: options.difficulty };
+  const filter: VocabularyFilter = {
+    ...(options.targetLength === undefined ? {} : { length: options.targetLength }),
+    register: options.register,
+    difficulty: options.difficulty,
+  };
   const candidates = eligibleVocabulary(filter);
   if (candidates.length < requiredCount) {
-    throw new Error(`Not enough curated words for ${options.register}/${options.difficulty}/${options.targetLength}`);
+    throw new Error(`Not enough curated words for ${options.register}/${options.difficulty}/${options.targetLength ?? "mixed lengths"}`);
   }
 
   const random = randomFactory(options.seed);
@@ -65,15 +70,17 @@ export function createPuzzle(options: {
   let selected: VocabularyEntry[] | undefined;
   let letters: string[] | undefined;
   let visitedNodes = 0;
-  const searchBudget = 50000;
+  const searchBudget = 100000;
+  const maxWheelLength = options.targetLength === undefined ? 9 : options.targetLength + (options.targetLength === 5 ? 6 : 4);
 
   const choose = (start: number, group: VocabularyEntry[]): boolean => {
     visitedNodes += 1;
     if (visitedNodes > searchBudget) return false;
     if (group.length === requiredCount) {
+      if (options.targetLength === undefined && new Set(group.map((entry) => entry.length)).size < 2) return false;
       const pool = tilePool(group.map((entry) => entry.normalized));
-      const maxWheelLength = options.targetLength + (options.targetLength === 5 ? 6 : 4);
-      if (pool.length <= maxWheelLength) {
+      const words = group.map((entry) => entry.normalized);
+      if (pool.length <= maxWheelLength && hasConnectedWordNetwork(words) && buildCrosswordLayout(words)) {
         selected = group;
         letters = pool;
         return true;
@@ -88,7 +95,7 @@ export function createPuzzle(options: {
   choose(0, []);
 
   if (!selected || !letters) {
-    throw new Error(`No compatible shared-wheel puzzle found for ${options.register}/${options.difficulty}/${options.targetLength}`);
+    throw new Error(`No compatible shared-wheel puzzle found for ${options.register}/${options.difficulty}/${options.targetLength ?? "mixed lengths"}`);
   }
 
   const requiredWords = selected.map((entry) => entry.normalized).sort();
@@ -102,7 +109,7 @@ export function createPuzzle(options: {
   return {
     id: `puzzle-${options.seed >>> 0}`,
     seed: options.seed >>> 0,
-    targetLength: options.targetLength,
+    ...(options.targetLength === undefined ? {} : { targetLength: options.targetLength }),
     register: options.register,
     difficulty: options.difficulty,
     letters: seededShuffle(letters, random),
@@ -115,13 +122,16 @@ export function validatePuzzle(puzzle: PuzzleDefinition): string[] {
   const errors: string[] = [];
   if (puzzle.requiredWords.length < 3 || puzzle.requiredWords.length > 7) errors.push("A solo puzzle needs between three and seven required answers.");
   for (const word of puzzle.requiredWords) {
-    if (normalizeWord(word) !== word || word.length !== puzzle.targetLength) errors.push(`Invalid required answer: ${word}`);
+    if (normalizeWord(word) !== word || (puzzle.targetLength !== undefined && word.length !== puzzle.targetLength)) errors.push(`Invalid required answer: ${word}`);
     if (!canBuild(word, puzzle.letters)) errors.push(`Required answer cannot be built from wheel: ${word}`);
     const entry = vocabularyIndex.get(word);
-    if (!entry || !isEligible(entry, { length: puzzle.targetLength, register: puzzle.register, difficulty: puzzle.difficulty })) {
-      errors.push(`Required answer is not eligible in the selected category: ${word}`);
-    }
+    if (!entry || !isEligible(entry, {
+      ...(puzzle.targetLength === undefined ? {} : { length: puzzle.targetLength }),
+      register: puzzle.register,
+      difficulty: puzzle.difficulty,
+    })) errors.push(`Required answer is not eligible in the selected category: ${word}`);
   }
+  if (!buildCrosswordLayout(puzzle.requiredWords)) errors.push("Required answers cannot be arranged into one connected shared-letter board.");
   for (const word of puzzle.bonusWords) {
     if (!canBuild(word, puzzle.letters)) errors.push(`Bonus answer cannot be built from wheel: ${word}`);
     const entry = vocabularyIndex.get(word);

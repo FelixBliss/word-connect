@@ -5,9 +5,24 @@ test("opens the real Word Connect campaign from the home screen", async ({ page 
   await expect(page.locator(".home-shell")).toBeVisible();
   await expect(page.getByRole("button", { name: /play game/i })).toBeVisible();
   await page.getByRole("button", { name: /play game/i }).click();
-  await expect(page.getByRole("heading", { name: "Find the hidden words" })).toBeVisible();
-  await expect(page.locator(".progress-card")).toContainText("PUZZLE PROGRESS");
+  await expect(page.locator(".game-layout")).toBeVisible();
+  await expect(page.locator(".progress-card")).toBeVisible();
+  await expect(page.locator(".crossword-board")).toBeVisible();
+  await expect(page.locator(".crossword-cell.junction").first()).toBeVisible();
   expect(await page.locator(".letter-tile").count()).toBeGreaterThanOrEqual(5);
+});
+
+
+test("shows board guidance only when its info icon is tapped", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /play game/i }).click();
+  const details = page.getByText(/Find every connected word\. Extra valid words earn bonus points/);
+  await expect(details).toHaveCount(0);
+  const info = page.getByRole("button", { name: "Game information" });
+  await info.click();
+  await expect(details).toBeVisible();
+  await info.click();
+  await expect(details).toHaveCount(0);
 });
 
 test("letter-wheel drag submits a word and updates live feedback", async ({ page }) => {
@@ -21,6 +36,7 @@ test("letter-wheel drag submits a word and updates live feedback", async ({ page
   if (!first || !second || !third) throw new Error("Expected three visible letter tiles");
   await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
   await page.mouse.down();
+  await expect(page.locator(".word-preview strong")).not.toHaveText(" ");
   await page.mouse.move(second.x + second.width / 2, second.y + second.height / 2, { steps: 4 });
   await page.mouse.move(third.x + third.width / 2, third.y + third.height / 2, { steps: 4 });
   await expect(page.locator(".word-preview strong")).not.toHaveText(" ");
@@ -28,6 +44,27 @@ test("letter-wheel drag submits a word and updates live feedback", async ({ page
   await expect(page.locator(".feedback")).not.toHaveText("Drag through the letters to discover a word.");
 });
 
+
+
+test("lets the player backtrack before release and does not score mid-drag", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /play game/i }).click();
+  const tiles = page.locator(".wheel-wrap .letter-tile");
+  const boxes = await Promise.all([0,1,2,3].map((index) => tiles.nth(index).boundingBox()));
+  if (boxes.some((box) => !box)) throw new Error("Expected four visible letter tiles");
+  const centers = boxes.map((box) => ({ x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 }));
+  await page.mouse.move(centers[0].x, centers[0].y);
+  await page.mouse.down();
+  await page.mouse.move(centers[1].x, centers[1].y, { steps: 3 });
+  await page.mouse.move(centers[2].x, centers[2].y, { steps: 3 });
+  await page.mouse.move(centers[1].x, centers[1].y, { steps: 3 });
+  await expect(page.locator(".letter-tile.active")).toHaveCount(2);
+  await page.mouse.move(centers[3].x, centers[3].y, { steps: 3 });
+  await expect(page.locator(".letter-tile.active")).toHaveCount(3);
+  await expect(page.locator(".score")).toContainText("0");
+  await page.mouse.up();
+  await expect(page.locator(".feedback")).not.toHaveText("Keep connecting letters. Release to submit.");
+});
 
 test("keeps the wheel drag interaction usable at a narrow Android-sized viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -80,7 +117,7 @@ test("opens every solo mode with a valid required-word set", async ({ page }) =>
 });
 
 
-test("campaign progression falls back to a compatible answer count for sparse categories", async ({ page }) => {
+test("campaign keeps the configured required-word count when the category supports it", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("word-connect-save-v1", JSON.stringify({
       campaignLevel: 4,
@@ -92,9 +129,8 @@ test("campaign progression falls back to a compatible answer count for sparse ca
   });
   await page.goto("/");
   await page.getByRole("button", { name: /play game/i }).click();
-  await expect(page.locator(".intro")).toContainText("MARKET");
-  await expect(page.locator(".intro")).toContainText("BEGINNER");
-  await expect(page.locator(".progress-copy strong")).toContainText("0/4");
+  await expect(page.locator(".game-layout")).toHaveAttribute("aria-label", /MARKET.*BEGINNER/);
+  await expect(page.locator(".progress-copy strong")).toContainText("0/6");
 });
 
 
@@ -115,10 +151,28 @@ test("supports touch-pointer drags across adjacent wheel tiles", async ({ page }
     y: box.y + box.height / 2,
   });
   await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ ...center(first), id: 1 }] });
+  await expect(page.locator(".word-preview strong")).not.toHaveText(" ");
   await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ ...center(second), id: 1 }] });
   await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ ...center(third), id: 1 }] });
   await expect(page.locator(".word-preview strong")).not.toHaveText(" ");
   await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await expect(page.locator(".feedback")).not.toHaveText("Drag through the letters to discover a word.");
   await session.detach();
+});
+
+
+test("keeps the complete game arena inside a phone viewport without scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /play game/i }).click();
+  await expect(page.locator(".crossword-board")).toBeVisible();
+  await expect(page.locator(".wheel-wrap")).toBeVisible();
+  const dimensions = await page.evaluate(() => ({
+    width: document.documentElement.scrollWidth,
+    height: document.documentElement.scrollHeight,
+    viewportWidth: window.innerWidth,
+    viewportHeight: window.innerHeight,
+  }));
+  expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewportWidth);
+  expect(dimensions.height).toBeLessThanOrEqual(dimensions.viewportHeight);
 });

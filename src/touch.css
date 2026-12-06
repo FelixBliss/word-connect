@@ -1,0 +1,7 @@
+/* Keep the radial game wheel in direct-manipulation mode on touch devices. */
+.app-shell .wheel-wrap {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}

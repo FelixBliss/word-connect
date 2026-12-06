@@ -33,7 +33,7 @@ Validate dependency versions, licences, bundle size and Android browser compatib
 ## Domain contracts
 Vocabulary entries need a stable ID, canonical spelling, normalized lookup key, character length, one or more register tags, difficulty, learner-friendly definition, example sentence, optional accepted variants and editorial/source metadata. Normalize input consistently. Do not silently strip meaningful characters or accept unreviewed words.
 
-Puzzle configuration explicitly represents target word length, register and difficulty. Custom Play passes all three filters to puzzle selection. Random Play randomizes target length, register, puzzle and letter arrangement while preserving the player's chosen difficulty. These remain standalone modes in addition to the progression experiences.
+Puzzle configuration represents register, difficulty and required-word count independently from answer length. Random Play, Campaign, Endless and Daily Challenge select required answers from a mixed 3–5-letter vocabulary pool; multiple answer lengths may coexist in one puzzle. Custom Play may additionally pass an explicit target-length filter (3/4/5). A fixed target length is an optional filter, never a synonym for the number of required answers.
 
 ## Progression contracts
 - Campaign levels are curated and ordered. Persist the highest unlocked level and completed-level records locally. Unlock the next level only when all required answers in the current level are discovered; bonus words affect score only.
@@ -44,14 +44,14 @@ Puzzle configuration explicitly represents target word length, register and diff
 ## Shared-wheel puzzle model
 Each puzzle contains:
 - A finite set of letter tiles. Each tile has a stable tile ID and one letter; repeated letters are separate tiles.
-- A required-answer set, with every required word matching the puzzle's target length and register/difficulty eligibility.
+- A required-answer set. In mixed-length modes, required words may have different lengths; in Custom Play, each required word must match the explicitly selected target length. All answers must satisfy register/difficulty eligibility.
 - A curated vocabulary index used to validate eligible bonus discoveries.
 - A discovered-required set and a discovered-bonus set.
 - The approved completion policy: all required answers must be discovered; bonus discoveries are optional and do not affect completion.
 
 A tile may be reused in a later word submission. Within one submission, a tile ID may appear only once. The submitted sequence must be built from actual tile IDs, not just a string, so repeated-letter multiplicity is enforced correctly. Normalize the resulting spelling and match it against canonical entries and explicitly accepted variants.
 
-Required-word discovery advances required progress. A valid eligible word not in the required set is a bonus discovery. Both categories are recorded separately, and neither can score twice. A word that is not constructible from the current wheel, outside the puzzle's eligibility filters, or already discovered is rejected with a distinct result code for UI feedback.
+Required-word discovery advances required progress. A valid eligible word not in the required set is a bonus discovery. Both categories are recorded separately, and neither can score twice. Repeating a bonus word in the same puzzle attempt returns a duplicate result and awards no additional points. Bonus discoveries never fill, replace or reduce the number of required-answer slots. A word that is not constructible from the current wheel, outside the puzzle's eligibility filters, or already discovered is rejected with a distinct result code for UI feedback.
 
 ## Puzzle engine
 Keep rules independent from React. The engine should expose deterministic, testable operations to:

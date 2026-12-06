@@ -40,6 +40,7 @@ The product must feel like a finished mobile game, not a generic educational app
 ## 4. Puzzle structure and completion
 
 - A puzzle contains a finite letter-tile pool, a required-answer set and an eligible vocabulary index for bonus discoveries.
+- Required answers may have different lengths within the same puzzle. Required-answer count is independent of each answer's letter count. Random Play, Campaign, Endless and Daily Challenge use mixed eligible lengths (currently 3–5 letters); Custom Play may explicitly constrain answer length to 3, 4 or 5 letters.
 - Each required answer must be formable from the tile pool, respecting tile multiplicity and the puzzle's vocabulary filters.
 - **Required-word count is a separate setting from target word length.** Required-word count means how many answers the player must find; target word length means how many letters are in each answer. Never confuse these settings in generation, UI labels or tests.
 - In solo play (Campaign, Random, Custom, Endless and Daily), a level may require **3, 4, 5, 6 or 7 words**. The level/puzzle configuration selects the count; one-word puzzles are not allowed. The count may be odd or even.
@@ -61,8 +62,8 @@ The product must feel like a finished mobile game, not a generic educational app
 
 ### 5.2 Random Play and Custom Play
 
-- Random Play selects an eligible puzzle and letter arrangement while respecting the selected difficulty.
-- Custom Play lets players choose target word length (initially 3/4/5), vocabulary register and difficulty.
+- Random Play selects an eligible puzzle and letter arrangement while respecting the selected difficulty. Required answers can mix 3-, 4- and 5-letter words within the same puzzle; required-word count is a separate setting.
+- Custom Play lets players choose a target word length (initially 3/4/5), vocabulary register and difficulty. The chosen length is an explicit filter for Custom Play only; it is not the required-word count.
 - These are standalone single-player experiences and must use the same puzzle engine and validation rules as Campaign.
 
 ### 5.3 Endless
@@ -264,6 +265,7 @@ A release candidate must pass:
 - Tests proving bonus words never complete a level or unlock Campaign progression.
 - Tests for reproducible seeded puzzles and deterministic UTC daily challenges.
 - Required-word-count tests: solo configurations accept 3–7 inclusive (odd or even) and reject 1; AI Battle and future Friend Battle accept even counts only and reject odd counts. Test required-word count independently from target word length.
+- Mixed-length generator tests: Random Play, Campaign, Endless and Daily Challenge can select required answers of different lengths in one puzzle, every answer is buildable from the same tile multiset, and Custom Play still respects its explicitly selected length.
 - Persistence/migration tests covering app restarts and version changes.
 - Playwright end-to-end coverage for home-to-game navigation, touch/pointer wheel input, required and bonus words, invalid/duplicate submissions, hints, mode setup, Campaign unlocks, Endless advancement and Daily Challenge.
 - Battle tests for sequential turns, fair clocks, isolated player/AI state, identical rules, AI validator parity, bounded search and timeout boundaries.

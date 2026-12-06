@@ -9,7 +9,7 @@
 .progress-card,.word-panel{background:linear-gradient(135deg,#192a43,#15243a);border:1px solid #2a3c56;border-radius:17px;padding:15px 17px;box-shadow:0 12px 35px #050d1a25}.progress-copy,.progress-bottom{display:flex;align-items:center;justify-content:space-between}.progress-copy>span,.section-heading{font-size:9px;letter-spacing:1.7px;font-weight:800;color:#91a3bd}.progress-copy strong{font:800 18px Manrope,sans-serif;color:#f4f7ff}.progress-copy strong i{font-style:normal;color:#71829b;margin:0 3px}.progress-copy small{font:700 8px 'DM Sans';letter-spacing:1px;color:#8294ae}.progress-track{height:5px;background:#30415a;border-radius:9px;margin:11px 0 9px;overflow:hidden}.progress-track span{display:block;height:100%;background:linear-gradient(90deg,#45c9ab,#83efd0);border-radius:9px;transition:width .25s}.progress-bottom{font-size:10px;color:#8e9eb5}.score{color:#f1d18a;font-weight:700}.score b{color:var(--gold)}
 .word-panel{margin-top:11px;padding:15px 17px 16px}.section-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.muted{font-size:8px;color:#72839d;letter-spacing:1px}.answer-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.answer-slot{height:44px;border-radius:10px;border:1px dashed #43536b;background:#101e32;display:flex;align-items:center;justify-content:center;gap:5px;color:#53657e;font:800 12px Manrope,sans-serif;letter-spacing:1px}.answer-slot.found{border:1px solid #398d7d;background:#163b3c;color:#85efd1;letter-spacing:1px}.check{font-size:11px;color:#5ce0bb}.letter-blanks{letter-spacing:4px;font-size:17px}.bonus-row{border-top:1px solid #2c3c54;margin-top:12px;padding-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bonus-row span{font-size:8px;letter-spacing:1px;color:#e6c47e;font-weight:800}.bonus-row b{font-size:9px;color:#e8d4a7;background:#51432b70;border:1px solid #80683c;padding:4px 7px;border-radius:6px}
 .wheel-section{margin-top:19px;background:linear-gradient(180deg,#172840,#132139);border:1px solid #2b3e58;border-radius:20px;padding:16px 18px 17px;box-shadow:0 16px 42px #050d1a35}.wheel-heading{display:flex;align-items:center;justify-content:space-between;font-size:9px;letter-spacing:1.7px;font-weight:800;color:#91a3bd}.text-button{border:0;background:transparent;color:var(--mint);font-size:10px;font-weight:700;padding:4px 0}
-.wheel-wrap{position:relative;width:min(100%,310px);aspect-ratio:1;margin:9px auto 0;touch-action:none;user-select:none}.wheel-ring{position:absolute;inset:9%;border:1px solid #304a64;border-radius:50%;background:radial-gradient(circle,#1b3048 0%,#15263d 62%,#14243a 100%);box-shadow:inset 0 0 35px #0b1728,0 0 0 8px #20365030}.wheel-ring:before,.wheel-ring:after{content:"";position:absolute;inset:12%;border:1px dashed #3c5871;border-radius:50%;opacity:.7}.wheel-ring:after{inset:25%;border-style:solid;opacity:.2}
+.wheel-wrap{position:relative;width:min(100%,310px);aspect-ratio:1;margin:9px auto 0;touch-action:none;user-select:none}.wheel-ring{position:absolute;inset:9%;pointer-events:none;border:1px solid #304a64;border-radius:50%;background:radial-gradient(circle,#1b3048 0%,#15263d 62%,#14243a 100%);box-shadow:inset 0 0 35px #0b1728,0 0 0 8px #20365030}.wheel-ring:before,.wheel-ring:after{content:"";position:absolute;inset:12%;border:1px dashed #3c5871;border-radius:50%;opacity:.7}.wheel-ring:after{inset:25%;border-style:solid;opacity:.2}
 .word-preview{position:absolute;inset:29%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}.preview-label{font-size:7px;letter-spacing:1.6px;color:#8195ad;font-weight:800}.word-preview strong{font:800 clamp(20px,5vw,27px) Manrope,sans-serif;letter-spacing:4px;color:#f4f7ff;min-height:34px;margin-top:4px}.preview-hint{font-size:8px;color:#7e91aa}
 .letter-tile{position:absolute;transform:translate(-50%,-50%);width:52px;height:52px;border-radius:50%;border:1px solid #5b7189;background:linear-gradient(145deg,#344c68,#263d58);color:#f4f7ff;font:800 21px Manrope,sans-serif;box-shadow:0 6px 15px #06101e80,inset 0 1px 0 #ffffff20;z-index:2;touch-action:none;transition:background .12s,border-color .12s,transform .12s;cursor:pointer}.letter-tile:active,.letter-tile.active{background:linear-gradient(145deg,#72e9c9,#37b99e);border-color:#a0ffe7;color:#0e2d32;transform:translate(-50%,-50%) scale(1.09);box-shadow:0 0 22px #5ce0bb55}
 .interaction-note{text-align:center;color:#7f91aa;font-size:9px;margin:0 0 11px}.feedback{min-height:34px;border-radius:9px;background:#102037;border:1px solid #2c405a;color:#a9b8cd;display:flex;align-items:center;justify-content:center;text-align:center;padding:7px 10px;font-size:10px}.feedback.success{color:#83efd0;border-color:#398d7d;background:#153b3b}.hint-message{text-align:center;color:#f0d18e;font-size:10px;padding-top:9px}
@@ -477,3 +477,428 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 }
 .home-shell .play-copy { align-items:flex-start; }
 .home-shell .play-copy strong { font-size:clamp(18px,5vw,22px); letter-spacing:1.5px; }
+
+
+/* Word Connect gameplay identity: carry the approved cosmic connect wheel into play. */
+.app-shell {
+  position:relative;
+  isolation:isolate;
+  max-width:760px;
+  color:#f7f0ff;
+  background:
+    radial-gradient(ellipse at 50% 4%,#30245f 0%,#19183f 36%,#10152f 76%,#0c1328 100%);
+}
+.app-shell::before {
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  opacity:.58;
+  background:
+    radial-gradient(circle at 13% 17%,#fff 0 1px,transparent 1.7px),
+    radial-gradient(circle at 82% 24%,#d9c9ff 0 1px,transparent 1.8px),
+    radial-gradient(circle at 28% 73%,#fff 0 1px,transparent 1.7px),
+    radial-gradient(circle at 91% 82%,#f4d28e 0 1px,transparent 1.8px),
+    radial-gradient(ellipse at 50% 48%,#8d70d51a,transparent 62%);
+  background-size:113px 127px,157px 139px,181px 167px,211px 193px,100% 100%;
+}
+.app-shell .topbar { border-color:#a89bd322; }
+.app-shell .brand-mark {
+  background:linear-gradient(145deg,#fff0bd,#e5a83f 72%,#a86a2e);
+  color:#38254c;
+  box-shadow:0 3px 0 #8f5d2d,0 8px 18px #03071988,inset 0 2px 4px #fff9df;
+}
+.app-shell .brand-light { color:#b5a7d7; }
+.app-shell .top-pill { border-color:#76669d66;color:#c5b8e3;background:#1b1940aa; }
+.app-shell .live-dot { background:#ffd477;box-shadow:0 0 9px #ffd477; }
+.app-shell .eyebrow { color:#e9c477; }
+.app-shell .intro p { color:#b2a9ca; }
+.app-shell .progress-card,
+.app-shell .word-panel,
+.app-shell .wheel-section {
+  background:linear-gradient(145deg,#25204fef,#171b3fee 72%,#141a37f2);
+  border:1px solid #a997df35;
+  box-shadow:0 14px 34px #03071970,inset 0 1px #ffffff12;
+}
+.app-shell .progress-copy>span,
+.app-shell .section-heading,
+.app-shell .wheel-heading { color:#c1b4e0; }
+.app-shell .progress-copy strong { color:#fff8e9; }
+.app-shell .progress-track { background:#39345f; }
+.app-shell .progress-track span { background:linear-gradient(90deg,#d79a3e,#ffe19a); }
+.app-shell .score { color:#ffe09a; }
+.app-shell .score b { color:#ffd477; }
+.app-shell .answer-slot {
+  background:#131832;
+  border-color:#756b9b;
+  color:#a59aba;
+}
+.app-shell .answer-slot.found {
+  background:linear-gradient(145deg,#fff0bd,#e7ad4e);
+  border:1px solid #fff0b8;
+  color:#38264c;
+  box-shadow:0 3px 0 #98612e,0 7px 14px #03071970,inset 0 2px 3px #fff;
+}
+.app-shell .answer-slot.found .check { color:#62401f; }
+.app-shell .bonus-row { border-color:#8d784d66; }
+.app-shell .bonus-row span { color:#ffd477; }
+.app-shell .bonus-row b { color:#ffe7b0;background:#4b382a88;border-color:#b28b4c77; }
+.app-shell .wheel-section { overflow:hidden; }
+.app-shell .wheel-heading { color:#e4d9f4; }
+.app-shell .text-button { color:#ffd477; }
+.app-shell .wheel-wrap { width:min(100%,330px);margin-top:12px; }
+.app-shell .wheel-ring {
+  inset:7%;
+  border-color:#a795db55;
+  background:
+    radial-gradient(circle at 34% 25%,#45366f 0%,#292451 42%,#171a3b 78%,#111731 100%);
+  box-shadow:inset 0 0 34px #080b25aa,0 0 0 6px #a38ad51a,0 0 28px #8e73d51c;
+}
+.app-shell .wheel-ring::before {
+  inset:10%;
+  border-color:#d8c4ff39;
+  border-style:solid;
+  opacity:.8;
+}
+.app-shell .wheel-ring::after {
+  inset:23%;
+  border-color:#eacb8b35;
+  border-style:dashed;
+  opacity:.65;
+}
+.app-shell .wheel-connect-path {
+  position:absolute;
+  inset:0;
+  z-index:1;
+  width:100%;
+  height:100%;
+  overflow:visible;
+  pointer-events:none;
+  filter:drop-shadow(0 0 4px #ffd477aa) drop-shadow(0 0 10px #ffc75e66);
+}
+.app-shell .wheel-connect-path polyline {
+  stroke-dasharray:1;
+  animation:game-path-glow .18s ease-out both;
+}
+@keyframes game-path-glow {
+  from { opacity:.45;stroke-width:1.2; }
+  to { opacity:1;stroke-width:2.2; }
+}
+.app-shell .word-preview {
+  z-index:2;
+  inset:30%;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 25%,#2d2858cc,#111832ee 78%);
+  box-shadow:0 0 0 1px #c4a6ff22,inset 0 2px 9px #ffffff0b,0 0 24px #05091d66;
+}
+.app-shell .preview-label { color:#c2b3e1; }
+.app-shell .word-preview strong { color:#fff0c8;text-shadow:0 0 15px #ffd47755; }
+.app-shell .preview-hint { color:#a99fc5; }
+.app-shell .letter-tile {
+  width:clamp(48px,14vw,58px);
+  height:clamp(48px,14vw,58px);
+  border-radius:17px;
+  border:1px solid #fff2cf;
+  background:linear-gradient(145deg,#fffdf3 0%,#f4e4c5 42%,#d4b88d 100%);
+  color:#392747;
+  font:900 21px Manrope,sans-serif;
+  text-shadow:0 1px #fff;
+  box-shadow:0 3px 0 #b99b70,0 7px 0 #806447,0 11px 17px #03071999,inset 0 2px 4px #fff;
+  transition:background .12s,border-color .12s,transform .12s,box-shadow .12s,filter .12s;
+}
+.app-shell .letter-tile:active,
+.app-shell .letter-tile.active {
+  background:linear-gradient(145deg,#fff8d7 0%,#ffdf8c 48%,#e5a33e 100%);
+  border-color:#fff2b7;
+  color:#342242;
+  transform:translate(-50%,-50%) scale(1.1);
+  box-shadow:0 3px 0 #b77b35,0 7px 0 #85501f,0 0 0 4px #ffd47725,0 0 23px #ffd477bb,inset 0 2px 4px #fff;
+  filter:brightness(1.08);
+}
+.app-shell .interaction-note { color:#a9a0c5; }
+.app-shell .feedback {
+  background:#111832;
+  border-color:#625987;
+  color:#d1c8e7;
+}
+.app-shell .feedback.success {
+  background:#2b244f;
+  border-color:#d9b96f;
+  color:#ffe5a5;
+}
+.app-shell .hint-message { color:#ffdc8c; }
+.app-shell .word-learning {
+  background:linear-gradient(135deg,#25204f,#17203d);
+  border-color:#8d784d;
+}
+.app-shell .word-learning strong { color:#ffe09a; }
+.app-shell .word-learning span { color:#e2d9f1; }
+.app-shell .word-learning small { color:#b8accf; }
+.app-shell .hint-button {
+  background:linear-gradient(145deg,#332d61,#201e47);
+  border-color:#75679f;
+  color:#eee5ff;
+}
+.app-shell .submit-button {
+  background:linear-gradient(145deg,#fff0bd,#e8ad4c);
+  color:#392548;
+  box-shadow:0 4px 0 #99632f,0 9px 18px #03071988,inset 0 2px 4px #fff;
+}
+.app-shell .bottom-row b { color:#f4eaff; }
+.app-shell .bottom-row small { color:#b3a8cd; }
+.app-shell .bottom-icon {
+  background:linear-gradient(145deg,#55447e,#29234f);
+  color:#ffdc8c;
+  box-shadow:0 3px 0 #151630,inset 0 1px 2px #ffffff22;
+}
+.app-shell .bottom-row>button {
+  color:#ffdb88;
+  border-color:#806e9e;
+}
+.app-shell footer { color:#9f94bd; }
+@media (max-width:390px) {
+  .app-shell { padding-left:15px;padding-right:15px; }
+  .app-shell .letter-tile { width:47px;height:47px;border-radius:14px;font-size:19px; }
+  .app-shell .wheel-wrap { width:min(100%,300px); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .app-shell .wheel-connect-path polyline { animation:none; }
+}
+
+
+/* Interconnected crossword board: every crossing is one shared letter tile. */
+.app-shell .crossword-panel { padding-bottom:18px; }
+.app-shell .crossword-stage {
+  display:flex; justify-content:center; align-items:center; width:100%;
+  min-height:112px; padding:15px 0 9px; overflow-x:auto; overscroll-behavior-x:contain;
+}
+.app-shell .crossword-board {
+  display:grid; width:min(100%,460px); gap:3px; margin:0 auto;
+  align-content:center; justify-content:center;
+}
+.app-shell .crossword-cell {
+  display:flex; align-items:center; justify-content:center; min-width:0; aspect-ratio:1;
+  border:1px solid #786b9c88; border-radius:8px;
+  background:linear-gradient(145deg,#191d3c,#111831); color:#8e83aa;
+  font:800 clamp(12px,3.3vw,18px) Manrope,sans-serif;
+  box-shadow:inset 0 1px 2px #ffffff08,0 2px 5px #03071955;
+  transition:background .24s ease,border-color .24s ease,color .24s ease,box-shadow .24s ease,transform .24s ease;
+}
+.app-shell .crossword-cell.hidden-letter { border-color:#6d628a66; background:linear-gradient(145deg,#201e43,#151a36); }
+.app-shell .crossword-cell.revealed {
+  border-color:#fff0b8; background:linear-gradient(145deg,#fff0bd,#e6aa49); color:#392548;
+  text-shadow:0 1px #fff9dc; box-shadow:0 2px 0 #9d692f,0 5px 10px #03071966,inset 0 2px 3px #fff9dc;
+  animation:crossword-reveal .28s cubic-bezier(.2,.8,.25,1) both;
+}
+.app-shell .crossword-cell.junction {
+  position:relative; z-index:1; border:2px solid #fff4c9;
+  box-shadow:0 0 0 3px #ffd47735,0 0 16px #ffd47799,0 2px 0 #9d692f,inset 0 2px 3px #fff9dc;
+}
+.app-shell .crossword-cell.junction::after {
+  content:""; position:absolute; inset:-5px; border:1px solid #ffd47788; border-radius:11px; pointer-events:none;
+}
+.app-shell .discovered-word-list {
+  display:flex; flex-wrap:wrap; justify-content:center; gap:6px; min-height:0; margin-top:7px;
+}
+.app-shell .discovered-word-list:empty { display:none; }
+.app-shell .discovered-word-list span {
+  padding:5px 9px; border:1px solid #d4ad5d55; border-radius:999px;
+  background:#3a2c4d88; color:#ffe4a0; font-size:10px; font-weight:900; letter-spacing:1px;
+}
+.app-shell .crossword-error { padding:18px 8px; color:#ffd477; text-align:center; font-size:12px; }
+@keyframes crossword-reveal { from { opacity:.45;transform:scale(.82); } to { opacity:1;transform:scale(1); } }
+@media (max-width:390px) {
+  .app-shell .crossword-stage { padding-top:11px; }
+  .app-shell .crossword-board { gap:2px; }
+  .app-shell .crossword-cell { border-radius:6px; }
+}
+@media (prefers-reduced-motion:reduce) { .app-shell .crossword-cell { animation:none !important;transition:none; } }
+
+/* Neon circular treatment for the gameplay arena only; home screen is unchanged. */
+.app-shell{--arena-cyan:#49eaff;--arena-violet:#a978ff;--arena-pink:#ff69dc;background:radial-gradient(ellipse at 50% 38%,#1b1c4b 0%,#10152f 58%,#080d20 100%);color:#f6f3ff}
+.app-shell .topbar{border-color:#4a3a75}
+.app-shell .brand-mark{border-radius:50%;background:radial-gradient(circle at 30% 22%,#b8faff,#46d8ff 45%,#5264ff);color:#10142d;box-shadow:0 0 18px #48ddff77,0 4px 0 #3443a0}
+.app-shell .back-home,.app-shell .top-pill,.app-shell .progress-card,.app-shell .word-panel,.app-shell .wheel-section{border-color:#6250a0;background:linear-gradient(145deg,#1c2149ed,#111a39f5);box-shadow:0 0 0 1px #8b72ff18,0 12px 32px #03061780,inset 0 1px #ffffff12}
+.app-shell .intro p{display:none}.app-shell .intro{padding:20px 0 12px}
+.app-shell .eyebrow,.app-shell .progress-copy>span,.app-shell .section-heading,.app-shell .wheel-heading{color:#9bdbff}
+.app-shell .progress-track{background:#282e60}.app-shell .progress-track span{background:linear-gradient(90deg,#45eaff,#b36cff);box-shadow:0 0 12px #65eaffaa}
+.app-shell .crossword-panel{border-radius:26px}
+.app-shell .crossword-stage{display:grid;place-items:center;min-height:190px;padding:12px;border-radius:50%;background:radial-gradient(circle,#24245b 0%,#151a43 65%,#111735);border:1px solid #7561d6;box-shadow:inset 0 0 28px #7d5cff2a,0 0 24px #6e56ff24;overflow:auto}
+.app-shell .crossword-board{gap:5px}
+.app-shell .crossword-cell{width:clamp(22px,5.8vw,34px);height:clamp(22px,5.8vw,34px);border-radius:50%;display:grid;place-items:center;border:1px solid #62549a;background:#20234d;color:#8f91c7;box-shadow:inset 0 1px #ffffff16,0 0 8px #765cff20;font:800 11px Manrope,sans-serif}
+.app-shell .crossword-cell.hidden-letter{border-color:#514c87;background:radial-gradient(circle at 30% 20%,#38366e,#1a1d49)}
+.app-shell .crossword-cell.revealed{color:#f5ffff;border-color:#72f3ff;background:radial-gradient(circle at 30% 20%,#7af5ff,#2878bd 60%,#243a92);box-shadow:0 0 7px #48eaff,0 0 17px #48eaff77,inset 0 1px 4px #ffffffaa}
+.app-shell .crossword-cell.junction{border-color:#ff8be8;box-shadow:0 0 8px #ff69dc,0 0 18px #ff69dc88}
+.app-shell .wheel-section{border-radius:28px}
+.app-shell .wheel-ring{border-color:#7561d6;background:radial-gradient(circle,#29265e 0%,#171d48 65%,#121a3b);box-shadow:inset 0 0 35px #0b102c,0 0 0 7px #8c6bff13,0 0 28px #6d5bff30}
+.app-shell .wheel-ring:before,.app-shell .wheel-ring:after{border-color:#a27dff88;box-shadow:0 0 12px #986cff22}
+.app-shell .letter-tile{width:clamp(46px,13vw,56px);height:clamp(46px,13vw,56px);border-radius:50%;border:1px solid #8b7bff;background:radial-gradient(circle at 28% 20%,#514b9c 0%,#292b69 58%,#171d4c);color:#f7f3ff;box-shadow:0 5px 0 #171942,0 9px 18px #030617aa,0 0 13px #8c70ff44,inset 0 2px 5px #ffffff2c}
+.app-shell .letter-tile.active{border-color:#b9ffff;background:radial-gradient(circle at 28% 20%,#d4ffff 0%,#55eaff 43%,#3476ff);color:#101b42;box-shadow:0 4px 0 #2544a0,0 0 12px #49eaff,0 0 28px #49eaffaa,inset 0 2px 5px #ffffffcc}
+.app-shell .word-preview strong{color:#e9ffff;text-shadow:0 0 14px #51eaff99}
+.app-shell .feedback{border-radius:18px;border-color:#6152a0;background:#141b40}
+.app-shell .hint-button,.app-shell .submit-button{height:46px;border-radius:50%;width:46px;justify-self:center;font-size:0;display:grid;place-items:center;position:relative}
+.app-shell .hint-button:before{content:"✦";font-size:19px;color:#e8d6ff;text-shadow:0 0 10px #c48aff}
+.app-shell .action-row{grid-template-columns:54px 1fr;align-items:center}
+.app-shell .hint-button{background:radial-gradient(circle at 30% 20%,#6555aa,#252454);border:1px solid #aa8cff;box-shadow:0 0 16px #a978ff44}
+.app-shell .submit-button{width:100%;border-radius:24px;font-size:10px;background:linear-gradient(100deg,#54eaff,#8a76ff);color:#101633;box-shadow:0 0 18px #55dfff55}
+.app-shell .text-button{color:#71eaff}
+.app-shell .bonus-row b{border-radius:20px;border-color:#a66bdb;background:#41265d;color:#f7d9ff}
+.app-shell .bottom-icon{border-radius:50%;background:#29265f;box-shadow:0 0 14px #a978ff55}
+.app-shell .complete-banner{border-radius:24px;border-color:#63eaff;background:linear-gradient(110deg,#172c55,#292052)}
+@media(max-width:480px){.app-shell{padding-left:12px;padding-right:12px}.app-shell .crossword-stage{min-height:168px}.app-shell .crossword-board{gap:3px}.app-shell .crossword-cell{width:clamp(19px,5.2vw,25px);height:clamp(19px,5.2vw,25px);font-size:9px}.app-shell .wheel-section{padding:13px 10px 15px}}
+
+.app-shell .section-heading{gap:10px}
+.app-shell .info-icon-button{flex:0 0 23px;width:23px;height:23px;margin-left:auto;border-radius:50%;border:1px solid #a88bff;background:radial-gradient(circle at 30% 20%,#5a4d9c,#211f50);color:#f3eaff;font:800 12px Manrope,sans-serif;box-shadow:0 0 12px #a978ff55;cursor:pointer}
+.app-shell .board-info{margin:0 0 12px;padding:9px 12px;border:1px solid #6250a0;border-radius:13px;background:#111a3bd9;color:#c8c8ed;font-size:10px;line-height:1.5;box-shadow:inset 0 1px #ffffff12}
+
+
+/* Gameplay arena revision: restore a full-size connected board and remove visual clutter. */
+.app-shell{
+  width:100%;height:100svh;min-height:0;overflow:hidden;
+  padding:8px 14px 10px;gap:0;
+  background:radial-gradient(ellipse at 50% 35%,#1b1c43 0%,#10152d 58%,#090e20 100%);
+}
+.app-shell .topbar{height:44px;min-height:44px;border:0;flex:0 0 44px}
+.app-shell .brand{font-size:15px}
+.app-shell .brand-mark{width:29px;height:29px}
+.app-shell .top-pill,.app-shell .intro,.app-shell footer{display:none!important}
+.app-shell .game-layout{
+  width:100%;max-width:590px;min-height:0;flex:1;
+  display:flex;flex-direction:column;gap:8px;
+}
+.app-shell .progress-card{
+  flex:0 0 43px;min-height:43px;padding:6px 13px;
+  display:flex;align-items:center;gap:12px;border-radius:13px;
+}
+.app-shell .progress-copy{flex:1;justify-content:flex-start}
+.app-shell .progress-copy strong{font-size:17px}
+.app-shell .progress-track{flex:2;margin:0;height:5px}
+.app-shell .progress-bottom{flex:0 0 auto;font-size:11px}
+.app-shell .word-panel.crossword-panel{
+  flex:0 1 auto;min-height:0;margin:0;padding:8px 10px 9px;
+  border-radius:17px;display:flex;flex-direction:column;gap:2px;
+}
+.app-shell .section-heading{height:22px;min-height:22px;margin:0;justify-content:flex-end}
+.app-shell .board-count{margin-right:auto;color:#a9d9f0;font-size:10px;font-weight:800}
+.app-shell .board-info{margin:2px 0 5px;padding:7px 10px;font-size:10px}
+.app-shell .crossword-stage{
+  width:100%;min-height:0;height:auto;padding:7px 2px;
+  display:flex;justify-content:center;align-items:center;overflow:visible;
+  border:0;border-radius:0;background:transparent;box-shadow:none;
+}
+.app-shell .crossword-board{
+  width:100%;max-width:550px;gap:clamp(3px,1vw,7px);
+  display:grid;align-content:center;justify-content:center;
+}
+.app-shell .crossword-cell{
+  width:100%;height:auto;min-width:0;aspect-ratio:1;
+  border-radius:50%;display:grid;place-items:center;
+  border:1px solid #64729a;background:#202747;color:#9ca9c7;
+  box-shadow:0 0 0 1px #7186b51c,0 3px 8px #03071870,inset 0 1px 3px #ffffff14;
+  font-size:clamp(11px,2.7vw,17px);
+}
+.app-shell .crossword-cell.hidden-letter{border-color:#64729a;background:#202747;color:#9ca9c7}
+.app-shell .crossword-cell.revealed,
+.app-shell .crossword-cell.junction,
+.app-shell .crossword-cell.revealed.junction{
+  border:1px solid #8cecff;background:#347b9c;color:#f3fdff;
+  box-shadow:0 0 0 1px #62d9f533,0 0 13px #4cc9eb77,inset 0 1px 3px #ffffff45;
+  text-shadow:none;
+}
+.app-shell .crossword-cell.junction::after{display:none}
+.app-shell .discovered-word-list{display:none}
+.app-shell .bonus-row{display:none}
+.app-shell .wheel-section{
+  flex:1 1 auto;min-height:0;margin:0;padding:7px 10px 9px;
+  border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:3px;
+}
+.app-shell .wheel-heading{width:100%;height:19px;min-height:19px;justify-content:flex-end}
+.app-shell .wheel-heading .text-button{font-size:18px;line-height:1;padding:0 5px}
+.app-shell .wheel-wrap{
+  width:min(100%,min(38vh,310px));max-width:310px;min-height:0;flex:1 1 auto;
+  aspect-ratio:1;margin:0 auto;max-height:310px;
+}
+.app-shell .wheel-ring{inset:7%;border:1px solid #66769c;background:radial-gradient(circle,#242b50 0%,#18203f 68%,#121a36 100%);box-shadow:inset 0 0 28px #070d21,0 0 0 5px #7d92b318}
+.app-shell .wheel-ring:before,.app-shell .wheel-ring:after{border-color:#7086a6;box-shadow:none;opacity:.22}
+.app-shell .letter-tile{
+  width:clamp(48px,13vw,62px);height:clamp(48px,13vw,62px);
+  border:1px solid #8ca2c2;background:radial-gradient(circle at 30% 22%,#536486,#293957 68%,#1a2945);
+  color:#f6f8ff;box-shadow:0 4px 0 #111b31,0 8px 14px #020717a8,inset 0 1px 3px #ffffff25;
+  font-size:clamp(19px,5vw,24px);
+}
+.app-shell .letter-tile.active{
+  border-color:#a5efff;background:#3b8ca9;color:#fff;
+  box-shadow:0 3px 0 #1a4c67,0 0 0 2px #5dd8f533,0 0 17px #55cdec88;
+}
+.app-shell .word-preview{inset:30%;pointer-events:none}
+.app-shell .word-preview strong{
+  min-height:0;margin:0;color:#f6fbff;font-size:clamp(26px,7vw,38px);
+  letter-spacing:3px;text-shadow:0 0 12px #68cce477;
+}
+.app-shell .meaning-toggle{
+  position:absolute;right:-16px;top:-15px;pointer-events:auto;
+  width:24px;height:24px;border-radius:50%;border:1px solid #8194b5;
+  background:#1b2946;color:#dbeaff;font-size:11px;font-weight:800;
+}
+.app-shell .meaning-toggle:disabled{opacity:.25}
+.app-shell .interaction-note{display:none}
+.app-shell .feedback{
+  position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
+}
+.app-shell .hint-message{
+  width:100%;padding:5px 8px;margin:0;border-radius:8px;
+  background:#111c36;color:#d7e8f5;font-size:10px;
+}
+.app-shell .word-learning{
+  position:absolute;z-index:5;left:50%;bottom:68px;transform:translateX(-50%);
+  width:min(88%,360px);margin:0;padding:10px 13px;
+  border:1px solid #8194b5;border-radius:12px;background:#182744;
+  box-shadow:0 8px 28px #0009;text-align:center;
+}
+.app-shell .word-learning strong{display:block;color:#f4fbff}
+.app-shell .word-learning span,.app-shell .word-learning small{display:block;color:#d4dfed;font-size:11px;line-height:1.4}
+.app-shell .action-row{
+  width:100%;flex:0 0 43px;grid-template-columns:48px 48px;
+  justify-content:center;gap:18px;margin:2px 0 0;
+}
+.app-shell .hint-button,.app-shell .submit-button{
+  width:43px;height:43px;border-radius:50%;font-size:18px;
+  display:grid;place-items:center;
+}
+.app-shell .hint-button:before{display:none}
+.app-shell .submit-button{background:#367f9d;border:1px solid #8cecff;color:white;box-shadow:0 0 12px #4cc9eb55}
+.app-shell .bottom-row{
+  flex:0 0 27px;min-height:27px;margin:0 2px;justify-content:flex-end;
+}
+.app-shell .bottom-row .bonus-total{margin-right:auto;color:#a9d9f0;font-size:10px;font-weight:800}
+.app-shell .bottom-row>button{
+  width:30px;height:27px;padding:0;border:1px solid #627596;border-radius:9px;
+  background:#1a2744;color:#eaf4ff;font-size:17px;
+}
+.app-shell .complete-banner{flex:0 0 auto;margin:0;padding:10px 12px}
+.app-shell .complete-banner h2{font-size:14px}
+.app-shell .complete-banner p{display:none}
+@media(max-width:480px){
+  .app-shell{padding:5px 10px 7px}
+  .app-shell .topbar{height:38px;min-height:38px;flex-basis:38px}
+  .app-shell .game-layout{gap:6px}
+  .app-shell .progress-card{flex-basis:38px;min-height:38px;padding:5px 9px}
+  .app-shell .crossword-panel{padding:6px 7px}
+  .app-shell .crossword-board{gap:clamp(2px,.8vw,5px)}
+  .app-shell .crossword-cell{font-size:clamp(10px,3vw,15px)}
+  .app-shell .wheel-section{padding:5px 7px 7px}
+  .app-shell .wheel-wrap{width:min(100%,min(36vh,285px));max-height:285px}
+  .app-shell .letter-tile{width:clamp(45px,12vw,54px);height:clamp(45px,12vw,54px)}
+  .app-shell .action-row{flex-basis:39px}
+  .app-shell .hint-button,.app-shell .submit-button{width:39px;height:39px}
+}
+@media(max-height:740px){
+  .app-shell .crossword-stage{padding:3px 2px}
+  .app-shell .wheel-wrap{width:min(100%,min(33vh,260px));max-height:260px}
+  .app-shell .wheel-section{padding-top:3px;padding-bottom:5px}
+}
+@media(prefers-reduced-motion:reduce){
+  .app-shell .crossword-cell,.app-shell .letter-tile{transition:none!important;animation:none!important}
+}

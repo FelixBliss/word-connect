@@ -1,4 +1,5 @@
 import type { PuzzleDefinition } from "../features/vocabulary/types";
+import { vocabulary } from "../features/vocabulary/catalog";
 
 export type Tile = { id: string; letter: string };
 export type SubmissionResult =
@@ -28,6 +29,13 @@ export function createGame(puzzle: PuzzleDefinition): GameState {
   };
 }
 
+export function updateTilePath(path: string[], tileId: string): string[] {
+  const existingIndex = path.indexOf(tileId);
+  if (existingIndex === path.length - 1) return path;
+  if (existingIndex >= 0) return path.slice(0, existingIndex + 1);
+  return [...path, tileId];
+}
+
 export function submitTilePath(state: GameState, tileIds: string[]): { state: GameState; result: SubmissionResult } {
   const word = tileIds.map((id) => state.tiles.find((tile) => tile.id === id)?.letter ?? "").join("");
   const uniqueIds = new Set(tileIds);
@@ -48,7 +56,8 @@ export function submitTilePath(state: GameState, tileIds: string[]): { state: Ga
     return { state: nextState, result: { status: "required", word: normalized, score: normalized.length * 10, completed } };
   }
 
-  if (state.puzzle.bonusWords.includes(normalized)) {
+  const isDictionaryWord = vocabulary.some((entry) => entry.normalized === normalized);
+  if (state.puzzle.bonusWords.includes(normalized) || isDictionaryWord) {
     const nextState = { ...state, foundBonus: [...state.foundBonus, normalized], score: state.score + normalized.length * 5 };
     return { state: nextState, result: { status: "bonus", word: normalized, score: normalized.length * 5, completed: false } };
   }

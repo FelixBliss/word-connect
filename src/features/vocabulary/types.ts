@@ -23,7 +23,7 @@ export type VocabularyFilter = {
 export type PuzzleDefinition = {
   id: string;
   seed: number;
-  targetLength: number;
+  targetLength?: number;
   register: VocabularyRegister;
   difficulty: Difficulty;
   letters: string[];

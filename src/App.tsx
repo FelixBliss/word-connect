@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { createGame, submitTilePath, type GameState } from "./game/engine";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { createGame, submitTilePath, updateTilePath, type GameState } from "./game/engine";
 import { createPuzzle } from "./features/puzzle/generator";
+import { buildCrosswordLayout } from "./features/board/crossword";
 import { vocabulary } from "./features/vocabulary/catalog";
 import { buildVocabularyIndex } from "./features/vocabulary/normalize";
 import type { Difficulty, VocabularyRegister } from "./features/vocabulary/types";
+import { BackIcon, DefinitionIcon, GemIcon, HintIcon, InfoIcon, RestartIcon, ShuffleIcon, StarIcon } from "./components/GameIcons";
+import { Confetti } from "./components/Confetti";
 import { parseSave, recordDailyCompletion, recordLevelCompletion, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
 
 type PlayMode = "campaign" | "daily" | "endless" | "random" | "custom";
@@ -11,7 +14,6 @@ type GameConfig = { mode: PlayMode; register?: VocabularyRegister; difficulty?: 
 type HomePanel = "modes" | "daily" | "rewards" | "settings" | "custom" | null;
 const registers: VocabularyRegister[] = ["General", "Medical", "School", "Market"];
 const difficulties: Difficulty[] = ["Beginner", "Intermediate", "Advanced", "Expert"];
-const lengths = [3, 4, 5] as const;
 const wordIndex = buildVocabularyIndex(vocabulary);
 
 function loadSave(): SaveData {
@@ -57,7 +59,6 @@ function puzzleFor(config: GameConfig, level: number) {
     const date = new Date().toISOString().slice(0, 10);
     const seed = hashSeed("word-connect-daily-" + date);
     return createSoloPuzzle({
-      targetLength: lengths[seed % lengths.length],
       register: registers[Math.floor(seed / 7) % registers.length],
       difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
       requiredCount: 3 + (seed % 5),
@@ -67,7 +68,6 @@ function puzzleFor(config: GameConfig, level: number) {
   if (config.mode === "random") {
     const seed = Math.floor(Math.random() * 0xffffffff);
     return createSoloPuzzle({
-      targetLength: lengths[seed % lengths.length],
       register: registers[Math.floor(seed / 7) % registers.length],
       difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
       requiredCount: 3 + (seed % 5),
@@ -77,7 +77,6 @@ function puzzleFor(config: GameConfig, level: number) {
   if (config.mode === "endless") {
     const seed = (level * 7919 + 20261206) >>> 0;
     return createSoloPuzzle({
-      targetLength: lengths[(level - 1) % lengths.length],
       register: registers[Math.floor((level - 1) / 3) % registers.length],
       difficulty: difficulties[Math.min(3, Math.floor((level - 1) / 12))],
       requiredCount: 3 + ((level - 1) % 5),
@@ -86,7 +85,6 @@ function puzzleFor(config: GameConfig, level: number) {
   }
   const index = (level - 1) % 48;
   return createSoloPuzzle({
-    targetLength: lengths[Math.floor(index / 4) % lengths.length],
     register: registers[index % registers.length],
     difficulty: difficulties[Math.floor(index / 12) % difficulties.length],
     requiredCount: 3 + ((level - 1) % 5),
@@ -219,17 +217,28 @@ const positions = (count: number) => Array.from({ length: count }, (_, index) =>
 function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }: { config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number) => void; onDailyComplete: (score: number) => void }) {
   const [puzzle] = useState(() => puzzleFor(config, level));
   const [game, setGame] = useState<GameState>(() => createGame(puzzle));
+  const gameRef = useRef(game);
+  gameRef.current = game;
   const [selected, setSelected] = useState<string[]>([]);
   const [message, setMessage] = useState("Drag through the letters to discover a word.");
   const [hint, setHint] = useState("");
   const [lastFound, setLastFound] = useState("");
   const [hintCount, setHintCount] = useState(0);
+  const [boardInfoOpen, setBoardInfoOpen] = useState(false);
+  const [meaningOpen, setMeaningOpen] = useState(false);
   const wheelRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
   const pathRef = useRef<string[]>([]);
   const completedRef = useRef(false);
   const currentWord = selected.map((id) => game.tiles.find((tile) => tile.id === id)?.letter ?? "").join("");
   const percent = Math.round((game.foundRequired.length / game.puzzle.requiredWords.length) * 100);
+  const crossword = useMemo(() => buildCrosswordLayout(game.puzzle.requiredWords), [game.puzzle.requiredWords]);
+  const wheelPositions = positions(game.tiles.length);
+  const selectedPath = selected.map((id) => {
+    const index = game.tiles.findIndex((tile) => tile.id === id);
+    const point = wheelPositions[index];
+    return point ? `${Number.parseFloat(point.left)},${Number.parseFloat(point.top)}` : "";
+  }).filter(Boolean).join(" ");
 
   const finishWord = () => {
     if (!dragging.current) return;
@@ -238,7 +247,7 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
     pathRef.current = [];
     setSelected([]);
     if (!path.length) return;
-    const submitted = submitTilePath(game, path);
+    const submitted = submitTilePath(gameRef.current, path);
     const result = submitted.result;
     if (result.status === "required") {
       setLastFound(result.word);
@@ -255,54 +264,72 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
   };
 
   useEffect(() => {
-    const onPointerUp = () => finishWord();
-    const onPointerCancel = () => finishWord();
-    window.addEventListener("pointerup", onPointerUp);
-    window.addEventListener("pointercancel", onPointerCancel);
-    return () => {
-      window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerCancel);
-    };
-  });
-
-  useEffect(() => {
     if (game.completed && !completedRef.current) {
       completedRef.current = true;
       setMessage("Puzzle complete. Your next level is ready.");
     }
   }, [game.completed]);
 
-  const startWord = (id: string, event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (game.completed) return;
+  const beginWord = (id: string) => {
+    if (gameRef.current.completed || dragging.current) return;
+    setLastFound("");
+    setMeaningOpen(false);
     dragging.current = true;
     pathRef.current = [id];
     setSelected([id]);
-    // Capture the gesture on the wheel, not the first tile. On Android, touch
-    // pointers otherwise remain implicitly captured by that tile and never
-    // enter the neighbouring tiles while the finger is moving.
-    const wheel = wheelRef.current;
-    if (wheel && event.pointerId >= 0) {
-      try { wheel.setPointerCapture(event.pointerId); } catch { /* Browser may not support capture for this pointer. */ }
-    }
     setMessage("Keep connecting letters. Release to submit.");
   };
   const addTile = (id: string) => {
-    if (!dragging.current || pathRef.current.includes(id)) return;
-    const next = [...pathRef.current, id];
+    if (!dragging.current) return;
+    const next = updateTilePath(pathRef.current, id);
+    if (next === pathRef.current) return;
     pathRef.current = next;
     setSelected(next);
   };
-  const moveWheelPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!dragging.current) return;
-    const target = document.elementFromPoint(event.clientX, event.clientY);
-    const tile = target?.closest<HTMLElement>(".letter-tile");
-    const tileId = tile?.dataset.tileId;
-    if (tileId) addTile(tileId);
-  };
-  const submitKeyboardWord = () => {
-    if (dragging.current) finishWord();
-    else if (pathRef.current.length) { dragging.current = true; finishWord(); }
-  };
+
+  useEffect(() => {
+    const tileAt = (clientX: number, clientY: number): string | null => {
+      const wheel = wheelRef.current;
+      if (!wheel) return null;
+      const tiles = wheel.querySelectorAll<HTMLButtonElement>(".letter-tile");
+      for (const tile of Array.from(tiles)) {
+        const bounds = tile.getBoundingClientRect();
+        if (clientX >= bounds.left && clientX <= bounds.right &&
+            clientY >= bounds.top && clientY <= bounds.bottom) return tile.dataset.tileId ?? null;
+      }
+      return null;
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      const tileId = tileAt(event.clientX, event.clientY);
+      if (tileId) {
+        event.preventDefault();
+        beginWord(tileId);
+      }
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      if (!dragging.current) return;
+      const tileId = tileAt(event.clientX, event.clientY);
+      if (tileId) addTile(tileId);
+    };
+    const onPointerUp = () => finishWord();
+    const cancelSelection = () => {
+      if (!dragging.current) return;
+      dragging.current = false;
+      pathRef.current = [];
+      setSelected([]);
+      setMessage("Selection cancelled. Try again.");
+    };
+    window.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", cancelSelection);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", cancelSelection);
+    };
+  }, []);
   const shuffle = () => {
     setGame((current) => ({ ...current, tiles: [...current.tiles].sort(() => Math.random() - 0.5) }));
     setMessage("Wheel shuffled. Find another connection.");
@@ -325,42 +352,59 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
     setMessage("Puzzle reset. Find every required word.");
   };
   const foundEntry = lastFound ? wordIndex.get(lastFound) : undefined;
-  const modeLabel = config.mode === "campaign" ? "CAMPAIGN · LEVEL " + level : config.mode === "daily" ? "DAILY CHALLENGE" : config.mode === "endless" ? "ENDLESS · ROUND " + level : config.mode === "custom" ? "CUSTOM PUZZLE" : "RANDOM PLAY";
 
   return (
     <main className="app-shell">
       <header className="topbar">
-        <button className="back-home" onClick={onHome} aria-label="Back to home">←</button>
+        <button className="back-home" onClick={onHome} aria-label="Back to home"><BackIcon /></button>
         <a className="brand" href="/" onClick={(event) => { event.preventDefault(); onHome(); }}><span className="brand-mark">W</span><span>word<span className="brand-light">connect</span></span></a>
         <div className="top-pill"><span className="live-dot" /> {config.mode === "daily" ? "DAILY PLAY" : "WORD ADVENTURE"}</div>
       </header>
-      <section className="game-layout">
-        <div className="intro"><div className="eyebrow">{modeLabel} · {game.puzzle.register.toUpperCase()} · {game.puzzle.difficulty.toUpperCase()}</div><h1>Find the hidden words</h1><p>Connect the letters in the wheel. Every tile can be reused in another word.</p></div>
+      <section className="game-layout" aria-label={config.mode + " " + game.puzzle.register.toUpperCase() + " " + game.puzzle.difficulty.toUpperCase()}>
+        
         <section className="progress-card" aria-label="Puzzle progress">
-          <div className="progress-copy"><span>PUZZLE PROGRESS</span><strong>{game.foundRequired.length}<i>/</i>{game.puzzle.requiredWords.length} <small>WORDS</small></strong></div>
+          <div className="progress-copy"><strong>{game.foundRequired.length}<i>/</i>{game.puzzle.requiredWords.length}</strong></div>
           <div className="progress-track"><span style={{ width: percent + "%" }} /></div>
-          <div className="progress-bottom"><span>{game.completed ? "All required words discovered" : "Find all " + game.puzzle.requiredWords.length + " words · " + game.puzzle.targetLength + " letters each"}</span><span className="score"><b>✦</b> {game.score} pts</span></div>
+          <div className="progress-bottom"><span className="score"><StarIcon className="score-star" /> {game.score}</span></div>
         </section>
-        <section className="word-panel">
-          <div className="section-heading"><span>YOUR WORDS</span><span className="muted">{game.foundRequired.length} OF {game.puzzle.requiredWords.length} FOUND</span></div>
-          <div className="answer-grid">{game.puzzle.requiredWords.map((word) => {
-            const found = game.foundRequired.includes(word);
-            return <div className={"answer-slot " + (found ? "found" : "")} key={word} aria-label={found ? word : word.length + " letter word not found"}>
-              {found ? <><span>{word}</span><span className="check">✓</span></> : <span className="letter-blanks">{Array.from({ length: word.length }, () => "·").join(" ")}</span>}
-            </div>;
-          })}</div>
+        <section className="word-panel crossword-panel">
+          <div className="section-heading"><span className="board-count">{game.foundRequired.length}/{game.puzzle.requiredWords.length} words</span><span className="bonus-chip" aria-label={"Bonus words found: " + game.foundBonus.length}><GemIcon />{game.foundBonus.length}</span><button className="info-icon-button" type="button" aria-label="Game information" aria-expanded={boardInfoOpen} onClick={() => setBoardInfoOpen((open) => !open)}><InfoIcon /></button></div>
+          {boardInfoOpen && <p className="board-info">Find every connected word. Extra valid words earn bonus points.</p>}
+          {crossword ? <div className="crossword-stage" aria-label="Interconnected word board. Shared letters are single junction tiles.">
+            <div className="crossword-board" style={{ gridTemplateColumns: `repeat(${crossword.width}, var(--cell))` }}>
+              {crossword.cells.map((cell) => {
+                const revealed = cell.wordIds.some((word) => game.foundRequired.includes(word));
+                const junction = cell.wordIds.length > 1;
+                return <div
+                  className={"crossword-cell " + (revealed ? "revealed" : "hidden-letter") + (junction ? " junction" : "")}
+                  style={{ gridColumn: cell.x + 1, gridRow: cell.y + 1 }}
+                  key={cell.x + "-" + cell.y}
+                  aria-label={revealed ? cell.letter + (junction ? ", shared junction" : "") : "Unrevealed letter tile"}
+                  title={junction ? "Shared letter junction" : undefined}
+                >{revealed ? cell.letter : <span aria-hidden="true">·</span>}</div>;
+              })}
+            </div>
+          </div> : <div className="crossword-error" role="status">This puzzle could not form a connected word board.</div>}
+          <div className="discovered-word-list" aria-label="Discovered required words">
+            {game.foundRequired.map((word) => <span key={word}>{word}</span>)}
+          </div>
           {game.foundBonus.length > 0 && <div className="bonus-row"><span>✦ BONUS WORDS</span>{game.foundBonus.map((word) => <b key={word}>{word}</b>)}</div>}
         </section>
         <section className="wheel-section">
-          <div className="wheel-heading"><span>CONNECT THE LETTERS</span><button className="text-button" onClick={shuffle} disabled={game.completed}>↻ Shuffle</button></div>
-          <div className="wheel-wrap" ref={wheelRef} onPointerMove={moveWheelPointer}><div className="wheel-ring" aria-hidden="true" />
-            <div className="word-preview" aria-live="polite"><span className="preview-label">YOUR WORD</span><strong>{currentWord || " "}</strong><span className="preview-hint">{currentWord ? "Release to submit" : "Drag to connect"}</span></div>
+          <div className="wheel-row">
+            <div className="side-dock side-left" role="group" aria-label="Hint and shuffle">
+              <button className="dock-btn dock-hint" onClick={revealHint} disabled={game.completed || hintCount >= 3} aria-label="Hint"><HintIcon /><span className="dock-badge" aria-hidden="true">{3 - hintCount}</span><span className="dock-label">Hint</span></button>
+              <button className="dock-btn dock-shuffle" onClick={shuffle} disabled={game.completed} aria-label="Shuffle letters"><ShuffleIcon /><span className="dock-label">Shuffle</span></button>
+            </div>
+          <div className="wheel-wrap" ref={wheelRef}>
+            <svg className="wheel-gutter" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" className="gutter-glow" /><circle cx="50" cy="50" r="40" className="gutter-track" /></svg>
+            <div className="wheel-ring" aria-hidden="true" />
+            <svg className="wheel-connect-path" viewBox="0 0 100 100" aria-hidden="true"><polyline points={selectedPath} fill="none" stroke="#ffd477" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <div className="word-preview" aria-live="polite"><strong>{currentWord || lastFound || " "}</strong></div>
             {game.tiles.map((tile, index) => {
-              const pos = positions(game.tiles.length)[index];
+              const pos = wheelPositions[index];
               const active = selected.includes(tile.id);
               return <button className={"letter-tile " + (active ? "active" : "")} style={{ left: pos.left, top: pos.top }} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
-                onPointerDown={(event) => { event.preventDefault(); startWord(tile.id, event); }}
-                onPointerEnter={() => addTile(tile.id)}
                 onClick={(event) => {
                   if (event.detail !== 0 || game.completed) return;
                   const next = [...pathRef.current, tile.id];
@@ -370,18 +414,21 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
                 }}>{tile.letter}</button>;
             })}
           </div>
-          <p className="interaction-note">Touch and drag across letters · Release to submit · Tiles reset for each word</p>
+            <div className="side-dock side-right" role="group" aria-label="Meaning and restart">
+              <button className="dock-btn dock-meaning" onClick={() => setMeaningOpen((open) => !open)} disabled={!foundEntry} aria-label="Show word meaning" aria-expanded={meaningOpen}><DefinitionIcon /><span className="dock-label">Meaning</span></button>
+              <button className="dock-btn dock-reset" onClick={reset} aria-label="Restart puzzle"><RestartIcon /><span className="dock-label">Restart</span></button>
+            </div>
+          </div>
           <div className={"feedback " + (game.completed ? "success" : "")} role="status">{message}</div>
           {hint && <div className="hint-message">💡 {hint}</div>}
-          {foundEntry && <div className="word-learning"><strong>{foundEntry.spelling}</strong><span>{foundEntry.definition}</span><small>Example: {foundEntry.example}</small></div>}
-          <div className="action-row"><button className="hint-button" onClick={revealHint} disabled={game.completed || hintCount >= 3}>💡 Hint {hintCount ? "(" + hintCount + "/3)" : ""}</button><button className="submit-button" onClick={submitKeyboardWord} disabled={game.completed || selected.length < 3}>SUBMIT WORD <span>↗</span></button></div>
+          {foundEntry && meaningOpen && <div className="word-learning"><strong>{foundEntry.spelling}</strong><span>{foundEntry.definition}</span><small>{foundEntry.example}</small></div>}
         </section>
-        <section className="bottom-row"><div><span className="bottom-icon">✧</span><span><b>Bonus discoveries</b><small>Optional words earn extra points</small></span></div><button onClick={reset}>Restart puzzle ↻</button></section>
+        {game.completed && <Confetti />}
         {game.completed && <div className="complete-banner"><div><span className="eyebrow">PUZZLE COMPLETE</span><h2>Beautifully connected!</h2><p>{game.score} points earned · {game.foundBonus.length} bonus words found</p></div>
           {config.mode === "daily" ? <button onClick={() => onDailyComplete(game.score)}>Finish <span>→</span></button> : <button onClick={() => onLevelComplete(game.score)}>{config.mode === "campaign" ? "Next level" : config.mode === "endless" ? "Next round" : "Play again"} <span>→</span></button>}
         </div>}
       </section>
-      <footer><span>WORD CONNECT</span><span>THINK · CONNECT · DISCOVER</span></footer>
+      
     </main>
   );
 }
