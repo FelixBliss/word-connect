@@ -11,7 +11,6 @@ type GameConfig = { mode: PlayMode; register?: VocabularyRegister; difficulty?: 
 type HomePanel = "modes" | "daily" | "rewards" | "settings" | "custom" | null;
 const registers: VocabularyRegister[] = ["General", "Medical", "School", "Market"];
 const difficulties: Difficulty[] = ["Beginner", "Intermediate", "Advanced", "Expert"];
-const lengths = [3, 4, 5] as const;
 const wordIndex = buildVocabularyIndex(vocabulary);
 
 function loadSave(): SaveData {
