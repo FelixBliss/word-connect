@@ -100,7 +100,7 @@ export function createPuzzle(options: {
   }
 
   const requiredWords = selected.map((entry) => entry.normalized).sort();
-  const allowedLengths = options.targetLength === undefined ? [3, 4, 5] : [options.targetLength];
+  const allowedLengths = [3, 4, 5];
   const bonusWords = analyzeShuffle(letters, allowedLengths).words
     .filter((word) => !requiredWords.includes(word));
 
@@ -123,7 +123,7 @@ export function validatePuzzle(puzzle: PuzzleDefinition): string[] {
   if (puzzle.requiredWords.length < 3 || puzzle.requiredWords.length > 7) errors.push("A solo puzzle needs between three and seven required answers.");
   if (new Set(puzzle.bonusWords).size !== puzzle.bonusWords.length) errors.push("Bonus answers must be unique.");
   for (const word of puzzle.requiredWords) {
-    if (normalizeWord(word) !== word || !allowedLengths.includes(word.length)) errors.push(`Invalid required answer length or spelling: ${word}`);
+    if (normalizeWord(word) !== word || !allowedLengths.includes(word.length) || (puzzle.targetLength !== undefined && word.length !== puzzle.targetLength)) errors.push(`Invalid required answer length or spelling: ${word}`);
     if (!canBuild(word, puzzle.letters)) errors.push(`Required answer cannot be built from wheel: ${word}`);
     const entry = vocabularyIndex.get(word);
     if (!entry || !isEligible(entry, {
