@@ -210,3 +210,64 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
   .home-shell .feature-card:active{transform:translateY(4px) scale(.98);filter:brightness(1.12);}
 }
 @keyframes tile-float{from{translate:0 0}to{translate:0 -3px}}
+
+
+/* Final interaction and viewport pass informed by casual-game UX review */
+.home-shell {
+  min-height:100vh;
+  min-height:100dvh;
+  padding-top:calc(clamp(15px,3.4vh,28px) + env(safe-area-inset-top));
+  padding-bottom:calc(18px + env(safe-area-inset-bottom));
+  overscroll-behavior-y:contain;
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.home-shell .hero-path-line {
+  stroke-dasharray:1;
+  stroke-dashoffset:1;
+  animation:hero-path-draw 1.55s cubic-bezier(.55,.05,.25,1) .45s forwards;
+}
+@keyframes hero-path-draw { to { stroke-dashoffset:0; } }
+.home-shell .hero-hub { animation:hub-breathe 3s ease-in-out infinite; }
+@keyframes hub-breathe {
+  0%,100% { transform:translate(-50%,-50%) scale(1); filter:brightness(1); }
+  50% { transform:translate(-50%,-50%) scale(1.045); filter:brightness(1.08); }
+}
+.home-shell .play-cta { overflow:hidden;isolation:isolate; }
+.home-shell .play-cta:before {
+  content:"";position:absolute;z-index:0;top:-45%;left:-45%;width:28%;height:190%;
+  transform:rotate(24deg);pointer-events:none;
+  background:linear-gradient(90deg,transparent,#fff9d8a8,transparent);
+  animation:play-sheen 5s ease-in-out infinite;
+}
+.home-shell .play-cta>* { position:relative;z-index:1; }
+@keyframes play-sheen {
+  0%,58% { left:-45%;opacity:0; }
+  64% { opacity:.9; }
+  82%,100% { left:125%;opacity:0; }
+}
+.home-shell .feature-card { transform:translateY(16px);opacity:0;animation:feature-arrive .48s cubic-bezier(.2,.8,.2,1) forwards; }
+.home-shell .feature-card:nth-child(2) { animation-delay:.08s; }
+.home-shell .feature-card:nth-child(3) { animation-delay:.16s; }
+@keyframes feature-arrive { to { transform:translateY(0);opacity:1; } }
+.home-shell .home-settings:focus-visible,
+.home-shell .play-cta:focus-visible,
+.home-shell .feature-card:focus-visible {
+  outline:3px solid #fff1b6;outline-offset:4px;
+}
+@media(max-height:700px) {
+  .home-shell { overflow-y:auto; }
+  .home-shell .home-hero { padding-top:5px; }
+  .home-shell .hero-wheel { width:min(59vw,245px); }
+  .home-shell .home-title-lockup { font-size:clamp(30px,7vw,40px);margin-top:7px; }
+  .home-shell .home-actions { margin-top:12px; }
+  .home-shell .play-cta { min-height:55px; }
+  .home-shell .home-feature-row { margin-top:10px; }
+  .home-shell .feature-card { min-height:62px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .home-shell .hero-path-line { animation:none;stroke-dashoffset:0; }
+  .home-shell .hero-hub,.home-shell .play-cta:before,.home-shell .feature-card { animation:none; }
+  .home-shell .feature-card { transform:none;opacity:1; }
+}
