@@ -15,10 +15,12 @@ describe("shared-wheel puzzle generation", () => {
     expect(validatePuzzle(puzzle)).toEqual([]);
   });
 
-  it("honours a configured required-answer count", () => {
-    const puzzle = createPuzzle({ targetLength: 3, register: "General", difficulty: "Beginner", seed: 12, requiredCount: 2 });
-    expect(puzzle.requiredWords).toHaveLength(2);
-    expect(validatePuzzle(puzzle)).toEqual([]);
+  it("honours solo required-answer counts from three through seven", () => {
+    for (const requiredCount of [3, 4, 5, 6, 7]) {
+      const puzzle = createPuzzle({ targetLength: 3, register: "General", difficulty: "Beginner", seed: 12 + requiredCount, requiredCount });
+      expect(puzzle.requiredWords).toHaveLength(requiredCount);
+      expect(validatePuzzle(puzzle)).toEqual([]);
+    }
   });
 
   it("respects repeated-letter tile multiplicity", () => {
