@@ -72,7 +72,7 @@ hiv
 http
 https
 icu
- nasa
+nasa
 nba
 nfl
 nhs
