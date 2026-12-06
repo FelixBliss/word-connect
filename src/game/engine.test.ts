@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createGame, submitTilePath } from "./engine";
+import { createGame, submitTilePath, updateTilePath } from "./engine";
 import { starterPuzzle } from "../data/puzzles";
 
 const pathFor = (word: string) => [...word].map((letter) => {
@@ -53,6 +53,21 @@ describe("shared wheel puzzle engine", () => {
     expect(result.status).toBe("required");
     expect(state.foundRequired).toEqual(["CARE"]);
     expect(state.foundBonus).toEqual([]);
+  });
+
+  it("accepts a catalogue dictionary word as a bonus even when it is not pre-generated", () => {
+    const puzzle = { ...starterPuzzle, bonusWords: [] };
+    const { state, result } = submitTilePath(createGame(puzzle), pathFor("CATER"));
+    expect(result.status).toBe("bonus");
+    expect(state.foundBonus).toContain("CATER");
+    expect(state.score).toBe(25);
+  });
+
+  it("backs up when the player drags backwards through the path", () => {
+    const path = ["tile-0", "tile-1", "tile-2"];
+    const backedUp = updateTilePath(path, "tile-1");
+    expect(backedUp).toEqual(["tile-0", "tile-1"]);
+    expect(updateTilePath(backedUp, "tile-3")).toEqual(["tile-0", "tile-1", "tile-3"]);
   });
 
   it("rejects selecting one tile twice in a submission", () => {
