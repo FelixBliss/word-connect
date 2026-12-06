@@ -4,37 +4,24 @@ import { createPuzzle } from "./features/puzzle/generator";
 import { vocabulary } from "./features/vocabulary/catalog";
 import { buildVocabularyIndex } from "./features/vocabulary/normalize";
 import type { Difficulty, VocabularyRegister } from "./features/vocabulary/types";
+import { parseSave, recordDailyCompletion, recordLevelCompletion, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
 
 type PlayMode = "campaign" | "daily" | "endless" | "random" | "custom";
 type GameConfig = { mode: PlayMode; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5; requiredCount?: 3 | 4 | 5 | 6 | 7 };
 type HomePanel = "modes" | "daily" | "rewards" | "settings" | "custom" | null;
-type SaveData = { campaignLevel: number; stars: number; totalScore: number; completedDaily: string[]; endlessBest: number };
-const SAVE_KEY = "word-connect-save-v1";
 const registers: VocabularyRegister[] = ["General", "Medical", "School", "Market"];
 const difficulties: Difficulty[] = ["Beginner", "Intermediate", "Advanced", "Expert"];
 const lengths = [3, 4, 5] as const;
 const wordIndex = buildVocabularyIndex(vocabulary);
 
 function loadSave(): SaveData {
-  const fallback: SaveData = { campaignLevel: 1, stars: 0, totalScore: 0, completedDaily: [], endlessBest: 0 };
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw) as Partial<SaveData>;
-    return {
-      campaignLevel: Math.max(1, Number(parsed.campaignLevel) || 1),
-      stars: Math.max(0, Number(parsed.stars) || 0),
-      totalScore: Math.max(0, Number(parsed.totalScore) || 0),
-      completedDaily: Array.isArray(parsed.completedDaily) ? parsed.completedDaily.filter((value): value is string => typeof value === "string") : [],
-      endlessBest: Math.max(0, Number(parsed.endlessBest) || 0),
-    };
-  } catch {
-    return fallback;
-  }
+  try { return parseSave(localStorage.getItem(SAVE_KEY)); }
+  catch { return parseSave(null); }
 }
 
 function persistSave(save: SaveData) {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* Private browsing or storage quota: keep the current session playable. */ }
+  try { localStorage.setItem(SAVE_KEY, serializeSave(save)); }
+  catch { /* Private browsing or storage quota: keep the current session playable. */ }
 }
 
 function hashSeed(value: string): number {
@@ -409,19 +396,16 @@ export default function App() {
   };
   const completeDaily = (score: number) => {
     const today = new Date().toISOString().slice(0, 10);
-    const next = { ...save, totalScore: save.totalScore + score, completedDaily: save.completedDaily.includes(today) ? save.completedDaily : [...save.completedDaily, today] };
-    persistSave(next);
-    setSave(next);
+    const result = recordDailyCompletion(save, score, today);
+    persistSave(result.save);
+    setSave(result.save);
     setConfig(null);
   };
   const completeLevel = (score: number) => {
-    const next: SaveData = {
-      ...save,
-      campaignLevel: config?.mode === "campaign" ? save.campaignLevel + 1 : save.campaignLevel,
-      stars: config?.mode === "campaign" ? save.stars + 1 : save.stars,
-      totalScore: save.totalScore + score,
-      endlessBest: config?.mode === "endless" ? Math.max(save.endlessBest, endlessRound) : save.endlessBest,
-    };
+    const mode = config?.mode === "campaign" || config?.mode === "endless" || config?.mode === "random" || config?.mode === "custom"
+      ? config.mode
+      : "custom";
+    const next = recordLevelCompletion(save, mode, score, endlessRound);
     persistSave(next);
     setSave(next);
     if (config?.mode === "endless") setEndlessRound((round) => round + 1);
