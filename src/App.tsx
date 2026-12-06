@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { starterPuzzle } from "./data/puzzles";
 import { createGame, submitTilePath, type GameState } from "./game/engine";
 
@@ -17,7 +17,7 @@ function HomeScreen({ onPlay }: { onPlay: () => void }) {
   });
   const path = nodes;
   const closePanel = () => setPanel(null);
-  const pickHeroLetter = (event: React.PointerEvent<HTMLDivElement>) => {
+  const pickHeroLetter = (event: ReactPointerEvent<HTMLDivElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();
     const x = ((event.clientX - bounds.left) / bounds.width) * 100;
     const y = ((event.clientY - bounds.top) / bounds.height) * 100;
@@ -29,7 +29,7 @@ function HomeScreen({ onPlay }: { onPlay: () => void }) {
     });
     return distance <= 12 ? nearest : -1;
   };
-  const beginHeroDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+  const beginHeroDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
     const index = pickHeroLetter(event);
     if (index < 0) return;
     event.preventDefault();
@@ -39,7 +39,7 @@ function HomeScreen({ onPlay }: { onPlay: () => void }) {
     setHeroSelection(next);
     if (navigator.vibrate) navigator.vibrate(8);
   };
-  const moveHeroDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+  const moveHeroDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
     const index = pickHeroLetter(event);
     if (index < 0 || heroSelectionRef.current.includes(index)) return;
@@ -48,7 +48,7 @@ function HomeScreen({ onPlay }: { onPlay: () => void }) {
     setHeroSelection(next);
     if (navigator.vibrate) navigator.vibrate(5);
   };
-  const endHeroDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+  const endHeroDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   };
   const heroLine = heroSelection.map((index) => nodes[index]).filter(Boolean);
