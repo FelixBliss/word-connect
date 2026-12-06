@@ -23,6 +23,7 @@ test("letter-wheel drag submits a word and updates live feedback", async ({ page
   if (!first || !second || !third) throw new Error("Expected three visible letter tiles");
   await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
   await page.mouse.down();
+  await expect(page.locator(".word-preview strong")).not.toHaveText(" ");
   await page.mouse.move(second.x + second.width / 2, second.y + second.height / 2, { steps: 4 });
   await page.mouse.move(third.x + third.width / 2, third.y + third.height / 2, { steps: 4 });
   await expect(page.locator(".word-preview strong")).not.toHaveText(" ");
@@ -117,6 +118,7 @@ test("supports touch-pointer drags across adjacent wheel tiles", async ({ page }
     y: box.y + box.height / 2,
   });
   await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ ...center(first), id: 1 }] });
+  await expect(page.locator(".word-preview strong")).not.toHaveText(" ");
   await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ ...center(second), id: 1 }] });
   await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ ...center(third), id: 1 }] });
   await expect(page.locator(".word-preview strong")).not.toHaveText(" ");
