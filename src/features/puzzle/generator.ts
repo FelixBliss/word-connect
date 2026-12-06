@@ -57,12 +57,16 @@ export function createPuzzle(options: {
   allowedLengths?: number[];
 }): PuzzleDefinition {
   const requiredCount = Math.max(3, Math.min(options.requiredCount ?? 3, 7));
+  const allowedLengths = [...new Set(options.allowedLengths ?? [3, 4, 5])].filter((length) => Number.isInteger(length) && length >= 3 && length <= 12).sort((a, b) => a - b);
+  if (allowedLengths.length === 0 || (options.targetLength !== undefined && !allowedLengths.includes(options.targetLength))) {
+    throw new Error("Puzzle answer lengths must include the required target length and at least one supported length.");
+  }
   const filter: VocabularyFilter = {
     ...(options.targetLength === undefined ? {} : { length: options.targetLength }),
     register: options.register,
     difficulty: options.difficulty,
   };
-  const candidates = eligibleVocabulary(filter);
+  const candidates = eligibleVocabulary(filter).filter((entry) => allowedLengths.includes(entry.length));
   if (candidates.length < requiredCount) {
     throw new Error(`Not enough curated words for ${options.register}/${options.difficulty}/${options.targetLength ?? "mixed lengths"}`);
   }
@@ -101,10 +105,6 @@ export function createPuzzle(options: {
   }
 
   const requiredWords = selected.map((entry) => entry.normalized).sort();
-  const allowedLengths = [...new Set(options.allowedLengths ?? [3, 4, 5])].filter((length) => Number.isInteger(length) && length >= 3 && length <= 12).sort((a, b) => a - b);
-  if (allowedLengths.length === 0 || (options.targetLength !== undefined && !allowedLengths.includes(options.targetLength))) {
-    throw new Error("Puzzle answer lengths must include the required target length and at least one supported length.");
-  }
   const bonusWords = analyzeShuffle(letters, allowedLengths).words
     .filter((word) => !requiredWords.includes(word));
 
