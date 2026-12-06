@@ -1,4 +1,4 @@
-import type { Puzzle } from "../data/puzzles";
+import type { PuzzleDefinition } from "../features/vocabulary/types";
 
 export type Tile = { id: string; letter: string };
 export type SubmissionResult =
@@ -9,7 +9,7 @@ export type SubmissionResult =
   | { status: "not-found"; word: string };
 
 export type GameState = {
-  puzzle: Puzzle;
+  puzzle: PuzzleDefinition;
   tiles: Tile[];
   foundRequired: string[];
   foundBonus: string[];
@@ -17,7 +17,7 @@ export type GameState = {
   completed: boolean;
 };
 
-export function createGame(puzzle: Puzzle): GameState {
+export function createGame(puzzle: PuzzleDefinition): GameState {
   return {
     puzzle,
     tiles: puzzle.letters.map((letter, index) => ({ id: `tile-${index}`, letter })),
