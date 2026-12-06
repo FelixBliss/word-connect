@@ -167,7 +167,7 @@ function HomeScreen({ onPlay, level, stars }: { onPlay: (config: GameConfig) => 
       <section className="home-actions">
         <button className="play-cta" onClick={() => start({ mode: "campaign" })}>
           <span className="play-badge"><span /></span>
-          <span className="play-copy"><strong>CONTINUE</strong><small>LEVEL {level} <i>·</i> YOUR JOURNEY</small></span>
+          <span className="play-copy"><strong>PLAY GAME</strong></span>
           <span className="play-arrow">→</span>
         </button>
         <nav className="home-feature-row" aria-label="More game features">
