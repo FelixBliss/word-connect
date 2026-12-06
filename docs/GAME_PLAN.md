@@ -41,7 +41,10 @@ The product must feel like a finished mobile game, not a generic educational app
 
 - A puzzle contains a finite letter-tile pool, a required-answer set and an eligible vocabulary index for bonus discoveries.
 - Each required answer must be formable from the tile pool, respecting tile multiplicity and the puzzle's vocabulary filters.
-- The selected target length applies to required answers in that puzzle. Bonus discoveries must satisfy the puzzle's letter and vocabulary eligibility rules.
+- **Required-word count is a separate setting from target word length.** Required-word count means how many answers the player must find; target word length means how many letters are in each answer. Never confuse these settings in generation, UI labels or tests.
+- In solo play (Campaign, Random, Custom, Endless and Daily), a level may require **3, 4, 5, 6 or 7 words**. The level/puzzle configuration selects the count; one-word puzzles are not allowed. The count may be odd or even.
+- In competitive play against AI or a friend, the puzzle must contain an **even number of required words**. The selected competitive configuration/level determines the even count; do not silently convert an odd solo puzzle into a competitive puzzle without regenerating and validating it.
+- Bonus discoveries are additional eligible words and do not count toward the required-word total.
 - **Approved completion rule:** a single-player puzzle completes only when every required answer has been discovered. Bonus words are optional and never block completion or campaign progression.
 - A word is never awarded twice to the same player in one puzzle attempt.
 - Puzzle generation must be deterministic from an explicit seed when a mode requires reproducibility.
@@ -82,7 +85,7 @@ The product must feel like a finished mobile game, not a generic educational app
 
 #### Match setup
 - Both sides receive the exact same puzzle, letter tiles, required-word set, vocabulary rules and scoring rules.
-- Initial battle puzzle target: four required words. The engine should support three-, four- and five-word configurations so match lengths can be tuned after testing.
+- Battle required-word count must always be even. Start with four required words as the initial default; design the engine to support other even counts for later level/configuration tuning. Never use an odd required-word count in Player vs Computer.
 - Initial turn duration: 15 seconds per side. Support a 10-second option as a faster match setting; both sides always receive the same configured duration.
 - The player moves first.
 
@@ -122,7 +125,7 @@ The product must feel like a finished mobile game, not a generic educational app
 
 ### 5.6 Future modes
 
-- Play with Friend / online multiplayer: deferred until a secure online architecture and server-authoritative match validation are approved.
+- Play with Friend / online multiplayer: deferred until a secure online architecture and server-authoritative match validation are approved. When implemented, every friend-versus-friend puzzle must use an even required-word count, with both players receiving the same puzzle and rules.
 - Challenge Creator: later feature allowing a player to configure a valid letter puzzle and share a challenge code. Initially investigate local/share-code formats; online community discovery is not part of the offline-first release.
 - Do not show unavailable modes as active or playable.
 
@@ -260,6 +263,7 @@ A release candidate must pass:
 - Unit tests for vocabulary normalization, filters, seeded generation, tile multiplicity, required/bonus classification, duplicates, scoring and completion.
 - Tests proving bonus words never complete a level or unlock Campaign progression.
 - Tests for reproducible seeded puzzles and deterministic UTC daily challenges.
+- Required-word-count tests: solo configurations accept 3–7 inclusive (odd or even) and reject 1; AI Battle and future Friend Battle accept even counts only and reject odd counts. Test required-word count independently from target word length.
 - Persistence/migration tests covering app restarts and version changes.
 - Playwright end-to-end coverage for home-to-game navigation, touch/pointer wheel input, required and bonus words, invalid/duplicate submissions, hints, mode setup, Campaign unlocks, Endless advancement and Daily Challenge.
 - Battle tests for sequential turns, fair clocks, isolated player/AI state, identical rules, AI validator parity, bounded search and timeout boundaries.
