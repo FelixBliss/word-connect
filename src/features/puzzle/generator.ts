@@ -65,19 +65,22 @@ export function createPuzzle(options: {
   let selected: VocabularyEntry[] | undefined;
   let letters: string[] | undefined;
 
-  search: for (let a = 0; a < ordered.length; a++) {
-    for (let b = a + 1; b < ordered.length; b++) {
-      for (let c = b + 1; c < ordered.length; c++) {
-        const group = [ordered[a], ordered[b], ordered[c]];
-        const pool = tilePool(group.map((entry) => entry.normalized));
-        if (pool.length <= options.targetLength + 4) {
-          selected = group;
-          letters = pool;
-          break search;
-        }
+  const choose = (start: number, group: VocabularyEntry[]): boolean => {
+    if (group.length === requiredCount) {
+      const pool = tilePool(group.map((entry) => entry.normalized));
+      if (pool.length <= options.targetLength + 4) {
+        selected = group;
+        letters = pool;
+        return true;
       }
+      return false;
     }
-  }
+    for (let i = start; i <= ordered.length - (requiredCount - group.length); i++) {
+      if (choose(i + 1, [...group, ordered[i]])) return true;
+    }
+    return false;
+  };
+  choose(0, []);
 
   if (!selected || !letters) {
     throw new Error(`No compatible shared-wheel puzzle found for ${options.register}/${options.difficulty}/${options.targetLength}`);
@@ -85,7 +88,8 @@ export function createPuzzle(options: {
 
   const requiredWords = selected.map((entry) => entry.normalized).sort();
   const bonusWords = vocabulary
-    .filter((entry) => entry.length >= 3 && entry.length <= letters!.length && entry.registers.includes(options.register))
+    .filter((entry) => entry.length >= 3 && entry.length <= letters!.length)
+    .filter((entry) => isEligible(entry, { register: options.register, difficulty: options.difficulty }))
     .filter((entry) => !requiredWords.includes(entry.normalized) && canBuild(entry.normalized, letters!))
     .map((entry) => entry.normalized)
     .sort();
@@ -115,7 +119,10 @@ export function validatePuzzle(puzzle: PuzzleDefinition): string[] {
   }
   for (const word of puzzle.bonusWords) {
     if (!canBuild(word, puzzle.letters)) errors.push(`Bonus answer cannot be built from wheel: ${word}`);
-    if (!vocabularyIndex.has(word)) errors.push(`Bonus answer is missing from vocabulary: ${word}`);
+    const entry = vocabularyIndex.get(word);
+    if (!entry || !isEligible(entry, { register: puzzle.register, difficulty: puzzle.difficulty })) {
+      errors.push(`Bonus answer is not eligible in the selected category: ${word}`);
+    }
   }
   return errors;
 }
