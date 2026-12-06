@@ -5,7 +5,7 @@ import { getVocabularyCoverage } from "../vocabulary/coverage";
 describe("puzzle generation coverage", () => {
   it("generates valid shared-wheel puzzles for every category with enough curated words", () => {
     const ready = getVocabularyCoverage().filter((row) => row.readyForDefaultPuzzle);
-    expect(ready.length).toBeGreaterThan(0);
+    expect(ready).toHaveLength(48);
     for (const row of ready) {
       for (const seed of [1, 17, 2026]) {
         const puzzle = createPuzzle({
@@ -19,16 +19,8 @@ describe("puzzle generation coverage", () => {
     }
   });
 
-  it("keeps underfilled combinations explicit instead of silently lowering difficulty", () => {
+  it("does not leave any supported setup combination without a valid puzzle", () => {
     const gaps = getVocabularyCoverage().filter((row) => !row.readyForDefaultPuzzle);
-    expect(gaps.length).toBeGreaterThan(0);
-    for (const row of gaps) {
-      expect(() => createPuzzle({
-        targetLength: row.length,
-        register: row.register,
-        difficulty: row.difficulty,
-        seed: 99,
-      })).toThrow();
-    }
+    expect(gaps).toEqual([]);
   });
 });
