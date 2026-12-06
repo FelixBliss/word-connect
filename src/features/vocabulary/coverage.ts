@@ -1,4 +1,5 @@
 import { vocabulary } from "./catalog";
+import { createPuzzle } from "../puzzle/generator";
 import type { Difficulty, VocabularyRegister } from "./types";
 
 export const vocabularyRegisters: VocabularyRegister[] = ["General", "Medical", "School", "Market"];
@@ -23,7 +24,16 @@ export function getVocabularyCoverage(): VocabularyCoverageRow[] {
           entry.difficulty === difficulty &&
           entry.registers.includes(register)
         ).length;
-        return { register, difficulty, length, count, readyForDefaultPuzzle: count >= 3 };
+        let readyForDefaultPuzzle = false;
+        if (count >= 3) {
+          try {
+            createPuzzle({ targetLength: length, register, difficulty, seed: 1 });
+            readyForDefaultPuzzle = true;
+          } catch {
+            readyForDefaultPuzzle = false;
+          }
+        }
+        return { register, difficulty, length, count, readyForDefaultPuzzle };
       })
     )
   );
