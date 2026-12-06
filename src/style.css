@@ -30,6 +30,9 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 .cosmos-stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff6d9;box-shadow:0 0 7px #d9caff;animation:star-twinkle 3.8s ease-in-out infinite alternate}
 @keyframes star-twinkle{from{transform:scale(.65);opacity:.2}to{transform:scale(1.5);opacity:.9}}
 .home-topbar{height:42px;display:flex;align-items:center;justify-content:space-between}
+.home-words{position:relative;width:39px;height:39px;border-radius:13px;border:1px solid #ffffff20;background:#171a3b;color:#ffe3a0;display:flex;align-items:center;justify-content:center;box-shadow:0 7px 18px #05091b66;margin-left:auto;margin-right:8px;padding:0}
+.home-words-count{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#ffd56b;color:#2a1d05;font-size:11px;font-weight:800;line-height:19px;text-align:center;box-shadow:0 0 10px #ffd56b88}
+.home-light .home-words{background:#fff;color:#7a5a12;border-color:#fff}
 .star-counter{display:flex;align-items:center;gap:9px;min-width:75px;padding:8px 13px;border:1px solid #ffffff19;border-radius:30px;background:#080d27a8;box-shadow:inset 0 1px #ffffff0b;color:#f5f0ff;font:800 12px Manrope,sans-serif}
 .gold-star{color:#ffd16b;font-size:16px;text-shadow:0 0 12px #ffbb4b99}
 .home-settings{width:39px;height:39px;border-radius:13px;border:1px solid #ffffff20;background:#171a3b;color:#f3e9ff;font-size:23px;line-height:1;box-shadow:0 7px 18px #05091b66}

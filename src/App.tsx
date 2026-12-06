@@ -134,6 +134,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
       <CosmosStars />
       <header className="home-topbar">
         <div className="star-counter"><span className="gold-star">★</span><strong>{stars}</strong></div>
+        <button className="home-words" aria-label={`Found words: ${foundWords.length}`} onClick={() => setPanel("words")}><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M5 4.5h10.5a2.5 2.5 0 0 1 2.5 2.5v12.5H7.5A2.5 2.5 0 0 1 5 17V4.5z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/><path d="M5 17a2.5 2.5 0 0 1 2.5-2.5H18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/><path d="M9 8.5h5.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg><span className="home-words-count">{foundWords.length}</span></button>
         <button className="home-settings" aria-label="Settings" onClick={() => setPanel("settings")}>⚙</button>
       </header>
       <section className="home-hero">
@@ -165,7 +166,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
         </nav>
       </section>
       {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={48} onBack={closePanel} onSelect={(mode) => mode === "solo" ? setPanel("levels") : start({ mode: "computer" })} /></div>
-        : panel === "words" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Found words"><FoundWordsScreen entries={foundWords} onBack={() => setPanel("rewards")} /></div>
+        : panel === "words" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Found words"><FoundWordsScreen entries={foundWords} onBack={closePanel} /></div>
         : panel === "levels" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose a level"><LevelsScreen current={level} starsByLevel={starsByLevel} onBack={() => setPanel("modes")} onPlay={(chosen) => { if (chosen === level) start({ mode: "campaign" }); else if (chosen < level) start({ mode: "campaign", level: chosen }); }} /></div>
         : panel && <div className="home-modal-backdrop" role="presentation" onClick={closePanel}>
         <section className="home-modal" role="dialog" aria-modal="true" aria-labelledby="home-modal-title" onClick={(event) => event.stopPropagation()}>
@@ -173,7 +174,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
           <span className="modal-spark">✦</span>
           <h2 id="home-modal-title">{panel === "daily" ? "Daily challenge" : panel === "rewards" ? "Your rewards" : "Game settings"}</h2>
                     {panel === "daily" && <><p>{dailyCompleted ? "You have completed today's challenge. You can replay it, but daily points are awarded only once per date." : "Today's challenge is generated from the UTC date, so the same wheel is available throughout the day—even offline."}</p><button className="modal-primary" onClick={() => start({ mode: "daily" })}>{dailyCompleted ? "REPLAY TODAY'S PUZZLE" : "PLAY TODAY'S PUZZLE"}</button><p className="mission-line"><strong>Mission: {todaysMission.text}</strong><span>{missionCompleted ? "Done today. +2 stars awarded." : "Complete it during today's challenge for +2 stars."}</span></p><p className="streak-line"><strong>{streak} day{streak === 1 ? "" : "s"} in a row</strong><span>{streak === 0 ? "Finish today's challenge to start a streak." : `${daysToStreakBonus(streak)} day${daysToStreakBonus(streak) === 1 ? "" : "s"} to a +${STREAK_BONUS_STARS} star bonus`}</span></p></>}
-          {panel === "rewards" && <><p>Stars are earned by completing campaign levels. Your progress is saved on this device.</p><div className="reward-empty"><span>★</span><b>{stars} STARS COLLECTED</b><small>{level - 1} campaign levels completed</small></div><button className="modal-primary" onClick={() => setPanel("words")}>FOUND WORDS ({foundWords.length})</button></>}
+          {panel === "rewards" && <><p>Stars are earned by completing campaign levels. Your progress is saved on this device.</p><div className="reward-empty"><span>★</span><b>{stars} STARS COLLECTED</b><small>{level - 1} campaign levels completed</small></div></>}
           {panel === "settings" && <>
             <div className="setting-line"><span><b>Sound effects</b><small>Tones for connecting, finding words and completing puzzles.</small></span><SoundToggle /></div>
             <div className="setting-line"><span><b>Music</b><small>A soft loop that plays during games.</small></span><MusicToggle /></div>
