@@ -271,3 +271,9 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
   .home-shell .hero-hub,.home-shell .play-cta:before,.home-shell .feature-card { animation:none; }
   .home-shell .feature-card { transform:none;opacity:1; }
 }
+
+/* Slow ambient star drift; combined transform avoids competing animations */
+@keyframes star-twinkle {
+  from { transform:translateY(10px) scale(.65);opacity:.2; }
+  to { transform:translateY(-10px) scale(1.5);opacity:.9; }
+}
