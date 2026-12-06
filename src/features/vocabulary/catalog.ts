@@ -245,7 +245,8 @@ const rows: Seed[] = [
 ["REPO","A repurchase agreement in which securities are sold and later bought back, commonly used for short-term secured finance.","The bank used a repo transaction to obtain short-term funding.","Expert",["Market"]],
 ["STOP","A market order that becomes active when a specified trigger price is reached.","The trader placed a stop order to limit potential losses.","Advanced",["Market"]],
 ["RUGA","A ridge or fold in a bodily structure, such as the folds of the stomach lining or palate.","The anatomy text described a ruga as a fold in a tissue surface.","Expert",["Medical"]],
-["UREA","A nitrogen-containing waste product formed in the liver during protein metabolism and normally excreted by the kidneys.","The laboratory report included the blood urea result.","Expert",["Medical"]]
+["UREA","A nitrogen-containing waste product formed in the liver during protein metabolism and normally excreted by the kidneys.","The laboratory report included the blood urea result.","Expert",["Medical"]],
+["URIC","Relating to uric acid, a substance produced during the breakdown of purines.","The clinician reviewed the patient's uric acid result as part of the assessment.","Expert",["Medical"]]
 ];
 
 export const vocabulary: VocabularyEntry[] = rows.map(([spelling, definition, example, difficulty, registers]) => {
