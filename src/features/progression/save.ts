@@ -23,7 +23,7 @@ function sanitizeLevelStars(value: unknown): Record<string, number> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   const result: Record<string, number> = {};
   for (const [level, rating] of Object.entries(value as Record<string, unknown>)) {
-    if (!/^[1-9]\\d*$/.test(level)) continue;
+    if (!/^[1-9]\d*$/.test(level)) continue;
     const stars = safeInteger(rating);
     if (stars >= 1 && stars <= 3) result[level] = stars;
   }
@@ -54,7 +54,7 @@ export function parseSave(raw: string | null): SaveData {
     const parsed = JSON.parse(raw) as Partial<SaveData>;
     const completedDaily = Array.isArray(parsed.completedDaily)
       ? [...new Set(parsed.completedDaily.filter((value): value is string =>
-          typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value)))]
+          typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)))]
       : [];
     const campaignLevel = safeInteger(parsed.campaignLevel, 1);
     const legacyStars = safeInteger(parsed.stars);
