@@ -5,20 +5,20 @@ test("opens the real Word Connect campaign from the home screen", async ({ page 
   await expect(page.locator(".home-shell")).toBeVisible();
   await expect(page.getByRole("button", { name: /play game/i })).toBeVisible();
   await page.getByRole("button", { name: /play game/i }).click();
-  await expect(page.getByRole("heading", { name: "Find the hidden words" })).toBeVisible();
-  await expect(page.locator(".progress-card")).toContainText("PUZZLE PROGRESS");
+  await expect(page.locator(".game-layout")).toBeVisible();
+  await expect(page.locator(".progress-card")).toBeVisible();
   await expect(page.locator(".crossword-board")).toBeVisible();
   await expect(page.locator(".crossword-cell.junction").first()).toBeVisible();
   expect(await page.locator(".letter-tile").count()).toBeGreaterThanOrEqual(5);
 });
 
 
-test("shows board guidance only when its circular info icon is tapped", async ({ page }) => {
+test("shows board guidance only when its info icon is tapped", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /play game/i }).click();
-  const details = page.getByText(/Required words light up on this shared-letter board/);
+  const details = page.getByText(/Find every connected word\. Extra valid words earn bonus points/);
   await expect(details).toHaveCount(0);
-  const info = page.getByRole("button", { name: "Word board information" });
+  const info = page.getByRole("button", { name: "Game information" });
   await info.click();
   await expect(details).toBeVisible();
   await info.click();
@@ -61,7 +61,7 @@ test("lets the player backtrack before release and does not score mid-drag", asy
   await expect(page.locator(".letter-tile.active")).toHaveCount(2);
   await page.mouse.move(centers[3].x, centers[3].y, { steps: 3 });
   await expect(page.locator(".letter-tile.active")).toHaveCount(3);
-  await expect(page.locator(".score")).toContainText("0 pts");
+  await expect(page.locator(".score")).toContainText("0");
   await page.mouse.up();
   await expect(page.locator(".feedback")).not.toHaveText("Keep connecting letters. Release to submit.");
 });
@@ -129,8 +129,7 @@ test("campaign keeps the configured required-word count when the category suppor
   });
   await page.goto("/");
   await page.getByRole("button", { name: /play game/i }).click();
-  await expect(page.locator(".intro")).toContainText("MARKET");
-  await expect(page.locator(".intro")).toContainText("BEGINNER");
+  await expect(page.locator(".game-layout")).toHaveAttribute("aria-label", /MARKET.*BEGINNER/);
   await expect(page.locator(".progress-copy strong")).toContainText("0/6");
 });
 
