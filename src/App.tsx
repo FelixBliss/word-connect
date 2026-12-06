@@ -389,7 +389,7 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
         <a className="brand" href="/" onClick={(event) => { event.preventDefault(); onHome(); }}><span className="brand-mark">W</span><span>word<span className="brand-light">connect</span></span></a>
         <div className="top-pill"><span className="live-dot" /> {config.mode === "daily" ? "DAILY PLAY" : "WORD ADVENTURE"}</div>
       </header>
-      <section className="game-layout" aria-label={config.mode + " " + game.puzzle.register + " " + game.puzzle.difficulty}>
+      <section className="game-layout" aria-label={config.mode + " " + game.puzzle.register.toUpperCase() + " " + game.puzzle.difficulty.toUpperCase()}>
         
         <section className="progress-card" aria-label="Puzzle progress">
           <div className="progress-copy"><strong>{game.foundRequired.length}<i>/</i>{game.puzzle.requiredWords.length}</strong></div>
