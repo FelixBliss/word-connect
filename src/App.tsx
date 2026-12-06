@@ -57,7 +57,6 @@ function puzzleFor(config: GameConfig, level: number) {
     const date = new Date().toISOString().slice(0, 10);
     const seed = hashSeed("word-connect-daily-" + date);
     return createSoloPuzzle({
-      targetLength: lengths[seed % lengths.length],
       register: registers[Math.floor(seed / 7) % registers.length],
       difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
       requiredCount: 3 + (seed % 5),
@@ -77,7 +76,6 @@ function puzzleFor(config: GameConfig, level: number) {
   if (config.mode === "endless") {
     const seed = (level * 7919 + 20261206) >>> 0;
     return createSoloPuzzle({
-      targetLength: lengths[(level - 1) % lengths.length],
       register: registers[Math.floor((level - 1) / 3) % registers.length],
       difficulty: difficulties[Math.min(3, Math.floor((level - 1) / 12))],
       requiredCount: 3 + ((level - 1) % 5),
@@ -86,7 +84,6 @@ function puzzleFor(config: GameConfig, level: number) {
   }
   const index = (level - 1) % 48;
   return createSoloPuzzle({
-    targetLength: lengths[Math.floor(index / 4) % lengths.length],
     register: registers[index % registers.length],
     difficulty: difficulties[Math.floor(index / 12) % difficulties.length],
     requiredCount: 3 + ((level - 1) % 5),
@@ -339,7 +336,7 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
         <section className="progress-card" aria-label="Puzzle progress">
           <div className="progress-copy"><span>PUZZLE PROGRESS</span><strong>{game.foundRequired.length}<i>/</i>{game.puzzle.requiredWords.length} <small>WORDS</small></strong></div>
           <div className="progress-track"><span style={{ width: percent + "%" }} /></div>
-          <div className="progress-bottom"><span>{game.completed ? "All required words discovered" : "Find all " + game.puzzle.requiredWords.length + " words · " + game.puzzle.targetLength + " letters each"}</span><span className="score"><b>✦</b> {game.score} pts</span></div>
+          <div className="progress-bottom"><span>{game.completed ? "All required words discovered" : "Find all " + game.puzzle.requiredWords.length + " words · " + (game.puzzle.targetLength ? game.puzzle.targetLength + " letters each" : "mixed word lengths")}</span><span className="score"><b>✦</b> {game.score} pts</span></div>
         </section>
         <section className="word-panel">
           <div className="section-heading"><span>YOUR WORDS</span><span className="muted">{game.foundRequired.length} OF {game.puzzle.requiredWords.length} FOUND</span></div>
