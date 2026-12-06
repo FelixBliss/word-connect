@@ -6,12 +6,10 @@ describe("vocabulary release coverage audit", () => {
     expect(getVocabularyCoverage()).toHaveLength(4 * 4 * 3);
   });
 
-  it("keeps the remaining Medical Expert four-letter gap explicit", () => {
+  it("keeps every supported setup combination ready for a default puzzle", () => {
     const coverage = getVocabularyCoverage();
-    expect(coverage.filter((row) => row.readyForDefaultPuzzle)).toHaveLength(47);
-    expect(getVocabularyCoverageGaps()).toMatchObject([
-      { register: "Medical", difficulty: "Expert", length: 4, count: 1, readyForDefaultPuzzle: false },
-    ]);
+    expect(coverage.filter((row) => row.readyForDefaultPuzzle)).toHaveLength(48);
+    expect(getVocabularyCoverageGaps()).toEqual([]);
   });
 
   it("does not label an underfilled category as ready for a default puzzle", () => {
