@@ -277,3 +277,26 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
   from { transform:translateY(10px) scale(.65);opacity:.2; }
   to { transform:translateY(-10px) scale(1.5);opacity:.9; }
 }
+
+
+/* Android-friendly touch interaction for the home-screen letter wheel */
+.home-shell .hero-wheel { touch-action:none;cursor:grab; }
+.home-shell .hero-wheel-active { cursor:grabbing; }
+.home-shell .hero-selection-line {
+  filter:drop-shadow(0 0 5px #fff0b2) drop-shadow(0 0 11px #ffc75e);
+  pointer-events:none;
+}
+.home-shell .hero-letter { pointer-events:none; }
+.home-shell .hero-letter.is-selected {
+  background:linear-gradient(145deg,#fff9d9 0%,#ffe39a 45%,#e9ad4c 100%);
+  border-color:#fff4c8;
+  color:#3b2850;
+  box-shadow:0 3px 0 #b77a32,0 7px 0 #86531f,0 0 0 4px #ffd77a35,0 0 22px #ffd36b99,inset 0 2px 4px #fff;
+  filter:brightness(1.12);
+}
+.home-shell .hero-wheel-active .hero-hub {
+  box-shadow:0 5px 0 #a46a2e,0 11px 24px #0206179c,0 0 42px #ffcf6b99,inset 0 3px 7px #fff9d9;
+}
+@media(prefers-reduced-motion:reduce) {
+  .home-shell .hero-letter.is-selected { filter:none; }
+}
