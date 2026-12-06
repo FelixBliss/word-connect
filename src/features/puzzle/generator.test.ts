@@ -34,9 +34,13 @@ describe("shared-wheel puzzle generation", () => {
     expect(isWordBuildable("BEE", ["B", "E"])).toBe(false);
     expect(isWordBuildable("BEE", ["B", "E", "E"])).toBe(true);
   });
-  it("keeps bonus words optional and buildable", () => {
+  it("keeps bonus words optional, complete, buildable and within permitted lengths", () => {
     const puzzle = createPuzzle({ targetLength: 3, register: "General", difficulty: "Beginner", seed: 7 });
-    expect(puzzle.bonusWords.every((word) => isWordBuildable(word, puzzle.letters))).toBe(true);\n    expect(puzzle.bonusWords.every((word) => [3, 4, 5].includes(word.length))).toBe(true);\n    const analysis = getPuzzleShuffleAnalysis(puzzle);\n    expect(analysis.total).toBe(puzzle.requiredWords.length + puzzle.bonusWords.length);
+    expect(puzzle.bonusWords.every((word) => isWordBuildable(word, puzzle.letters))).toBe(true);
+    expect(puzzle.bonusWords.every((word) => [3, 4, 5].includes(word.length))).toBe(true);
+    const analysis = getPuzzleShuffleAnalysis(puzzle);
+    expect(analysis.total).toBe(puzzle.requiredWords.length + puzzle.bonusWords.length);
+    expect(puzzle.bonusWords).toEqual(analysis.words.filter((word) => !puzzle.requiredWords.includes(word)));
     expect(puzzle.bonusWords.some((word) => !puzzle.requiredWords.includes(word))).toBe(true);
   });
 });
