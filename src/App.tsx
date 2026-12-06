@@ -16,7 +16,7 @@ import { playSfx, setSfxEnabled, sfxEnabled } from "./audio/sfx";
 import { musicEnabled, setMusicEnabled, startMusic } from "./audio/music";
 import { parseSave, recordDailyCompletion, recordLevelCompletion, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
 
-type PlayMode = "campaign" | "daily";
+type PlayMode = "campaign" | "daily" | "computer";
 type GameConfig = { mode: PlayMode; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5; requiredCount?: 3 | 4 | 5 | 6 | 7 };
 type HomePanel = "modes" | "levels" | "daily" | "rewards" | "settings" | null;
 const registers: VocabularyRegister[] = ["General", "Medical", "School", "Market"];
@@ -159,7 +159,7 @@ function HomeScreen({ onPlay, level, stars, dailyCompleted }: { onPlay: (config:
           <button className="feature-card reward-card" onClick={() => setPanel("rewards")}><span className="feature-icon">♜</span><strong>REWARDS</strong></button>
         </nav>
       </section>
-      {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={48} onBack={closePanel} onSelect={() => setPanel("levels")} /></div>
+      {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={48} onBack={closePanel} onSelect={(mode) => mode === "solo" ? setPanel("levels") : start({ mode: "computer" })} /></div>
         : panel === "levels" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose a level"><LevelsScreen current={level} onBack={() => setPanel("modes")} onPlay={(chosen) => { if (chosen === level) start({ mode: "campaign" }); }} /></div>
         : panel && <div className="home-modal-backdrop" role="presentation" onClick={closePanel}>
         <section className="home-modal" role="dialog" aria-modal="true" aria-labelledby="home-modal-title" onClick={(event) => event.stopPropagation()}>
@@ -193,6 +193,10 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
   const [hint, setHint] = useState("");
   const [lastFound, setLastFound] = useState("");
   const [hintCount, setHintCount] = useState(0);
+  const [computerFound, setComputerFound] = useState(0);
+  const [computerLost, setComputerLost] = useState(false);
+  const computerLostRef = useRef(false);
+  computerLostRef.current = computerLost;
   const [boardInfoOpen, setBoardInfoOpen] = useState(false);
   const [meaningOpen, setMeaningOpen] = useState(false);
   const wheelRef = useRef<HTMLDivElement>(null);
@@ -236,6 +240,21 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
   };
 
   useEffect(() => {
+    if (config.mode !== "computer" || game.completed || computerLost) return;
+    const timer = window.setInterval(() => {
+      setComputerFound((count) => {
+        const next = count + 1;
+        if (next >= game.puzzle.requiredWords.length) {
+          setComputerLost(true);
+          return game.puzzle.requiredWords.length;
+        }
+        return next;
+      });
+    }, 8500);
+    return () => window.clearInterval(timer);
+  }, [config.mode, game.completed, computerLost, game.puzzle.requiredWords.length]);
+
+  useEffect(() => {
     if (game.completed && !completedRef.current) {
       completedRef.current = true;
       setMessage("Puzzle complete. Your next level is ready.");
@@ -243,7 +262,7 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
   }, [game.completed]);
 
   const beginWord = (id: string) => {
-    if (gameRef.current.completed || dragging.current) return;
+    if (gameRef.current.completed || computerLostRef.current || dragging.current) return;
     setLastFound("");
     setMeaningOpen(false);
     dragging.current = true;
@@ -336,7 +355,7 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
       <header className="topbar">
         <button className="back-home" onClick={onHome} aria-label="Back to home"><BackIcon /></button>
         <a className="brand" href="/" onClick={(event) => { event.preventDefault(); onHome(); }}><span className="brand-mark">W</span><span>word<span className="brand-light">connect</span></span></a>
-        <div className="top-pill"><span className="live-dot" /> {config.mode === "daily" ? "DAILY PLAY" : "WORD ADVENTURE"}</div>
+        <div className="top-pill"><span className="live-dot" /> {config.mode === "daily" ? "DAILY PLAY" : config.mode === "computer" ? "VS COMPUTER" : "WORD ADVENTURE"}</div>
       </header>
       <section className="game-layout" aria-label={config.mode + " " + game.puzzle.register.toUpperCase() + " " + game.puzzle.difficulty.toUpperCase()}>
         
@@ -344,6 +363,7 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
           <div className="progress-copy"><strong>{game.foundRequired.length}<i>/</i>{game.puzzle.requiredWords.length}</strong></div>
           <div className="progress-track"><span style={{ width: percent + "%" }} /></div>
           <div className="progress-bottom"><span className="score"><StarIcon className="score-star" /> {game.score}</span></div>
+          {config.mode === "computer" && <div className="computer-race" aria-label={`Computer progress: ${computerFound} of ${game.puzzle.requiredWords.length} words`}><span>YOU {game.foundRequired.length}/{game.puzzle.requiredWords.length}</span><span>CPU {computerFound}/{game.puzzle.requiredWords.length}</span></div>}
         </section>
         <section className="word-panel crossword-panel">
           <div className="section-heading"><span className="board-count">{game.foundRequired.length}/{game.puzzle.requiredWords.length} words</span><span className="bonus-chip" aria-label={"Bonus words found: " + game.foundBonus.length}><GemIcon />{game.foundBonus.length}</span><button className="info-icon-button" type="button" aria-label="Game information" aria-expanded={boardInfoOpen} onClick={() => setBoardInfoOpen((open) => !open)}><InfoIcon /></button></div>
@@ -402,8 +422,9 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
           {foundEntry && meaningOpen && <div className="word-learning"><strong>{foundEntry.spelling}</strong><span>{foundEntry.definition}</span><small>{foundEntry.example}</small></div>}
         </section>
         {game.completed && <Confetti />}
+        {computerLost && <div role="alert" className="computer-result"><strong>THE COMPUTER WON</strong><span>It found all the words first. Try another round.</span><button onClick={onHome}>BACK TO MODES</button></div>}
         {game.completed && <div className="complete-banner"><div><span className="eyebrow">PUZZLE COMPLETE</span><h2>Beautifully connected!</h2><p>{game.score} points earned · {game.foundBonus.length} bonus words found</p></div>
-          {config.mode === "daily" ? <button onClick={() => onDailyComplete(game.score)}>Finish <span>→</span></button> : <button onClick={() => onLevelComplete(game.score)}>{config.mode === "campaign" ? "Next level" : config.mode === "endless" ? "Next round" : "Play again"} <span>→</span></button>}
+          {config.mode === "daily" ? <button onClick={() => onDailyComplete(game.score)}>Finish <span>→</span></button> : <button onClick={() => onLevelComplete(game.score)}>{config.mode === "campaign" ? "Next level" : config.mode === "computer" ? "Finish" : config.mode === "endless" ? "Next round" : "Play again"} <span>→</span></button>}
         </div>}
       </section>
       
@@ -439,6 +460,7 @@ export default function App() {
     setConfig(null);
   };
   const completeLevel = (score: number) => {
+    if (config?.mode === "computer") { setConfig(null); return; }
     const next = recordLevelCompletion(save, "campaign", score, 1);
     persistSave(next);
     setSave(next);
