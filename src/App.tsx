@@ -274,7 +274,6 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
     setMessage("Keep connecting letters. Release to submit.");
   };
   const startWord = (id: string, event: ReactPointerEvent<HTMLButtonElement>) => {
-    event.preventDefault();
     beginWord(id);
     const wheel = wheelRef.current;
     if (wheel && dragging.current && event.pointerId >= 0) {
