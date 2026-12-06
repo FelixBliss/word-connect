@@ -1,5 +1,7 @@
 import type { PuzzleDefinition } from "../features/vocabulary/types";
-import { vocabulary } from "../features/vocabulary/catalog";
+import { isDictionaryWord, getAllowedPuzzleLengths } from "../features/vocabulary/lexicon";
+import { normalizeWord } from "../features/vocabulary/normalize";
+import { isWordBuildable } from "../features/puzzle/generator";
 
 export type Tile = { id: string; letter: string };
 export type SubmissionResult =
@@ -44,7 +46,7 @@ export function submitTilePath(state: GameState, tileIds: string[]): { state: Ga
     return { state, result: { status: "invalid-path", word } };
   }
 
-  const normalized = word.toUpperCase();
+  const normalized = normalizeWord(word);
   if (state.foundRequired.includes(normalized) || state.foundBonus.includes(normalized)) {
     return { state, result: { status: "duplicate", word: normalized } };
   }
@@ -56,8 +58,12 @@ export function submitTilePath(state: GameState, tileIds: string[]): { state: Ga
     return { state: nextState, result: { status: "required", word: normalized, score: normalized.length * 10, completed } };
   }
 
-  const isDictionaryWord = vocabulary.some((entry) => entry.normalized === normalized);
-  if (state.puzzle.bonusWords.includes(normalized) || isDictionaryWord) {
+  const allowedLengths = getAllowedPuzzleLengths(state.puzzle);
+  const isEligibleBonus = allowedLengths.includes(normalized.length) &&
+    isDictionaryWord(normalized) &&
+    isWordBuildable(normalized, state.puzzle.letters);
+
+  if (isEligibleBonus) {
     const nextState = { ...state, foundBonus: [...state.foundBonus, normalized], score: state.score + normalized.length * 5 };
     return { state: nextState, result: { status: "bonus", word: normalized, score: normalized.length * 5, completed: false } };
   }
