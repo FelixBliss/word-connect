@@ -6,15 +6,21 @@ describe("shared-wheel puzzle generation", () => {
     const options = { targetLength: 3 as const, register: "General" as const, difficulty: "Beginner" as const, seed: 2718 };
     expect(createPuzzle(options)).toEqual(createPuzzle(options));
   });
-
-  it("creates only eligible required words that can be built from the wheel", () => {
+  it("creates fixed-length custom puzzles with eligible, buildable required words", () => {
     const puzzle = createPuzzle({ targetLength: 4, register: "Medical", difficulty: "Beginner", seed: 42 });
     expect(puzzle.requiredWords.length).toBeGreaterThanOrEqual(2);
     expect(puzzle.requiredWords.every((word) => word.length === 4)).toBe(true);
     expect(puzzle.requiredWords.every((word) => isWordBuildable(word, puzzle.letters))).toBe(true);
     expect(validatePuzzle(puzzle)).toEqual([]);
   });
-
+  it("creates mixed-length required answers when no fixed target length is selected", () => {
+    const puzzle = createPuzzle({ register: "General", difficulty: "Beginner", seed: 20261206, requiredCount: 5 });
+    expect(puzzle.targetLength).toBeUndefined();
+    expect(puzzle.requiredWords).toHaveLength(5);
+    expect(new Set(puzzle.requiredWords.map((word) => word.length)).size).toBeGreaterThan(1);
+    expect(puzzle.requiredWords.every((word) => isWordBuildable(word, puzzle.letters))).toBe(true);
+    expect(validatePuzzle(puzzle)).toEqual([]);
+  });
   it("honours solo required-answer counts from three through seven", () => {
     for (const requiredCount of [3, 4, 5, 6, 7]) {
       const puzzle = createPuzzle({ targetLength: 3, register: "General", difficulty: "Beginner", seed: 12 + requiredCount, requiredCount });
@@ -22,12 +28,10 @@ describe("shared-wheel puzzle generation", () => {
       expect(validatePuzzle(puzzle)).toEqual([]);
     }
   });
-
   it("respects repeated-letter tile multiplicity", () => {
     expect(isWordBuildable("BEE", ["B", "E"])).toBe(false);
     expect(isWordBuildable("BEE", ["B", "E", "E"])).toBe(true);
   });
-
   it("keeps bonus words optional and buildable", () => {
     const puzzle = createPuzzle({ targetLength: 3, register: "General", difficulty: "Beginner", seed: 7 });
     expect(puzzle.bonusWords.every((word) => isWordBuildable(word, puzzle.letters))).toBe(true);
