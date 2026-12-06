@@ -57,10 +57,10 @@ describe("shared wheel puzzle engine", () => {
 
   it("accepts a catalogue dictionary word as a bonus even when it is not pre-generated", () => {
     const puzzle = { ...starterPuzzle, bonusWords: [] };
-    const { state, result } = submitTilePath(createGame(puzzle), pathFor("CATER"));
+    const { state, result } = submitTilePath(createGame(puzzle), pathFor("EAT"));
     expect(result.status).toBe("bonus");
-    expect(state.foundBonus).toContain("CATER");
-    expect(state.score).toBe(25);
+    expect(state.foundBonus).toContain("EAT");
+    expect(state.score).toBe(15);
   });
 
   it("backs up when the player drags backwards through the path", () => {
