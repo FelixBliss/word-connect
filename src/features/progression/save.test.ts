@@ -4,6 +4,7 @@ import {
   parseSave,
   recordDailyCompletion,
   recordLevelCompletion,
+  rateLevelPerformance,
   serializeSave,
 } from "./save";
 
@@ -26,6 +27,7 @@ describe("local progression save", () => {
       totalScore: 12,
       endlessBest: 0,
       completedDaily: ["2026-12-06"],
+      levelStars: {},
     });
   });
 
@@ -37,6 +39,22 @@ describe("local progression save", () => {
   it("advances campaign progress and awards one star per completed level", () => {
     const next = recordLevelCompletion(createInitialSave(), "campaign", 140, 1);
     expect(next).toMatchObject({ campaignLevel: 2, stars: 1, totalScore: 140 });
+  });
+
+  it("rates completed levels from one to three stars using score thresholds", () => {
+    expect(rateLevelPerformance(90, 90)).toBe(1);
+    expect(rateLevelPerformance(108, 90)).toBe(1);
+    expect(rateLevelPerformance(108, 90.01)).toBe(1);
+    expect(rateLevelPerformance(108, 90)).toBe(1);
+    expect(rateLevelPerformance(120, 100)).toBe(2);
+    expect(rateLevelPerformance(150, 100)).toBe(3);
+  });
+
+  it("stores the best star rating per campaign level", () => {
+    const first = recordLevelCompletion(createInitialSave(), "campaign", 120, 1, 1, 100);
+    expect(first).toMatchObject({ campaignLevel: 2, stars: 2, levelStars: { "1": 2 } });
+    const replay = recordLevelCompletion(first, "campaign", 150, 1, 1, 100);
+    expect(replay).toMatchObject({ campaignLevel: 2, stars: 3, levelStars: { "1": 3 } });
   });
 
   it("records the highest endless round without changing campaign progress", () => {
