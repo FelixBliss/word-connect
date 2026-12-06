@@ -1,13 +1,15 @@
 import lexiconSource from "./lexicon.txt?raw";
+import { vocabulary } from "./catalog";
 import { normalizeWord } from "./normalize";
 import type { PuzzleDefinition, ShuffleAnalysis } from "./types";
 
-const words = lexiconSource
+const sourceWords = lexiconSource
   .split(/\r?\n/)
   .map((word) => word.trim().toUpperCase())
   .filter((word) => /^[A-Z]{3,12}$/.test(word));
+const curatedWords = vocabulary.map((entry) => normalizeWord(entry.spelling));
 
-export const dictionaryWords: readonly string[] = [...new Set(words)].sort();
+export const dictionaryWords: readonly string[] = [...new Set([...sourceWords, ...curatedWords])].sort();
 const dictionary = new Set(dictionaryWords);
 const wordsByLength = new Map<number, string[]>();
 for (const word of dictionaryWords) {
