@@ -96,3 +96,29 @@ test("campaign progression falls back to a compatible answer count for sparse ca
   await expect(page.locator(".intro")).toContainText("BEGINNER");
   await expect(page.locator(".progress-copy strong")).toContainText("0/4");
 });
+
+
+test("supports touch-pointer drags across adjacent wheel tiles", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /play game/i }).click();
+  const tiles = page.locator(".wheel-wrap .letter-tile");
+  const first = await tiles.nth(0).boundingBox();
+  const second = await tiles.nth(1).boundingBox();
+  const third = await tiles.nth(2).boundingBox();
+  if (!first || !second || !third) throw new Error("Expected visible letter tiles for touch simulation");
+
+  const session = await page.context().newCDPSession(page);
+  await session.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
+  const center = (box: { x: number; y: number; width: number; height: number }) => ({
+    x: box.x + box.width / 2,
+    y: box.y + box.height / 2,
+  });
+  await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ ...center(first), id: 1 }] });
+  await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ ...center(second), id: 1 }] });
+  await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ ...center(third), id: 1 }] });
+  await expect(page.locator(".word-preview strong")).not.toHaveText(" ");
+  await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect(page.locator(".feedback")).not.toHaveText("Drag through the letters to discover a word.");
+  await session.detach();
+});
