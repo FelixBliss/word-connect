@@ -49,7 +49,8 @@ function puzzleFor(config: GameConfig, level: number) {
       targetLength: config.length ?? 4,
       register: config.register ?? "General",
       difficulty: config.difficulty ?? "Beginner",
-      seed: hashSeed([config.length, config.register, config.difficulty, Date.now()].join("-")),
+      requiredCount: config.requiredCount ?? 3,
+      seed: hashSeed([config.length, config.register, config.difficulty, config.requiredCount, Date.now()].join("-")),
     });
   }
   if (config.mode === "daily") {
@@ -59,6 +60,7 @@ function puzzleFor(config: GameConfig, level: number) {
       targetLength: lengths[seed % lengths.length],
       register: registers[Math.floor(seed / 7) % registers.length],
       difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
+      requiredCount: 3 + (seed % 5),
       seed,
     });
   }
@@ -77,6 +79,7 @@ function puzzleFor(config: GameConfig, level: number) {
       targetLength: lengths[(level - 1) % lengths.length],
       register: registers[Math.floor((level - 1) / 3) % registers.length],
       difficulty: difficulties[Math.min(3, Math.floor((level - 1) / 12))],
+      requiredCount: 3 + ((level - 1) % 5),
       seed,
     });
   }
@@ -85,6 +88,7 @@ function puzzleFor(config: GameConfig, level: number) {
     targetLength: lengths[Math.floor(index / 4) % lengths.length],
     register: registers[index % registers.length],
     difficulty: difficulties[Math.floor(index / 12) % difficulties.length],
+    requiredCount: 3 + ((level - 1) % 5),
     seed: (level * 104729 + 20261206) >>> 0,
   });
 }
@@ -193,7 +197,8 @@ function HomeScreen({ onPlay, level, stars }: { onPlay: (config: GameConfig) => 
             <label>WORD LENGTH<select value={customLength} onChange={(event) => setCustomLength(event.target.value as "3" | "4" | "5")}><option value="3">3 letters</option><option value="4">4 letters</option><option value="5">5 letters</option></select></label>
             <label>CATEGORY<select value={customRegister} onChange={(event) => setCustomRegister(event.target.value as VocabularyRegister)}>{registers.map((register) => <option key={register}>{register}</option>)}</select></label>
             <label>DIFFICULTY<select value={customDifficulty} onChange={(event) => setCustomDifficulty(event.target.value as Difficulty)}>{difficulties.map((difficulty) => <option key={difficulty}>{difficulty}</option>)}</select></label>
-            <button className="modal-primary" onClick={() => start({ mode: "custom", length: Number(customLength) as 3 | 4 | 5, register: customRegister, difficulty: customDifficulty })}>CREATE MY PUZZLE</button>
+            <label>REQUIRED WORDS<select value={customRequiredCount} onChange={(event) => setCustomRequiredCount(event.target.value as "3" | "4" | "5" | "6" | "7")}>{[3, 4, 5, 6, 7].map((count) => <option key={count} value={count}>{count} words</option>)}</select></label>
+            <button className="modal-primary" onClick={() => start({ mode: "custom", length: Number(customLength) as 3 | 4 | 5, register: customRegister, difficulty: customDifficulty, requiredCount: Number(customRequiredCount) as 3 | 4 | 5 | 6 | 7 })}>CREATE MY PUZZLE</button>
           </div>}
           {panel === "daily" && <><p>Today's challenge is generated from the UTC date, so the same wheel is available throughout the day—even offline.</p><button className="modal-primary" onClick={() => start({ mode: "daily" })}>PLAY TODAY'S PUZZLE</button></>}
           {panel === "rewards" && <><p>Stars are earned by completing campaign levels. Your progress is saved on this device.</p><div className="reward-empty"><span>★</span><b>{stars} STARS COLLECTED</b><small>{level - 1} campaign levels completed</small></div></>}
