@@ -1,4 +1,4 @@
-type IconId = "solo" | "random" | "cpu" | "users" | "back" | "lock";
+type IconId = "solo" | "cpu" | "users" | "back" | "lock";
 
 /** Minimal line icons for the mode tiles. Decorative only; labels carry the meaning. */
 export function ModeIcon({ id, size = 28 }: { id: IconId; size?: number }) {
@@ -6,8 +6,6 @@ export function ModeIcon({ id, size = 28 }: { id: IconId; size?: number }) {
   switch (id) {
     case "solo":
       return <svg {...common}><path d="M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2v-13ZM9 4.5v13M15 6.5v13" /></svg>;
-    case "random":
-      return <svg {...common}><rect x="4" y="4" width="16" height="16" rx="4" /><circle cx="9" cy="9" r="0.8" /><circle cx="15" cy="15" r="0.8" /><circle cx="12" cy="12" r="0.8" /></svg>;
     case "cpu":
       return <svg {...common}><rect x="6" y="6" width="12" height="12" rx="2.5" /><path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3" /></svg>;
     case "users":

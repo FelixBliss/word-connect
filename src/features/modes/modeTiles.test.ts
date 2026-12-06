@@ -4,9 +4,9 @@ import { buildModeTiles, isPlayableMode } from "./modeTiles";
 const base = { campaignCompleted: 0, campaignTotal: 48 };
 
 describe("mode selection tiles", () => {
-  it("lists only Solo and Random as playable", () => {
+  it("lists only Solo as playable", () => {
     const playable = buildModeTiles(base).filter((tile) => tile.playable).map((tile) => tile.id);
-    expect(playable).toEqual(["solo", "random"]);
+    expect(playable).toEqual(["solo"]);
   });
 
   it("keeps Play with Computer and Play with Friend as Coming Soon", () => {

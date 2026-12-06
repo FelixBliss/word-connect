@@ -15,7 +15,7 @@ import { playSfx, setSfxEnabled, sfxEnabled } from "./audio/sfx";
 import { musicEnabled, setMusicEnabled, startMusic } from "./audio/music";
 import { parseSave, recordDailyCompletion, recordLevelCompletion, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
 
-type PlayMode = "campaign" | "daily" | "random";
+type PlayMode = "campaign" | "daily";
 type GameConfig = { mode: PlayMode; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5; requiredCount?: 3 | 4 | 5 | 6 | 7 };
 type HomePanel = "modes" | "levels" | "daily" | "rewards" | "settings" | null;
 const registers: VocabularyRegister[] = ["General", "Medical", "School", "Market"];
@@ -55,15 +55,6 @@ function puzzleFor(config: GameConfig, level: number) {
   if (config.mode === "daily") {
     const date = new Date().toISOString().slice(0, 10);
     const seed = hashSeed("word-connect-daily-" + date);
-    return createSoloPuzzle({
-      register: registers[Math.floor(seed / 7) % registers.length],
-      difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
-      requiredCount: 3 + (seed % 5),
-      seed,
-    });
-  }
-  if (config.mode === "random") {
-    const seed = Math.floor(Math.random() * 0xffffffff);
     return createSoloPuzzle({
       register: registers[Math.floor(seed / 7) % registers.length],
       difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
@@ -167,7 +158,7 @@ function HomeScreen({ onPlay, level, stars, dailyCompleted }: { onPlay: (config:
           <button className="feature-card reward-card" onClick={() => setPanel("rewards")}><span className="feature-icon">♜</span><strong>REWARDS</strong></button>
         </nav>
       </section>
-      {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={48} onBack={closePanel} onSelect={(mode) => { if (mode === "solo") setPanel("levels"); else start({ mode: "random" }); }} /></div>
+      {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={48} onBack={closePanel} onSelect={() => setPanel("levels")} /></div>
         : panel === "levels" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose a level"><LevelsScreen current={level} onBack={() => setPanel("modes")} onPlay={(chosen) => { if (chosen === level) start({ mode: "campaign" }); }} /></div>
         : panel && <div className="home-modal-backdrop" role="presentation" onClick={closePanel}>
         <section className="home-modal" role="dialog" aria-modal="true" aria-labelledby="home-modal-title" onClick={(event) => event.stopPropagation()}>
@@ -434,10 +425,8 @@ function MusicToggle() {
 export default function App() {
   const [save, setSave] = useState<SaveData>(loadSave);
   const [config, setConfig] = useState<GameConfig | null>(null);
-  const [endlessRound, setEndlessRound] = useState(1);
   const startGame = (next: GameConfig) => {
     setConfig(next);
-    if (next.mode === "random") setEndlessRound(1);
   };
   const completeDaily = (score: number) => {
     const today = new Date().toISOString().slice(0, 10);
@@ -447,16 +436,14 @@ export default function App() {
     setConfig(null);
   };
   const completeLevel = (score: number) => {
-    const mode = config?.mode === "random" ? "random" : "campaign";
-    const next = recordLevelCompletion(save, mode, score, endlessRound);
+    const next = recordLevelCompletion(save, "campaign", score, 1);
     persistSave(next);
     setSave(next);
     if (config?.mode === "campaign") setConfig({ mode: "campaign" });
-    else if (config?.mode === "random") { setEndlessRound((round) => round + 1); setConfig({ mode: "random" }); }
     else setConfig(null);
   };
   useEffect(() => { persistSave(save); }, [save]);
   if (!config) return <HomeScreen onPlay={startGame} level={save.campaignLevel} stars={save.stars} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} />;
-  const activeLevel = config.mode === "campaign" ? save.campaignLevel : config.mode === "random" ? endlessRound : 1;
-  return <GameScreen key={config.mode + "-" + activeLevel + "-" + (config.mode === "random" ? endlessRound : "")} config={config} level={activeLevel} onHome={() => setConfig(null)} onLevelComplete={completeLevel} onDailyComplete={completeDaily} />;
+  const activeLevel = config.mode === "campaign" ? save.campaignLevel : 1;
+  return <GameScreen key={config.mode + "-" + activeLevel} config={config} level={activeLevel} onHome={() => setConfig(null)} onLevelComplete={completeLevel} onDailyComplete={completeDaily} />;
 }
