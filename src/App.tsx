@@ -214,7 +214,7 @@ const positions = (count: number) => Array.from({ length: count }, (_, index) =>
   return { left: (50 + Math.cos(angle) * 40) + "%", top: (50 + Math.sin(angle) * 40) + "%" };
 });
 
-function GameScreen({ config, level, onHome, onLevelComplete }: { config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number) => void }) {
+function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }: { config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number) => void; onDailyComplete: (score: number) => void }) {
   const [puzzle] = useState(() => puzzleFor(config, level));
   const [game, setGame] = useState<GameState>(() => createGame(puzzle));
   const [selected, setSelected] = useState<string[]>([]);
@@ -361,7 +361,7 @@ function GameScreen({ config, level, onHome, onLevelComplete }: { config: GameCo
         </section>
         <section className="bottom-row"><div><span className="bottom-icon">✧</span><span><b>Bonus discoveries</b><small>Optional words earn extra points</small></span></div><button onClick={reset}>Restart puzzle ↻</button></section>
         {game.completed && <div className="complete-banner"><div><span className="eyebrow">PUZZLE COMPLETE</span><h2>Beautifully connected!</h2><p>{game.score} points earned · {game.foundBonus.length} bonus words found</p></div>
-          {config.mode === "daily" ? <button onClick={onHome}>Finish <span>→</span></button> : <button onClick={() => onLevelComplete(game.score)}>{config.mode === "campaign" ? "Next level" : config.mode === "endless" ? "Next round" : "Play again"} <span>→</span></button>}
+          {config.mode === "daily" ? <button onClick={() => onDailyComplete(game.score)}>Finish <span>→</span></button> : <button onClick={() => onLevelComplete(game.score)}>{config.mode === "campaign" ? "Next level" : config.mode === "endless" ? "Next round" : "Play again"} <span>→</span></button>}
         </div>}
       </section>
       <footer><span>WORD CONNECT</span><span>THINK · CONNECT · DISCOVER</span></footer>
@@ -377,6 +377,13 @@ export default function App() {
     setConfig(next);
     if (next.mode === "endless") setEndlessRound(1);
   };
+  const completeDaily = (score: number) => {
+    const today = new Date().toISOString().slice(0, 10);
+    const next = { ...save, totalScore: save.totalScore + score, completedDaily: save.completedDaily.includes(today) ? save.completedDaily : [...save.completedDaily, today] };
+    persistSave(next);
+    setSave(next);
+    setConfig(null);
+  };
   const completeLevel = (score: number) => {
     const next: SaveData = {
       ...save,
@@ -389,11 +396,11 @@ export default function App() {
     setSave(next);
     if (config?.mode === "endless") setEndlessRound((round) => round + 1);
     else if (config?.mode === "campaign") setConfig({ mode: "campaign" });
-    else if (config?.mode === "random") setConfig({ mode: "random" });
+    else if (config?.mode === "random") { setEndlessRound((round) => round + 1); setConfig({ mode: "random" }); }
     else setConfig(null);
   };
   useEffect(() => { persistSave(save); }, [save]);
   if (!config) return <HomeScreen onPlay={startGame} level={save.campaignLevel} stars={save.stars} />;
   const activeLevel = config.mode === "campaign" ? save.campaignLevel : config.mode === "endless" ? endlessRound : 1;
-  return <GameScreen key={config.mode + "-" + activeLevel + "-" + (config.mode === "random" ? endlessRound : "")} config={config} level={activeLevel} onHome={() => setConfig(null)} onLevelComplete={completeLevel} />;
+  return <GameScreen key={config.mode + "-" + activeLevel + "-" + (config.mode === "random" ? endlessRound : "")} config={config} level={activeLevel} onHome={() => setConfig(null)} onLevelComplete={completeLevel} onDailyComplete={completeDaily} />;
 }
