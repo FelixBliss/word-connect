@@ -217,6 +217,7 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
   const [hint, setHint] = useState("");
   const [lastFound, setLastFound] = useState("");
   const [hintCount, setHintCount] = useState(0);
+  const wheelRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
   const pathRef = useRef<string[]>([]);
   const completedRef = useRef(false);
@@ -264,11 +265,18 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
     }
   }, [game.completed]);
 
-  const startWord = (id: string) => {
+  const startWord = (id: string, event: ReactPointerEvent<HTMLButtonElement>) => {
     if (game.completed) return;
     dragging.current = true;
     pathRef.current = [id];
     setSelected([id]);
+    // Capture the gesture on the wheel, not the first tile. On Android, touch
+    // pointers otherwise remain implicitly captured by that tile and never
+    // enter the neighbouring tiles while the finger is moving.
+    const wheel = wheelRef.current;
+    if (wheel && event.pointerId >= 0) {
+      try { wheel.setPointerCapture(event.pointerId); } catch { /* Browser may not support capture for this pointer. */ }
+    }
     setMessage("Keep connecting letters. Release to submit.");
   };
   const addTile = (id: string) => {
@@ -276,6 +284,13 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
     const next = [...pathRef.current, id];
     pathRef.current = next;
     setSelected(next);
+  };
+  const moveWheelPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!dragging.current) return;
+    const target = document.elementFromPoint(event.clientX, event.clientY);
+    const tile = target?.closest<HTMLElement>(".letter-tile");
+    const tileId = tile?.dataset.tileId;
+    if (tileId) addTile(tileId);
   };
   const submitKeyboardWord = () => {
     if (dragging.current) finishWord();
@@ -331,13 +346,13 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
         </section>
         <section className="wheel-section">
           <div className="wheel-heading"><span>CONNECT THE LETTERS</span><button className="text-button" onClick={shuffle} disabled={game.completed}>↻ Shuffle</button></div>
-          <div className="wheel-wrap"><div className="wheel-ring" aria-hidden="true" />
+          <div className="wheel-wrap" ref={wheelRef} onPointerMove={moveWheelPointer}><div className="wheel-ring" aria-hidden="true" />
             <div className="word-preview" aria-live="polite"><span className="preview-label">YOUR WORD</span><strong>{currentWord || " "}</strong><span className="preview-hint">{currentWord ? "Release to submit" : "Drag to connect"}</span></div>
             {game.tiles.map((tile, index) => {
               const pos = positions(game.tiles.length)[index];
               const active = selected.includes(tile.id);
-              return <button className={"letter-tile " + (active ? "active" : "")} style={{ left: pos.left, top: pos.top }} key={tile.id} aria-label={"Letter " + tile.letter}
-                onPointerDown={(event) => { event.preventDefault(); startWord(tile.id); }}
+              return <button className={"letter-tile " + (active ? "active" : "")} style={{ left: pos.left, top: pos.top }} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
+                onPointerDown={(event) => { event.preventDefault(); startWord(tile.id, event); }}
                 onPointerEnter={() => addTile(tile.id)}
                 onClick={(event) => {
                   if (event.detail !== 0 || game.completed) return;

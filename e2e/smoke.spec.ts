@@ -27,3 +27,24 @@ test("letter-wheel drag submits a word and updates live feedback", async ({ page
   await page.mouse.up();
   await expect(page.locator(".feedback")).not.toHaveText("Drag through the letters to discover a word.");
 });
+
+
+test("keeps the wheel drag interaction usable at a narrow Android-sized viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /play game/i }).click();
+  const wheel = page.locator(".wheel-wrap");
+  await expect(wheel).toBeVisible();
+  const tiles = wheel.locator(".letter-tile");
+  const first = await tiles.nth(0).boundingBox();
+  const second = await tiles.nth(1).boundingBox();
+  const third = await tiles.nth(2).boundingBox();
+  if (!first || !second || !third) throw new Error("Expected visible wheel tiles on a phone viewport");
+  await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(second.x + second.width / 2, second.y + second.height / 2, { steps: 5 });
+  await page.mouse.move(third.x + third.width / 2, third.y + third.height / 2, { steps: 5 });
+  await expect(page.locator(".word-preview strong")).not.toHaveText(" ");
+  await page.mouse.up();
+  await expect(page.locator(".feedback")).not.toHaveText("Drag through the letters to discover a word.");
+});
