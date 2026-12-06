@@ -12,6 +12,19 @@ test("opens the real Word Connect campaign from the home screen", async ({ page 
   expect(await page.locator(".letter-tile").count()).toBeGreaterThanOrEqual(5);
 });
 
+
+test("shows board guidance only when its circular info icon is tapped", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /play game/i }).click();
+  const details = page.getByText(/Required words light up on this shared-letter board/);
+  await expect(details).toHaveCount(0);
+  const info = page.getByRole("button", { name: "Word board information" });
+  await info.click();
+  await expect(details).toBeVisible();
+  await info.click();
+  await expect(details).toHaveCount(0);
+});
+
 test("letter-wheel drag submits a word and updates live feedback", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /play game/i }).click();
