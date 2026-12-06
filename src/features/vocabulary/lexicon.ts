@@ -27,7 +27,7 @@ export function isDictionaryWord(value: string): boolean {
 
 /** Required-answer length and bonus-answer length are separate concepts. */
 export function getAllowedPuzzleLengths(puzzle: PuzzleDefinition): number[] {
-  const configured = puzzle.allowedLengths?.length ? puzzle.allowedLengths : [3, 4, 5];
+  const configured = puzzle.allowedLengths === undefined ? [3, 4, 5] : puzzle.allowedLengths;
   return [...new Set(configured.filter((length) => Number.isInteger(length) && length >= 3 && length <= 12))].sort((a, b) => a - b);
 }
 
