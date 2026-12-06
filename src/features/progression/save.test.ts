@@ -31,6 +31,24 @@ describe("local progression save", () => {
     });
   });
 
+  it("migrates the old aggregate star count into completed levels", () => {
+    const migrated = parseSave(JSON.stringify({
+      campaignLevel: 4,
+      stars: 3,
+      totalScore: 120,
+      completedDaily: [],
+      endlessBest: 0,
+    }));
+    expect(migrated).toMatchObject({
+      campaignLevel: 4,
+      stars: 3,
+      levelStars: { "1": 1, "2": 1, "3": 1 },
+    });
+    const next = recordLevelCompletion(migrated, "campaign", 150, 1, 4, 100);
+    expect(next.stars).toBe(6);
+    expect(next.levelStars).toEqual({ "1": 1, "2": 1, "3": 1, "4": 3 });
+  });
+
   it("round-trips a valid save", () => {
     const save = { ...createInitialSave(), campaignLevel: 8, stars: 7, totalScore: 920, endlessBest: 4, completedDaily: ["2026-12-06"] };
     expect(parseSave(serializeSave(save))).toEqual(save);
