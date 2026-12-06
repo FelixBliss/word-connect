@@ -37,4 +37,4 @@ Difficulty is a player-facing challenge classification, not a measure of word le
 
 Catalog expansion and syntax-correction commit: `817ff555391a5f2ed5978188798118c3e139e8ee`.
 
-GitHub Actions must pass the build, audit, unit tests and browser tests for this expanded catalog. Passing CI does not replace manual gameplay validation on the target Android browser.
+At code commit `817ff555391a5f2ed5978188798118c3e139e8ee`, GitHub Actions run [47636815334](https://github.com/FelixBliss/word-connect/actions/runs/47636815334) passed: dependency audit, TypeScript/Vite build, 20 unit tests and 2 Playwright browser tests. Passing CI does not replace manual gameplay validation on the target Android browser.
