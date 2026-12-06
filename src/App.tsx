@@ -476,7 +476,12 @@ export default function App() {
     else setConfig(null);
   };
   useEffect(() => { persistSave(save); }, [save]);
-  const foundWords = save.foundWords.map((word) => wordIndex.get(word)).filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
+  const foundWords: FoundWordEntry[] = save.foundWords.map((word) => {
+    const entry = wordIndex.get(word);
+    return entry
+      ? { spelling: entry.spelling, definition: entry.definition, example: entry.example }
+      : { spelling: word, definition: "Accepted English word. A full definition is not yet included in the curated vocabulary catalog.", example: "" };
+  });
   if (!config) return <HomeScreen foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} />;
   const activeLevel = config.mode === "campaign" ? (config.level ?? save.campaignLevel) : 1;
   return <GameScreen key={config.mode + "-" + activeLevel} config={config} level={activeLevel} onHome={() => setConfig(null)} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))} />;

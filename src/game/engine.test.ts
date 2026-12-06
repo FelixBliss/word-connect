@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import { createGame, submitTilePath, updateTilePath } from "./engine";
 import { starterPuzzle } from "../data/puzzles";
 
-const pathFor = (word: string) => [...word].map((letter) => {
-  const index = starterPuzzle.letters.indexOf(letter);
-  return `tile-${index}`;
+const pathForPuzzle = (puzzle: typeof starterPuzzle, word: string) => [...word].map((letter) => {
+  const index = puzzle.letters.indexOf(letter);
+  return "tile-" + index;
 });
+const pathFor = (word: string) => pathForPuzzle(starterPuzzle, word);
 
 describe("shared wheel puzzle engine", () => {
   it("records a required word and awards score once", () => {
@@ -55,12 +56,31 @@ describe("shared wheel puzzle engine", () => {
     expect(state.foundBonus).toEqual([]);
   });
 
-  it("accepts a catalogue dictionary word as a bonus even when it is not pre-generated", () => {
+  it("accepts a dictionary word as a bonus even when it is not pre-generated", () => {
     const puzzle = { ...starterPuzzle, bonusWords: [] };
     const { state, result } = submitTilePath(createGame(puzzle), pathFor("ACT"));
     expect(result.status).toBe("bonus");
     expect(state.foundBonus).toContain("ACT");
     expect(state.score).toBe(15);
+  });
+
+  it("rejects a real six-letter word when the puzzle permits only three-to-five-letter answers", () => {
+    const puzzle = {
+      ...starterPuzzle,
+      targetLength: undefined,
+      allowedLengths: [3, 4, 5],
+      letters: ["O", "R", "A", "N", "G", "E"],
+      requiredWords: ["RANGE"],
+      bonusWords: [],
+    };
+    const { result } = submitTilePath(createGame(puzzle), pathForPuzzle(puzzle, "ORANGE"));
+    expect(result.status).toBe("not-found");
+  });
+
+  it("rejects a five-letter bonus when this puzzle permits only three- and four-letter words", () => {
+    const puzzle = { ...starterPuzzle, allowedLengths: [3, 4] };
+    const { result } = submitTilePath(createGame(puzzle), pathForPuzzle(puzzle, "CATER"));
+    expect(result.status).toBe("not-found");
   });
 
   it("backs up when the player drags backwards through the path", () => {
