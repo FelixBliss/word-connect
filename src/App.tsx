@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { createGame, submitTilePath, type GameState } from "./game/engine";
 import { createPuzzle } from "./features/puzzle/generator";
 import { vocabulary } from "./features/vocabulary/catalog";
-import { buildVocabularyIndex, type Difficulty, type VocabularyRegister } from "./features/vocabulary/normalize";
+import { buildVocabularyIndex } from "./features/vocabulary/normalize";
+import type { Difficulty, VocabularyRegister } from "./features/vocabulary/types";
 
 type PlayMode = "campaign" | "daily" | "endless" | "random" | "custom";
 type GameConfig = { mode: PlayMode; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5 };
