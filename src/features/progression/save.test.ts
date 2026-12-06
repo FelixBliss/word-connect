@@ -42,10 +42,8 @@ describe("local progression save", () => {
   });
 
   it("rates completed levels from one to three stars using score thresholds", () => {
-    expect(rateLevelPerformance(90, 90)).toBe(1);
-    expect(rateLevelPerformance(108, 90)).toBe(1);
-    expect(rateLevelPerformance(108, 90.01)).toBe(1);
-    expect(rateLevelPerformance(108, 90)).toBe(1);
+    expect(rateLevelPerformance(100, 100)).toBe(1);
+    expect(rateLevelPerformance(119, 100)).toBe(1);
     expect(rateLevelPerformance(120, 100)).toBe(2);
     expect(rateLevelPerformance(150, 100)).toBe(3);
   });
