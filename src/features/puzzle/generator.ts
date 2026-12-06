@@ -68,7 +68,8 @@ export function createPuzzle(options: {
   const choose = (start: number, group: VocabularyEntry[]): boolean => {
     if (group.length === requiredCount) {
       const pool = tilePool(group.map((entry) => entry.normalized));
-      if (pool.length <= options.targetLength + 4) {
+      const maxWheelLength = options.targetLength + (options.targetLength === 5 ? 6 : 4);
+      if (pool.length <= maxWheelLength) {
         selected = group;
         letters = pool;
         return true;
