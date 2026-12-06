@@ -416,7 +416,18 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
         </section>
         <section className="wheel-section">
           <div className="wheel-heading"><span>CONNECT THE LETTERS</span><button className="text-button" onClick={shuffle} disabled={game.completed}>↻ Shuffle</button></div>
-          <div className="wheel-wrap" ref={wheelRef}><div className="wheel-ring" aria-hidden="true" /><svg className="wheel-connect-path" viewBox="0 0 100 100" aria-hidden="true"><polyline points={selectedPath} fill="none" stroke="#ffd477" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <div className="wheel-wrap" ref={wheelRef}
+            onPointerDown={(event) => {
+              const tile = (event.target as HTMLElement).closest<HTMLElement>(".letter-tile");
+              const tileId = tile?.dataset.tileId;
+              if (tileId) beginWord(tileId);
+            }}
+            onPointerMove={(event) => {
+              if (!dragging.current) return;
+              const tile = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>(".letter-tile");
+              const tileId = tile?.dataset.tileId;
+              if (tileId) addTile(tileId);
+            }}><div className="wheel-ring" aria-hidden="true" /><svg className="wheel-connect-path" viewBox="0 0 100 100" aria-hidden="true"><polyline points={selectedPath} fill="none" stroke="#ffd477" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
             <div className="word-preview" aria-live="polite"><span className="preview-label">YOUR WORD</span><strong>{currentWord || " "}</strong><span className="preview-hint">{currentWord ? "Release to submit" : "Drag to connect"}</span></div>
             {game.tiles.map((tile, index) => {
               const pos = wheelPositions[index];
