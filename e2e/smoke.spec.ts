@@ -95,19 +95,8 @@ test("opens every solo mode with a valid required-word set", async ({ page }) =>
 
   await page.getByRole("button", { name: /back to home/i }).click();
   await page.getByRole("button", { name: /modes/i }).click();
-  await page.getByRole("button", { name: /endless/i }).click();
-  await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
-
-  await page.getByRole("button", { name: /back to home/i }).click();
-  await page.getByRole("button", { name: /modes/i }).click();
-  await page.getByRole("button", { name: /random play/i }).click();
-  await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
-
-  await page.getByRole("button", { name: /back to home/i }).click();
-  await page.getByRole("button", { name: /modes/i }).click();
-  await page.getByRole("button", { name: /custom play/i }).click();
-  await page.getByLabel("REQUIRED WORDS").selectOption("7");
-  await page.getByRole("button", { name: /create my puzzle/i }).click();
+  await page.getByRole("button", { name: /solo/i }).click();
+  await page.getByRole("button", { name: /level 1, next/i }).click();
   await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
 
   await page.getByRole("button", { name: /back to home/i }).click();
@@ -130,7 +119,7 @@ test("campaign keeps the configured required-word count when the category suppor
   await page.goto("/");
   await page.getByRole("button", { name: /play game/i }).click();
   await expect(page.locator(".game-layout")).toHaveAttribute("aria-label", /MARKET.*BEGINNER/);
-  await expect(page.locator(".progress-copy strong")).toContainText("0/6");
+  await expect(page.locator(".progress-copy strong")).toContainText("0/3");
 });
 
 
@@ -175,4 +164,17 @@ test("keeps the complete game arena inside a phone viewport without scrolling", 
   }));
   expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewportWidth);
   expect(dimensions.height).toBeLessThanOrEqual(dimensions.viewportHeight);
+});
+
+
+test("starts a playable computer challenge and keeps friend mode coming soon", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /modes/i }).click();
+  await page.getByRole("button", { name: /play with computer/i }).click();
+  await expect(page.locator(".game-layout")).toHaveAttribute("aria-label", /computer/i);
+  await expect(page.locator(".top-pill")).toContainText("VS COMPUTER");
+  await expect(page.locator(".computer-race")).toContainText("CPU 0/");
+  await page.getByRole("button", { name: /back to home/i }).click();
+  await page.getByRole("button", { name: /modes/i }).click();
+  await expect(page.getByLabel("Play with Friend, coming soon")).toBeVisible();
 });

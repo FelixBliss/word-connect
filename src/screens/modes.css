@@ -1,0 +1,73 @@
+/* Mode select and level select: the home screen's look (deep violet sky, twinkling stars, gold and dark-violet cards). */
+.modes-overlay{position:fixed;inset:0;z-index:1000;overflow-y:auto;overscroll-behavior:contain;isolation:isolate;background:radial-gradient(ellipse at 50% 37%,#28225b 0%,#17183e 39%,#0b1029 78%,#080d20 100%)}
+/* Opaque: the overlay sits inside the home screen, so a transparent background lets the home contents show through. */
+.modes,.modes *,.modes *::before,.modes *::after{box-sizing:border-box}
+.modes{--ink:#f8f4ff;--muted:#a5a2c8;--gold:#ffc75e;position:relative;width:100%;max-width:560px;min-height:100%;margin:0 auto;padding:clamp(15px,3.4vh,28px) clamp(20px,6vw,34px) 26px;color:var(--ink);display:flex;flex-direction:column;gap:clamp(14px,2.5vh,22px);overflow:hidden;font-family:Manrope,sans-serif}
+.modes>*{position:relative;z-index:1}
+.modes>.cosmos-stars{position:absolute;z-index:0}
+.modes-header{display:flex;align-items:center;gap:14px;min-height:48px}
+.modes-back{width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid #ffffff20;border-radius:13px;background:#171a3b;color:#f3e9ff;box-shadow:0 4px 0 #090e26,0 8px 16px #02061777,inset 0 1px 2px #ffffff22;transition:transform .15s}
+.modes-back:active{transform:translateY(2px)}
+.modes-kicker,.mode-eyebrow,.coming-title{display:block;font-size:9px;font-weight:900;letter-spacing:2px;color:#a5a2c8}
+.modes-header h2{margin:3px 0 0;font-size:clamp(22px,6vw,28px);line-height:1.1;font-weight:900;letter-spacing:-.6px;color:#fff}
+
+/* Featured Solo card: the same gold as the home PLAY button */
+.campaign-stage{position:relative;isolation:isolate;display:flex;align-items:center;gap:15px;width:100%;min-height:150px;padding:18px 17px;text-align:left;overflow:hidden;border:1px solid #ffe3a0;border-radius:17px;background:linear-gradient(105deg,#ffdc83 0%,#ffc75f 48%,#f0aa42 100%);color:#30203a;box-shadow:0 4px 0 #a76c2b,0 9px 18px #03081766,inset 0 1px 2px #fff7d2;transition:transform .15s}
+.campaign-stage:active{transform:translateY(3px);box-shadow:0 1px 0 #a76c2b,0 4px 10px #03081766}
+.campaign-art{width:62px;height:62px;flex:none;display:grid;place-items:center;border-radius:50%;background:#332447;color:#ffdb84;box-shadow:inset 0 2px 5px #0008,0 2px 5px #fff5}
+.campaign-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:5px}
+.mode-eyebrow{color:#71502d;font-size:8px;letter-spacing:1.6px}
+.campaign-copy>strong{font-size:25px;line-height:1.05;font-weight:900;letter-spacing:-.6px}
+.campaign-progress{font-size:12px;color:#4d3a20;font-weight:700}
+.campaign-track{height:5px;max-width:170px;margin-top:3px;border-radius:9px;background:#30203a2e;overflow:hidden}
+.campaign-track i{display:block;height:100%;border-radius:9px;background:#30203a;transition:width .45s ease}
+.campaign-play{display:flex;align-items:center;gap:5px;align-self:flex-end;margin-left:auto;margin-bottom:3px;font-size:9px;font-weight:900;letter-spacing:1.2px;color:#30203a;white-space:nowrap}
+.campaign-play b{font-size:22px;line-height:1}
+.campaign-spark{position:absolute;z-index:-1;width:6px;height:6px;border-radius:50%;background:#fff6d9;box-shadow:0 0 14px 4px #ffffff88;animation:spark-drift 3s ease-in-out infinite}
+.spark-one{right:17%;top:23%}.spark-two{right:29%;bottom:18%;animation-delay:-1.4s}
+@keyframes spark-drift{0%,100%{transform:translateY(0) scale(.8);opacity:.5}50%{transform:translateY(-9px) scale(1.25);opacity:1}}
+
+/* Other modes: the home screen's dark violet feature cards */
+.mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mode-grid .mode-tile:only-child{grid-column:1/-1}
+.mode-tile{position:relative;display:flex;align-items:center;gap:12px;min-width:0;min-height:88px;padding:14px;border:1px solid #b5a5ff30;border-radius:16px;background:linear-gradient(145deg,#302c68 0%,#1c204c 65%,#121936 100%);color:var(--ink);text-align:left;box-shadow:0 6px 16px #02061747;transition:transform .15s,background .15s}
+.mode-tile:active{transform:scale(.97);background:#1f2550}
+.tile-icon{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:14px;background:#5b4fd0;color:#fff}
+.tile-copy{display:flex;min-width:0;flex-direction:column;gap:4px}
+.tile-copy strong{font-size:15px;font-weight:900;letter-spacing:-.2px;line-height:1.1;color:#fff}
+.tile-copy small{font-size:10px;color:#a5a2c8;line-height:1.25}
+.tile-arrow{position:absolute;right:10px;top:10px;font-size:15px;color:#ffffff70}
+.coming-soon{display:flex;flex-direction:column;gap:10px;margin-top:auto}
+.coming-title{margin-bottom:1px}
+.coming-mode{display:flex;align-items:center;gap:10px;min-height:39px;padding:0 3px;color:#8d89b5;border-bottom:1px solid #ffffff12}
+.coming-mode>span{font-size:12px;font-weight:750}
+.coming-mode small{margin-left:auto;font-size:8px;font-weight:850;letter-spacing:1px;color:#6b6896}
+
+/* Continuous Solo level journey */
+.levels{gap:clamp(12px,2vh,18px)}
+.levels-summary{margin:0;font-size:13px;color:var(--muted);font-weight:700}
+.level-map{position:relative;width:100%;max-width:430px;aspect-ratio:3/4;max-height:500px;margin:0 auto;isolation:isolate}
+.level-route{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:0}
+.level-route-shadow,.level-route-line{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.level-route-shadow{stroke:#070b20aa;stroke-width:17}
+.level-route-line{stroke:#a995ff70;stroke-width:8;stroke-dasharray:2 3}
+.level-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));gap:0}
+.level-node{position:relative;z-index:1;width:68%;max-width:48px;aspect-ratio:1;justify-self:center;align-self:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0;border-radius:50%;border:1px solid #b5a5ff55;background:linear-gradient(145deg,#302c68 0%,#1c204c 65%,#121936 100%);color:var(--ink);font:900 14px Manrope,sans-serif;cursor:pointer;box-shadow:0 3px 8px #02061777;transition:transform .12s}
+.level-node.is-done{background:linear-gradient(105deg,#ffdc83 0%,#ffc75f 48%,#f0aa42 100%);color:#30203a;border:1px solid #ffe3a0;box-shadow:0 3px 0 #a76c2b}
+.level-node.is-done strong{font-size:13px;line-height:1}
+.level-node.is-done small{font-size:7px;line-height:1.2;letter-spacing:-.5px}
+.level-node.is-current{border:2px solid #ffe3a0;box-shadow:0 0 0 3px #ffc75e55,0 0 20px #ffc75e88;animation:current-level-pulse 1.8s ease-in-out infinite}
+.level-node.is-locked{color:#6d6a94;opacity:.72;cursor:default;box-shadow:none}
+.level-node:not(:disabled):active{transform:scale(.92)}
+.level-node:focus-visible{outline:2px solid #ffe3a0;outline-offset:3px}
+@keyframes current-level-pulse{0%,100%{box-shadow:0 0 0 2px #ffc75e44,0 0 12px #ffc75e55}50%{box-shadow:0 0 0 5px #ffc75e22,0 0 22px #ffc75e99}}
+@media(max-height:700px){.modes{gap:11px;padding-top:10px;padding-bottom:14px}.campaign-stage{min-height:128px;padding:14px}.campaign-art{width:52px;height:52px}.mode-tile{min-height:76px;padding:11px}.coming-soon{gap:4px}}
+@media(max-width:360px){.modes{padding-left:16px;padding-right:16px}.mode-grid{gap:9px}.tile-copy strong{font-size:13px}.campaign-stage{gap:11px}.campaign-play{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.modes *{animation:none!important;transition:none!important}}
+
+/* Found words list */
+.word-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.word-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:12px 15px;border:1px solid #b5a5ff30;border-radius:14px;background:linear-gradient(145deg,#302c68 0%,#1c204c 65%,#121936 100%);color:#fff;font:900 15px Manrope,sans-serif;letter-spacing:.8px;text-align:left;cursor:pointer}
+.word-row span{font-size:20px;color:#ffc75e;line-height:1}
+.word-detail{margin:-6px 0 0;padding:14px 16px;border-radius:0 0 14px 14px;background:#141a3a;color:#d6d2f0;font-size:13px;line-height:1.45}
+.word-detail small{display:block;margin-top:7px;color:#a5a2c8;font-style:italic}

@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { buildModeTiles, isPlayableMode } from "./modeTiles";
+
+const base = { campaignCompleted: 0, campaignTotal: 48 };
+
+describe("mode selection tiles", () => {
+  it("makes Solo and Play with Computer playable", () => {
+    const playable = buildModeTiles(base).filter((tile) => tile.playable).map((tile) => tile.id);
+    expect(playable).toEqual(["solo", "play-with-computer"]);
+  });
+
+  it("keeps only Play with Friend as Coming Soon", () => {
+    const friend = buildModeTiles(base).find((tile) => tile.id === "play-with-friend");
+    expect(friend?.playable).toBe(false);
+    expect(friend?.caption).toBe("Coming soon");
+    expect(isPlayableMode("play-with-friend")).toBe(false);
+    expect(isPlayableMode("play-with-computer")).toBe(true);
+  });
+
+  it("shows solo progress and clamps it to the level total", () => {
+    expect(buildModeTiles({ ...base, campaignCompleted: 3 })[0].caption).toBe("3 of 48 levels");
+    expect(buildModeTiles({ ...base, campaignCompleted: 99 })[0].caption).toBe("48 of 48 levels");
+  });
+
+  it("features only the Solo tile", () => {
+    const featured = buildModeTiles(base).filter((tile) => tile.featured);
+    expect(featured.map((tile) => tile.id)).toEqual(["solo"]);
+  });
+});

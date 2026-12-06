@@ -532,3 +532,10 @@
 .sound-toggle.is-on { background:linear-gradient(100deg,#ffdc83,#f1ad48); border-color:#ffe3a0; }
 .sound-toggle.is-on i { transform:translateX(22px); background:#2d2140; }
 .sound-toggle:focus-visible { outline:2px solid #ffd16b; outline-offset:3px; }
+
+/* Daily streak line under the daily challenge button */
+.streak-line{display:flex;flex-direction:column;align-items:center;gap:3px;margin:12px 0 0;font-size:13px;color:#a5a2c8;text-align:center}
+.streak-line strong{font-size:15px;color:#ffe3a0;font-weight:800}
+
+/* Star target shown during a campaign level */
+.star-target{margin-left:auto;font-size:11px;font-weight:800;letter-spacing:.3px;color:#ffe3a0}
