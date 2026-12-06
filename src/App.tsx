@@ -4,37 +4,24 @@ import { createPuzzle } from "./features/puzzle/generator";
 import { vocabulary } from "./features/vocabulary/catalog";
 import { buildVocabularyIndex } from "./features/vocabulary/normalize";
 import type { Difficulty, VocabularyRegister } from "./features/vocabulary/types";
+import { parseSave, recordDailyCompletion, recordLevelCompletion, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
 
 type PlayMode = "campaign" | "daily" | "endless" | "random" | "custom";
 type GameConfig = { mode: PlayMode; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5; requiredCount?: 3 | 4 | 5 | 6 | 7 };
 type HomePanel = "modes" | "daily" | "rewards" | "settings" | "custom" | null;
-type SaveData = { campaignLevel: number; stars: number; totalScore: number; completedDaily: string[]; endlessBest: number };
-const SAVE_KEY = "word-connect-save-v1";
 const registers: VocabularyRegister[] = ["General", "Medical", "School", "Market"];
 const difficulties: Difficulty[] = ["Beginner", "Intermediate", "Advanced", "Expert"];
 const lengths = [3, 4, 5] as const;
 const wordIndex = buildVocabularyIndex(vocabulary);
 
 function loadSave(): SaveData {
-  const fallback: SaveData = { campaignLevel: 1, stars: 0, totalScore: 0, completedDaily: [], endlessBest: 0 };
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw) as Partial<SaveData>;
-    return {
-      campaignLevel: Math.max(1, Number(parsed.campaignLevel) || 1),
-      stars: Math.max(0, Number(parsed.stars) || 0),
-      totalScore: Math.max(0, Number(parsed.totalScore) || 0),
-      completedDaily: Array.isArray(parsed.completedDaily) ? parsed.completedDaily.filter((value): value is string => typeof value === "string") : [],
-      endlessBest: Math.max(0, Number(parsed.endlessBest) || 0),
-    };
-  } catch {
-    return fallback;
-  }
+  try { return parseSave(localStorage.getItem(SAVE_KEY)); }
+  catch { return parseSave(null); }
 }
 
 function persistSave(save: SaveData) {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* Private browsing or storage quota: keep the current session playable. */ }
+  try { localStorage.setItem(SAVE_KEY, serializeSave(save)); }
+  catch { /* Private browsing or storage quota: keep the current session playable. */ }
 }
 
 function hashSeed(value: string): number {
@@ -107,7 +94,7 @@ function puzzleFor(config: GameConfig, level: number) {
   });
 }
 
-function HomeScreen({ onPlay, level, stars }: { onPlay: (config: GameConfig) => void; level: number; stars: number }) {
+function HomeScreen({ onPlay, level, stars, dailyCompleted }: { onPlay: (config: GameConfig) => void; level: number; stars: number; dailyCompleted: boolean }) {
   const [panel, setPanel] = useState<HomePanel>(null);
   const [heroSelection, setHeroSelection] = useState<number[]>([]);
   const [customLength, setCustomLength] = useState<"3" | "4" | "5">("4");
@@ -215,7 +202,7 @@ function HomeScreen({ onPlay, level, stars }: { onPlay: (config: GameConfig) => 
             <label>REQUIRED WORDS<select value={customRequiredCount} onChange={(event) => setCustomRequiredCount(event.target.value as "3" | "4" | "5" | "6" | "7")}>{[3, 4, 5, 6, 7].map((count) => <option key={count} value={count}>{count} words</option>)}</select></label>
             <button className="modal-primary" onClick={() => start({ mode: "custom", length: Number(customLength) as 3 | 4 | 5, register: customRegister, difficulty: customDifficulty, requiredCount: Number(customRequiredCount) as 3 | 4 | 5 | 6 | 7 })}>CREATE MY PUZZLE</button>
           </div>}
-          {panel === "daily" && <><p>Today's challenge is generated from the UTC date, so the same wheel is available throughout the day—even offline.</p><button className="modal-primary" onClick={() => start({ mode: "daily" })}>PLAY TODAY'S PUZZLE</button></>}
+          {panel === "daily" && <><p>{dailyCompleted ? "You have completed today's challenge. You can replay it, but daily points are awarded only once per date." : "Today's challenge is generated from the UTC date, so the same wheel is available throughout the day—even offline."}</p><button className="modal-primary" onClick={() => start({ mode: "daily" })}>{dailyCompleted ? "REPLAY TODAY'S PUZZLE" : "PLAY TODAY'S PUZZLE"}</button></>}
           {panel === "rewards" && <><p>Stars are earned by completing campaign levels. Your progress is saved on this device.</p><div className="reward-empty"><span>★</span><b>{stars} STARS COLLECTED</b><small>{level - 1} campaign levels completed</small></div></>}
           {panel === "settings" && <div className="setting-line"><span><b>Game settings</b></span></div>}
         </section>
@@ -409,19 +396,16 @@ export default function App() {
   };
   const completeDaily = (score: number) => {
     const today = new Date().toISOString().slice(0, 10);
-    const next = { ...save, totalScore: save.totalScore + score, completedDaily: save.completedDaily.includes(today) ? save.completedDaily : [...save.completedDaily, today] };
-    persistSave(next);
-    setSave(next);
+    const result = recordDailyCompletion(save, score, today);
+    persistSave(result.save);
+    setSave(result.save);
     setConfig(null);
   };
   const completeLevel = (score: number) => {
-    const next: SaveData = {
-      ...save,
-      campaignLevel: config?.mode === "campaign" ? save.campaignLevel + 1 : save.campaignLevel,
-      stars: config?.mode === "campaign" ? save.stars + 1 : save.stars,
-      totalScore: save.totalScore + score,
-      endlessBest: config?.mode === "endless" ? Math.max(save.endlessBest, endlessRound) : save.endlessBest,
-    };
+    const mode = config?.mode === "campaign" || config?.mode === "endless" || config?.mode === "random" || config?.mode === "custom"
+      ? config.mode
+      : "custom";
+    const next = recordLevelCompletion(save, mode, score, endlessRound);
     persistSave(next);
     setSave(next);
     if (config?.mode === "endless") setEndlessRound((round) => round + 1);
@@ -430,7 +414,7 @@ export default function App() {
     else setConfig(null);
   };
   useEffect(() => { persistSave(save); }, [save]);
-  if (!config) return <HomeScreen onPlay={startGame} level={save.campaignLevel} stars={save.stars} />;
+  if (!config) return <HomeScreen onPlay={startGame} level={save.campaignLevel} stars={save.stars} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} />;
   const activeLevel = config.mode === "campaign" ? save.campaignLevel : config.mode === "endless" ? endlessRound : 1;
   return <GameScreen key={config.mode + "-" + activeLevel + "-" + (config.mode === "random" ? endlessRound : "")} config={config} level={activeLevel} onHome={() => setConfig(null)} onLevelComplete={completeLevel} onDailyComplete={completeDaily} />;
 }
