@@ -57,7 +57,6 @@ test("lets the player backtrack before release and does not score mid-drag", asy
   await page.mouse.down();
   await page.mouse.move(centers[1].x, centers[1].y, { steps: 3 });
   await page.mouse.move(centers[2].x, centers[2].y, { steps: 3 });
-  await expect(tiles.filter({ has: page.locator(".active") })).toHaveCount(3).catch(() => undefined);
   await page.mouse.move(centers[1].x, centers[1].y, { steps: 3 });
   await expect(page.locator(".letter-tile.active")).toHaveCount(2);
   await page.mouse.move(centers[3].x, centers[3].y, { steps: 3 });
