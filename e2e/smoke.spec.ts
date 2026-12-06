@@ -48,3 +48,33 @@ test("keeps the wheel drag interaction usable at a narrow Android-sized viewport
   await page.mouse.up();
   await expect(page.locator(".feedback")).not.toHaveText("Drag through the letters to discover a word.");
 });
+
+
+test("opens every solo mode with a valid required-word set", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /play game/i }).click();
+  await expect(page.locator(".progress-copy strong")).toContainText("3");
+
+  await page.getByRole("button", { name: /back to home/i }).click();
+  await page.getByRole("button", { name: /modes/i }).click();
+  await page.getByRole("button", { name: /endless/i }).click();
+  await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
+
+  await page.getByRole("button", { name: /back to home/i }).click();
+  await page.getByRole("button", { name: /modes/i }).click();
+  await page.getByRole("button", { name: /random play/i }).click();
+  await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
+
+  await page.getByRole("button", { name: /back to home/i }).click();
+  await page.getByRole("button", { name: /modes/i }).click();
+  await page.getByRole("button", { name: /custom play/i }).click();
+  await page.getByLabel("REQUIRED WORDS").selectOption("7");
+  await page.getByRole("button", { name: /create my puzzle/i }).click();
+  await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
+
+  await page.getByRole("button", { name: /back to home/i }).click();
+  await page.getByRole("button", { name: /daily/i }).click();
+  await page.getByRole("button", { name: /play today's puzzle/i }).click();
+  await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
+});
