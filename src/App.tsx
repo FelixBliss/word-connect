@@ -73,7 +73,7 @@ function puzzleFor(config: GameConfig, level: number) {
   });
 }
 
-function HomeScreen({ onPlay, level, stars, dailyCompleted }: { onPlay: (config: GameConfig) => void; level: number; stars: number; dailyCompleted: boolean }) {
+function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted }: { onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean }) {
   const [panel, setPanel] = useState<HomePanel>(null);
   const [heroSelection, setHeroSelection] = useState<number[]>([]);
   const heroSelectionRef = useRef<number[]>([]);
@@ -160,7 +160,7 @@ function HomeScreen({ onPlay, level, stars, dailyCompleted }: { onPlay: (config:
         </nav>
       </section>
       {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={48} onBack={closePanel} onSelect={(mode) => mode === "solo" ? setPanel("levels") : start({ mode: "computer" })} /></div>
-        : panel === "levels" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose a level"><LevelsScreen current={level} starsByLevel={save.levelStars} onBack={() => setPanel("modes")} onPlay={(chosen) => { if (chosen === level) start({ mode: "campaign" }); }} /></div>
+        : panel === "levels" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose a level"><LevelsScreen current={level} starsByLevel={starsByLevel} onBack={() => setPanel("modes")} onPlay={(chosen) => { if (chosen === level) start({ mode: "campaign" }); }} /></div>
         : panel && <div className="home-modal-backdrop" role="presentation" onClick={closePanel}>
         <section className="home-modal" role="dialog" aria-modal="true" aria-labelledby="home-modal-title" onClick={(event) => event.stopPropagation()}>
           <button className="modal-close" onClick={closePanel} aria-label="Close">×</button>
@@ -470,7 +470,7 @@ export default function App() {
     else setConfig(null);
   };
   useEffect(() => { persistSave(save); }, [save]);
-  if (!config) return <HomeScreen onPlay={startGame} level={save.campaignLevel} stars={save.stars} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} />;
+  if (!config) return <HomeScreen onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} />;
   const activeLevel = config.mode === "campaign" ? save.campaignLevel : 1;
   return <GameScreen key={config.mode + "-" + activeLevel} config={config} level={activeLevel} onHome={() => setConfig(null)} onLevelComplete={completeLevel} onDailyComplete={completeDaily} />;
 }
