@@ -172,7 +172,7 @@ test("starts a playable computer challenge and keeps friend mode coming soon", a
   await page.getByRole("button", { name: /modes/i }).click();
   await page.getByRole("button", { name: /play with computer/i }).click();
   await expect(page.locator(".game-layout")).toHaveAttribute("aria-label", /computer/i);
-  await expect(page.getByText("VS COMPUTER")).toBeVisible();
+  await expect(page.locator(".top-pill")).toContainText("VS COMPUTER");
   await expect(page.locator(".computer-race")).toContainText("CPU 0/");
   await page.getByRole("button", { name: /back to home/i }).click();
   await page.getByRole("button", { name: /modes/i }).click();
