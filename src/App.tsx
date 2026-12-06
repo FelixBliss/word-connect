@@ -6,7 +6,7 @@ import { buildVocabularyIndex } from "./features/vocabulary/normalize";
 import type { Difficulty, VocabularyRegister } from "./features/vocabulary/types";
 
 type PlayMode = "campaign" | "daily" | "endless" | "random" | "custom";
-type GameConfig = { mode: PlayMode; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5 };
+type GameConfig = { mode: PlayMode; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5; requiredCount?: 3 | 4 | 5 | 6 | 7 };
 type HomePanel = "modes" | "daily" | "rewards" | "settings" | "custom" | null;
 type SaveData = { campaignLevel: number; stars: number; totalScore: number; completedDaily: string[]; endlessBest: number };
 const SAVE_KEY = "word-connect-save-v1";
@@ -43,48 +43,66 @@ function hashSeed(value: string): number {
   return hash >>> 0;
 }
 
+function createSoloPuzzle(options: Parameters<typeof createPuzzle>[0]) {
+  const requestedCount = Math.max(3, Math.min(options.requiredCount ?? 3, 7));
+  let lastError: unknown;
+  for (let count = requestedCount; count >= 3; count--) {
+    try {
+      return createPuzzle({ ...options, requiredCount: count });
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("Unable to generate a valid solo puzzle.");
+}
+
 function puzzleFor(config: GameConfig, level: number) {
   if (config.mode === "custom") {
-    return createPuzzle({
+    return createSoloPuzzle({
       targetLength: config.length ?? 4,
       register: config.register ?? "General",
       difficulty: config.difficulty ?? "Beginner",
-      seed: hashSeed([config.length, config.register, config.difficulty, Date.now()].join("-")),
+      requiredCount: config.requiredCount ?? 3,
+      seed: hashSeed([config.length, config.register, config.difficulty, config.requiredCount, Date.now()].join("-")),
     });
   }
   if (config.mode === "daily") {
     const date = new Date().toISOString().slice(0, 10);
     const seed = hashSeed("word-connect-daily-" + date);
-    return createPuzzle({
+    return createSoloPuzzle({
       targetLength: lengths[seed % lengths.length],
       register: registers[Math.floor(seed / 7) % registers.length],
       difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
+      requiredCount: 3 + (seed % 5),
       seed,
     });
   }
   if (config.mode === "random") {
     const seed = Math.floor(Math.random() * 0xffffffff);
-    return createPuzzle({
+    return createSoloPuzzle({
       targetLength: lengths[seed % lengths.length],
       register: registers[Math.floor(seed / 7) % registers.length],
       difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
+      requiredCount: 3 + (seed % 5),
       seed,
     });
   }
   if (config.mode === "endless") {
     const seed = (level * 7919 + 20261206) >>> 0;
-    return createPuzzle({
+    return createSoloPuzzle({
       targetLength: lengths[(level - 1) % lengths.length],
       register: registers[Math.floor((level - 1) / 3) % registers.length],
       difficulty: difficulties[Math.min(3, Math.floor((level - 1) / 12))],
+      requiredCount: 3 + ((level - 1) % 5),
       seed,
     });
   }
   const index = (level - 1) % 48;
-  return createPuzzle({
+  return createSoloPuzzle({
     targetLength: lengths[Math.floor(index / 4) % lengths.length],
     register: registers[index % registers.length],
     difficulty: difficulties[Math.floor(index / 12) % difficulties.length],
+    requiredCount: 3 + ((level - 1) % 5),
     seed: (level * 104729 + 20261206) >>> 0,
   });
 }
@@ -95,6 +113,7 @@ function HomeScreen({ onPlay, level, stars }: { onPlay: (config: GameConfig) => 
   const [customLength, setCustomLength] = useState<"3" | "4" | "5">("4");
   const [customRegister, setCustomRegister] = useState<VocabularyRegister>("General");
   const [customDifficulty, setCustomDifficulty] = useState<Difficulty>("Beginner");
+  const [customRequiredCount, setCustomRequiredCount] = useState<"3" | "4" | "5" | "6" | "7">("3");
   const heroSelectionRef = useRef<number[]>([]);
   const letters = ["C", "O", "N", "N", "E", "C", "T"];
   const nodes = letters.map((letter, index) => {
@@ -193,7 +212,8 @@ function HomeScreen({ onPlay, level, stars }: { onPlay: (config: GameConfig) => 
             <label>WORD LENGTH<select value={customLength} onChange={(event) => setCustomLength(event.target.value as "3" | "4" | "5")}><option value="3">3 letters</option><option value="4">4 letters</option><option value="5">5 letters</option></select></label>
             <label>CATEGORY<select value={customRegister} onChange={(event) => setCustomRegister(event.target.value as VocabularyRegister)}>{registers.map((register) => <option key={register}>{register}</option>)}</select></label>
             <label>DIFFICULTY<select value={customDifficulty} onChange={(event) => setCustomDifficulty(event.target.value as Difficulty)}>{difficulties.map((difficulty) => <option key={difficulty}>{difficulty}</option>)}</select></label>
-            <button className="modal-primary" onClick={() => start({ mode: "custom", length: Number(customLength) as 3 | 4 | 5, register: customRegister, difficulty: customDifficulty })}>CREATE MY PUZZLE</button>
+            <label>REQUIRED WORDS<select value={customRequiredCount} onChange={(event) => setCustomRequiredCount(event.target.value as "3" | "4" | "5" | "6" | "7")}>{[3, 4, 5, 6, 7].map((count) => <option key={count} value={count}>{count} words</option>)}</select></label>
+            <button className="modal-primary" onClick={() => start({ mode: "custom", length: Number(customLength) as 3 | 4 | 5, register: customRegister, difficulty: customDifficulty, requiredCount: Number(customRequiredCount) as 3 | 4 | 5 | 6 | 7 })}>CREATE MY PUZZLE</button>
           </div>}
           {panel === "daily" && <><p>Today's challenge is generated from the UTC date, so the same wheel is available throughout the day—even offline.</p><button className="modal-primary" onClick={() => start({ mode: "daily" })}>PLAY TODAY'S PUZZLE</button></>}
           {panel === "rewards" && <><p>Stars are earned by completing campaign levels. Your progress is saved on this device.</p><div className="reward-empty"><span>★</span><b>{stars} STARS COLLECTED</b><small>{level - 1} campaign levels completed</small></div></>}

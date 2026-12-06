@@ -53,7 +53,7 @@ export function createPuzzle(options: {
   seed: number;
   requiredCount?: number;
 }): PuzzleDefinition {
-  const requiredCount = Math.max(2, Math.min(options.requiredCount ?? 3, 4));
+  const requiredCount = Math.max(3, Math.min(options.requiredCount ?? 3, 7));
   const filter: VocabularyFilter = { length: options.targetLength, register: options.register, difficulty: options.difficulty };
   const candidates = eligibleVocabulary(filter);
   if (candidates.length < requiredCount) {
@@ -64,8 +64,12 @@ export function createPuzzle(options: {
   const ordered = seededShuffle(candidates, random);
   let selected: VocabularyEntry[] | undefined;
   let letters: string[] | undefined;
+  let visitedNodes = 0;
+  const searchBudget = 50000;
 
   const choose = (start: number, group: VocabularyEntry[]): boolean => {
+    visitedNodes += 1;
+    if (visitedNodes > searchBudget) return false;
     if (group.length === requiredCount) {
       const pool = tilePool(group.map((entry) => entry.normalized));
       const maxWheelLength = options.targetLength + (options.targetLength === 5 ? 6 : 4);
@@ -76,7 +80,7 @@ export function createPuzzle(options: {
       }
       return false;
     }
-    for (let i = start; i <= ordered.length - (requiredCount - group.length); i++) {
+    for (let i = start; i <= ordered.length - (requiredCount - group.length) && visitedNodes <= searchBudget; i++) {
       if (choose(i + 1, [...group, ordered[i]])) return true;
     }
     return false;
@@ -109,7 +113,7 @@ export function createPuzzle(options: {
 
 export function validatePuzzle(puzzle: PuzzleDefinition): string[] {
   const errors: string[] = [];
-  if (puzzle.requiredWords.length < 2) errors.push("A puzzle needs at least two required words.");
+  if (puzzle.requiredWords.length < 3 || puzzle.requiredWords.length > 7) errors.push("A solo puzzle needs between three and seven required answers.");
   for (const word of puzzle.requiredWords) {
     if (normalizeWord(word) !== word || word.length !== puzzle.targetLength) errors.push(`Invalid required answer: ${word}`);
     if (!canBuild(word, puzzle.letters)) errors.push(`Required answer cannot be built from wheel: ${word}`);
