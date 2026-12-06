@@ -747,3 +747,7 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 .app-shell .bottom-icon{border-radius:50%;background:#29265f;box-shadow:0 0 14px #a978ff55}
 .app-shell .complete-banner{border-radius:24px;border-color:#63eaff;background:linear-gradient(110deg,#172c55,#292052)}
 @media(max-width:480px){.app-shell{padding-left:12px;padding-right:12px}.app-shell .crossword-stage{min-height:168px}.app-shell .crossword-board{gap:3px}.app-shell .crossword-cell{width:clamp(19px,5.2vw,25px);height:clamp(19px,5.2vw,25px);font-size:9px}.app-shell .wheel-section{padding:13px 10px 15px}}
+
+.app-shell .section-heading{gap:10px}
+.app-shell .info-icon-button{flex:0 0 23px;width:23px;height:23px;margin-left:auto;border-radius:50%;border:1px solid #a88bff;background:radial-gradient(circle at 30% 20%,#5a4d9c,#211f50);color:#f3eaff;font:800 12px Manrope,sans-serif;box-shadow:0 0 12px #a978ff55;cursor:pointer}
+.app-shell .board-info{margin:0 0 12px;padding:9px 12px;border:1px solid #6250a0;border-radius:13px;background:#111a3bd9;color:#c8c8ed;font-size:10px;line-height:1.5;box-shadow:inset 0 1px #ffffff12}
