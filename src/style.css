@@ -300,3 +300,24 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 @media(prefers-reduced-motion:reduce) {
   .home-shell .hero-letter.is-selected { filter:none; }
 }
+
+
+/* Real game loop: learning feedback and custom setup */
+.word-learning{display:flex;flex-direction:column;gap:5px;margin-top:10px;padding:11px 13px;border:1px solid #3d766f;border-radius:11px;background:linear-gradient(135deg,#153b3b,#172f43);animation:learn-in .22s ease-out}
+.word-learning strong{font:800 13px Manrope,sans-serif;letter-spacing:1px;color:#8cebd0}
+.word-learning span{font-size:10px;line-height:1.45;color:#d6e7e8}
+.word-learning small{font-size:9px;line-height:1.45;color:#9db9c0}
+@keyframes learn-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.custom-controls{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.custom-controls label{display:flex;flex-direction:column;gap:6px;color:#c8c5e7;font-size:8px;font-weight:800;letter-spacing:1.4px}
+.custom-controls select{width:100%;min-height:42px;padding:0 12px;border:1px solid #514b7e;border-radius:10px;background:#171a3d;color:#f6f2ff;font:600 12px 'DM Sans',sans-serif;outline:none}
+.custom-controls select:focus{border-color:#ffc75e;box-shadow:0 0 0 3px #ffc75e22}
+.custom-controls .modal-primary{margin-top:4px}
+.modal-options{max-height:min(55vh,440px);overflow-y:auto}
+.modal-options button{transition:transform .15s,border-color .15s}
+.modal-options button:active{transform:scale(.985)}
+.answer-slot{transition:background .2s,border-color .2s,transform .2s}
+.answer-slot.found{animation:answer-pop .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes answer-pop{0%{transform:scale(.94)}65%{transform:scale(1.04)}100%{transform:scale(1)}}
+.submit-button:not(:disabled){cursor:pointer}
+@media(max-width:380px){.custom-controls{gap:9px}.home-modal{padding:23px 18px}.word-learning{padding:9px 10px}}
