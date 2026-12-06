@@ -23,9 +23,27 @@ function sanitizeLevelStars(value: unknown): Record<string, number> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   const result: Record<string, number> = {};
   for (const [level, rating] of Object.entries(value as Record<string, unknown>)) {
-    if (!/^[1-9]\d*$/.test(level)) continue;
+    if (!/^[1-9]\\d*$/.test(level)) continue;
     const stars = safeInteger(rating);
     if (stars >= 1 && stars <= 3) result[level] = stars;
+  }
+  return result;
+}
+
+/** Older saves stored only a total star count. Reconstruct one star per cleared level. */
+function migrateLegacyStars(campaignLevel: number, legacyStars: number): Record<string, number> {
+  const result: Record<string, number> = {};
+  let remaining = legacyStars;
+  for (let level = 1; level < campaignLevel && remaining > 0; level++) {
+    result[String(level)] = 1;
+    remaining--;
+  }
+  // Preserve extra legacy stars where possible without inventing stars for locked levels.
+  for (let level = 1; level < campaignLevel && remaining > 0; level++) {
+    const key = String(level);
+    const extra = Math.min(2, remaining);
+    result[key] = (result[key] ?? 1) + extra;
+    remaining -= extra;
   }
   return result;
 }
@@ -36,13 +54,18 @@ export function parseSave(raw: string | null): SaveData {
     const parsed = JSON.parse(raw) as Partial<SaveData>;
     const completedDaily = Array.isArray(parsed.completedDaily)
       ? [...new Set(parsed.completedDaily.filter((value): value is string =>
-          typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)))]
+          typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value)))]
       : [];
-    const levelStars = sanitizeLevelStars(parsed.levelStars);
-    const hasLevelStars = Object.keys(levelStars).length > 0;
+    const campaignLevel = safeInteger(parsed.campaignLevel, 1);
+    const legacyStars = safeInteger(parsed.stars);
+    const storedLevelStars = sanitizeLevelStars(parsed.levelStars);
+    const levelStars = Object.keys(storedLevelStars).length > 0
+      ? storedLevelStars
+      : migrateLegacyStars(campaignLevel, legacyStars);
+    const totalStars = Object.values(levelStars).reduce((sum, rating) => sum + rating, 0);
     return {
-      campaignLevel: safeInteger(parsed.campaignLevel, 1),
-      stars: hasLevelStars ? Object.values(levelStars).reduce((sum, rating) => sum + rating, 0) : safeInteger(parsed.stars),
+      campaignLevel,
+      stars: totalStars || legacyStars,
       totalScore: safeInteger(parsed.totalScore),
       completedDaily,
       endlessBest: safeInteger(parsed.endlessBest),
