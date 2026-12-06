@@ -7,6 +7,8 @@ test("opens the real Word Connect campaign from the home screen", async ({ page 
   await page.getByRole("button", { name: /play game/i }).click();
   await expect(page.getByRole("heading", { name: "Find the hidden words" })).toBeVisible();
   await expect(page.locator(".progress-card")).toContainText("PUZZLE PROGRESS");
+  await expect(page.locator(".crossword-board")).toBeVisible();
+  await expect(page.locator(".crossword-cell.junction").first()).toBeVisible();
   expect(await page.locator(".letter-tile").count()).toBeGreaterThanOrEqual(5);
 });
 
@@ -80,7 +82,7 @@ test("opens every solo mode with a valid required-word set", async ({ page }) =>
 });
 
 
-test("campaign progression falls back to a compatible answer count for sparse categories", async ({ page }) => {
+test("campaign keeps the configured required-word count when the category supports it", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("word-connect-save-v1", JSON.stringify({
       campaignLevel: 4,
@@ -94,7 +96,7 @@ test("campaign progression falls back to a compatible answer count for sparse ca
   await page.getByRole("button", { name: /play game/i }).click();
   await expect(page.locator(".intro")).toContainText("MARKET");
   await expect(page.locator(".intro")).toContainText("BEGINNER");
-  await expect(page.locator(".progress-copy strong")).toContainText("0/4");
+  await expect(page.locator(".progress-copy strong")).toContainText("0/6");
 });
 
 

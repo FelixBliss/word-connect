@@ -258,17 +258,6 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
   };
 
   useEffect(() => {
-    const onPointerUp = () => finishWord();
-    const onPointerCancel = () => finishWord();
-    window.addEventListener("pointerup", onPointerUp);
-    window.addEventListener("pointercancel", onPointerCancel);
-    return () => {
-      window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerCancel);
-    };
-  });
-
-  useEffect(() => {
     if (game.completed && !completedRef.current) {
       completedRef.current = true;
       setMessage("Puzzle complete. Your next level is ready.");
@@ -295,13 +284,42 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
     pathRef.current = next;
     setSelected(next);
   };
-  const moveWheelPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!dragging.current) return;
-    const target = document.elementFromPoint(event.clientX, event.clientY);
-    const tile = target?.closest<HTMLElement>(".letter-tile");
-    const tileId = tile?.dataset.tileId;
-    if (tileId) addTile(tileId);
-  };
+
+  useEffect(() => {
+    const onPointerMove = (event: PointerEvent) => {
+      if (!dragging.current) return;
+      const wheel = wheelRef.current;
+      if (!wheel) return;
+      // Hit-test the actual tile rectangles rather than relying on event.target.
+      // Pointer capture retargets events to the wheel on mobile browsers, so
+      // elementFromPoint/event.target can be unreliable during a swipe.
+      const tiles = wheel.querySelectorAll<HTMLButtonElement>(".letter-tile");
+      for (const tile of Array.from(tiles)) {
+        const bounds = tile.getBoundingClientRect();
+        if (event.clientX < bounds.left || event.clientX > bounds.right ||
+            event.clientY < bounds.top || event.clientY > bounds.bottom) continue;
+        const tileId = tile.dataset.tileId;
+        if (tileId) addTile(tileId);
+        return;
+      }
+    };
+    const onPointerUp = () => finishWord();
+    const onPointerCancel = () => {
+      if (!dragging.current) return;
+      dragging.current = false;
+      pathRef.current = [];
+      setSelected([]);
+      setMessage("Selection cancelled. Try again.");
+    };
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerCancel);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerCancel);
+    };
+  });
   const submitKeyboardWord = () => {
     if (dragging.current) finishWord();
     else if (pathRef.current.length) { dragging.current = true; finishWord(); }
@@ -368,7 +386,7 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
         </section>
         <section className="wheel-section">
           <div className="wheel-heading"><span>CONNECT THE LETTERS</span><button className="text-button" onClick={shuffle} disabled={game.completed}>↻ Shuffle</button></div>
-          <div className="wheel-wrap" ref={wheelRef} onPointerMove={moveWheelPointer}><div className="wheel-ring" aria-hidden="true" /><svg className="wheel-connect-path" viewBox="0 0 100 100" aria-hidden="true"><polyline points={selectedPath} fill="none" stroke="#ffd477" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <div className="wheel-wrap" ref={wheelRef}><div className="wheel-ring" aria-hidden="true" /><svg className="wheel-connect-path" viewBox="0 0 100 100" aria-hidden="true"><polyline points={selectedPath} fill="none" stroke="#ffd477" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
             <div className="word-preview" aria-live="polite"><span className="preview-label">YOUR WORD</span><strong>{currentWord || " "}</strong><span className="preview-hint">{currentWord ? "Release to submit" : "Drag to connect"}</span></div>
             {game.tiles.map((tile, index) => {
               const pos = wheelPositions[index];
