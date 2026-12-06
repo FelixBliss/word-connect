@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { createGame, submitTilePath, type GameState } from "./game/engine";
+import { createGame, submitTilePath, updateTilePath, type GameState } from "./game/engine";
 import { createPuzzle } from "./features/puzzle/generator";
 import { buildCrosswordLayout } from "./features/board/crossword";
 import { vocabulary } from "./features/vocabulary/catalog";
@@ -275,7 +275,8 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
   };
   const addTile = (id: string) => {
     if (!dragging.current || pathRef.current.includes(id)) return;
-    const next = [...pathRef.current, id];
+    const next = updateTilePath(pathRef.current, id);
+    if (next === pathRef.current) return;
     pathRef.current = next;
     setSelected(next);
   };
@@ -442,7 +443,7 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
                 }}>{tile.letter}</button>;
             })}
           </div>
-          <p className="interaction-note">Touch and drag across letters · Release to submit · Tiles reset for each word</p>
+          <p className="interaction-note">Drag to connect · Backtrack to correct · Release to submit</p>
           <div className={"feedback " + (game.completed ? "success" : "")} role="status">{message}</div>
           {hint && <div className="hint-message">💡 {hint}</div>}
           {foundEntry && <div className="word-learning"><strong>{foundEntry.spelling}</strong><span>{foundEntry.definition}</span><small>Example: {foundEntry.example}</small></div>}
