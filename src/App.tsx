@@ -215,6 +215,8 @@ const positions = (count: number) => Array.from({ length: count }, (_, index) =>
 function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }: { config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number) => void; onDailyComplete: (score: number) => void }) {
   const [puzzle] = useState(() => puzzleFor(config, level));
   const [game, setGame] = useState<GameState>(() => createGame(puzzle));
+  const gameRef = useRef(game);
+  gameRef.current = game;
   const [selected, setSelected] = useState<string[]>([]);
   const [message, setMessage] = useState("Drag through the letters to discover a word.");
   const [hint, setHint] = useState("");
@@ -241,7 +243,7 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
     pathRef.current = [];
     setSelected([]);
     if (!path.length) return;
-    const submitted = submitTilePath(game, path);
+    const submitted = submitTilePath(gameRef.current, path);
     const result = submitted.result;
     if (result.status === "required") {
       setLastFound(result.word);
@@ -319,7 +321,7 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete }:
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerCancel);
     };
-  });
+  }, []);
   const submitKeyboardWord = () => {
     if (dragging.current) finishWord();
     else if (pathRef.current.length) { dragging.current = true; finishWord(); }
