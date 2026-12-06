@@ -535,6 +535,8 @@
 
 /* Daily streak line under the daily challenge button */
 .streak-line{display:flex;flex-direction:column;align-items:center;gap:3px;margin:12px 0 0;font-size:13px;color:#a5a2c8;text-align:center}
+.mission-line{display:flex;flex-direction:column;align-items:center;gap:3px;margin:12px 0 0;font-size:13px;color:#a5a2c8;text-align:center}
+.mission-line strong{font-size:15px;color:#ffe3a0;font-weight:800}
 .streak-line strong{font-size:15px;color:#ffe3a0;font-weight:800}
 
 /* Star target shown during a campaign level */
