@@ -7,6 +7,9 @@ type HomePanel = "modes" | "daily" | "rewards" | "settings" | null;
 function HomeScreen({ onPlay }: { onPlay: () => void }) {
   const [panel, setPanel] = useState<HomePanel>(null);
   const [light, setLight] = useState(false);
+  const [heroSelection, setHeroSelection] = useState<number[]>([]);
+  const heroWheelRef = useRef<HTMLDivElement>(null);
+  const heroSelectionRef = useRef<number[]>([]);
   const letters = ["C", "O", "N", "N", "E", "C", "T"];
   const nodes = letters.map((letter, index) => {
     const angle = (Math.PI * 2 * index) / letters.length - Math.PI / 2;
@@ -14,6 +17,41 @@ function HomeScreen({ onPlay }: { onPlay: () => void }) {
   });
   const path = nodes;
   const closePanel = () => setPanel(null);
+  const pickHeroLetter = (event: React.PointerEvent<HTMLDivElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - bounds.left) / bounds.width) * 100;
+    const y = ((event.clientY - bounds.top) / bounds.height) * 100;
+    let nearest = -1;
+    let distance = Infinity;
+    nodes.forEach((node) => {
+      const nextDistance = Math.hypot(node.x - x, node.y - y);
+      if (nextDistance < distance) { distance = nextDistance; nearest = node.index; }
+    });
+    return distance <= 12 ? nearest : -1;
+  };
+  const beginHeroDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    const index = pickHeroLetter(event);
+    if (index < 0) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const next = [index];
+    heroSelectionRef.current = next;
+    setHeroSelection(next);
+    if (navigator.vibrate) navigator.vibrate(8);
+  };
+  const moveHeroDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    const index = pickHeroLetter(event);
+    if (index < 0 || heroSelectionRef.current.includes(index)) return;
+    const next = [...heroSelectionRef.current, index];
+    heroSelectionRef.current = next;
+    setHeroSelection(next);
+    if (navigator.vibrate) navigator.vibrate(5);
+  };
+  const endHeroDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+  };
+  const heroLine = heroSelection.map((index) => nodes[index]).filter(Boolean);
 
   return (
     <main className={"home-shell " + (light ? "home-light" : "")}>
@@ -27,16 +65,25 @@ function HomeScreen({ onPlay }: { onPlay: () => void }) {
 
       <section className="home-hero">
         <div className="orbit-kicker"><span /> A LITTLE DAILY BRAIN MAGIC <span /></div>
-        <div className="hero-wheel" aria-label="Decorative letter wheel showing C O N N E C T">
+        <div
+          className={"hero-wheel " + (heroSelection.length ? "hero-wheel-active" : "")}
+          ref={heroWheelRef}
+          aria-label="Interactive letter wheel. Touch and drag across the letters to spell CONNECT."
+          onPointerDown={beginHeroDrag}
+          onPointerMove={moveHeroDrag}
+          onPointerUp={endHeroDrag}
+          onPointerCancel={endHeroDrag}
+        >
           <div className="hero-orbit orbit-one" />
           <div className="hero-orbit orbit-two" />
           <div className="hero-dash" />
           <svg className="hero-path" viewBox="0 0 100 100" aria-hidden="true">
             <polyline className="hero-path-line" points={path.map((node) => node.x + "," + node.y).join(" ")} fill="none" stroke="#ffc75e" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" pathLength="1" />
             {path.map((node) => <circle key={node.index} cx={node.x} cy={node.y} r="1.6" fill="#ffe3a0" />)}
+            {heroLine.length > 1 && <polyline className="hero-selection-line" points={heroLine.map((node) => node.x + "," + node.y).join(" ")} fill="none" stroke="#fff0b2" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />}
           </svg>
-          <div className="hero-hub"><span>MAKE</span><strong>WORD</strong><span>MAGIC</span></div>
-          {nodes.map((node) => <div className={"hero-letter letter-" + node.index} key={node.index} style={{ left: node.x + "%", top: node.y + "%" }}>{node.letter}</div>)}
+          <div className="hero-hub"><span>{heroSelection.length ? "YOUR WORD" : "MAKE"}</span><strong>{heroSelection.map((index) => letters[index]).join("") || "WORD"}</strong><span>{heroSelection.length === 7 ? "NICE!" : "MAGIC"}</span></div>
+          {nodes.map((node) => <div className={"hero-letter letter-" + node.index + (heroSelection.includes(node.index) ? " is-selected" : "")} key={node.index} style={{ left: node.x + "%", top: node.y + "%" }}>{node.letter}</div>)}
           <div className="wheel-glint glint-a" /><div className="wheel-glint glint-b" />
         </div>
         <div className="home-title-lockup"><span>WORD</span><strong>CONNECT</strong></div>
