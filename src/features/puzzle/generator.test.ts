@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createPuzzle, isWordBuildable, validatePuzzle } from "./generator";
+import { createPuzzle, getPuzzleShuffleAnalysis, isWordBuildable, validatePuzzle } from "./generator";
 import { buildCrosswordLayout } from "../board/crossword";
 
 describe("shared-wheel puzzle generation", () => {
@@ -36,7 +36,7 @@ describe("shared-wheel puzzle generation", () => {
   });
   it("keeps bonus words optional and buildable", () => {
     const puzzle = createPuzzle({ targetLength: 3, register: "General", difficulty: "Beginner", seed: 7 });
-    expect(puzzle.bonusWords.every((word) => isWordBuildable(word, puzzle.letters))).toBe(true);
+    expect(puzzle.bonusWords.every((word) => isWordBuildable(word, puzzle.letters))).toBe(true);\n    expect(puzzle.bonusWords.every((word) => [3, 4, 5].includes(word.length))).toBe(true);\n    const analysis = getPuzzleShuffleAnalysis(puzzle);\n    expect(analysis.total).toBe(puzzle.requiredWords.length + puzzle.bonusWords.length);
     expect(puzzle.bonusWords.some((word) => !puzzle.requiredWords.includes(word))).toBe(true);
   });
 });
