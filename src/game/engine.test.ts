@@ -31,6 +31,30 @@ describe("shared wheel puzzle engine", () => {
     expect(state.foundBonus).toContain("CATER");
   });
 
+  it("awards each bonus word once and never lets it fill a required slot", () => {
+    let state = createGame(starterPuzzle);
+    const first = submitTilePath(state, pathFor("CATER"));
+    expect(first.result.status).toBe("bonus");
+    state = first.state;
+    expect(state.foundBonus).toEqual(["CATER"]);
+    expect(state.foundRequired).toEqual([]);
+    expect(state.completed).toBe(false);
+    const scoreAfterFirstDiscovery = state.score;
+    const repeated = submitTilePath(state, pathFor("CATER"));
+    expect(repeated.result.status).toBe("duplicate");
+    expect(repeated.state.score).toBe(scoreAfterFirstDiscovery);
+    expect(repeated.state.foundBonus).toEqual(["CATER"]);
+    expect(repeated.state.foundRequired).toEqual([]);
+    expect(repeated.state.completed).toBe(false);
+  });
+
+  it("does not count a required answer as a bonus discovery", () => {
+    const { state, result } = submitTilePath(createGame(starterPuzzle), pathFor("CARE"));
+    expect(result.status).toBe("required");
+    expect(state.foundRequired).toEqual(["CARE"]);
+    expect(state.foundBonus).toEqual([]);
+  });
+
   it("rejects selecting one tile twice in a submission", () => {
     const initial = createGame(starterPuzzle);
     const { state, result } = submitTilePath(initial, ["tile-0", "tile-1", "tile-0"]);
