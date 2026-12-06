@@ -902,3 +902,74 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 @media(prefers-reduced-motion:reduce){
   .app-shell .crossword-cell,.app-shell .letter-tile{transition:none!important;animation:none!important}
 }
+
+
+/* ---- Home refinements (PR #17): flat glow hero, raised title, balanced star counter, larger feature icons ---- */
+.home-shell .hero-letter {
+  background: linear-gradient(160deg,#ffe08a,#ffb64d);
+  border: 2px solid #ffe6a0;
+  color: #2a1b3d;
+  box-shadow: 0 0 16px #ffc45d77;
+  text-shadow: none;
+}
+.home-shell .hero-letter.is-selected {
+  background: linear-gradient(160deg,#e7ffff,#5be5f4);
+  border-color: #d9fdff;
+  color: #102344;
+  box-shadow: 0 0 0 4px #5be5f433, 0 0 26px #5be5f4cc;
+}
+.home-shell .hero-hub {
+  background: radial-gradient(circle at 50% 45%,#ffe08a,#ffb64d);
+  border: 2px solid #ffe6a0;
+  box-shadow: 0 0 30px #ffc45d88;
+}
+.home-shell .star-counter {
+  min-width: 0;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 18px;
+}
+.home-shell .hero-wheel { margin-top: 0; }
+.home-shell .home-title-lockup {
+  margin-top: 6px;
+  text-shadow: 0 0 22px #b59cff66;
+}
+.home-shell .home-title-lockup>span { color: #fff8ee; }
+.home-shell .home-title-lockup strong { filter: drop-shadow(0 0 12px #ffc85e66); }
+.home-shell .feature-card strong { display: block !important; font-size: 11px; letter-spacing: 1.6px; }
+.home-shell .feature-icon { width: 52px; height: 52px; border-radius: 17px; }
+.home-shell .feature-icon:before { inset: 13px; }
+.home-shell .mode-card .feature-icon:before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2v-13ZM9 4.5v13M15 6.5v13'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2v-13ZM9 4.5v13M15 6.5v13'/%3E%3C/svg%3E");
+}
+
+/* Home layout v2: title sits above the centred wheel; flatter cards and icons; clear gap above the feature row */
+.home-shell .home-hero { justify-content:center; padding-top:clamp(12px,2.6vh,24px); }
+.home-shell .home-title-lockup { margin:0 0 clamp(12px,2.2vh,20px); }
+.home-shell .hero-wheel { margin:0 auto; }
+.home-shell .home-actions { margin-top:clamp(34px,5.5vh,50px); }
+.home-shell .play-cta { box-shadow:0 3px 0 #a76c2b,0 8px 16px #03081755; }
+.home-shell .play-cta:active { transform:translateY(2px); box-shadow:0 1px 0 #a76c2b,0 4px 10px #03081755; }
+.home-shell .home-feature-row { margin-top:28px; gap:12px; }
+.home-shell .feature-card {
+  min-height:84px;
+  background:#181d43;
+  border:1px solid #ffffff14;
+  box-shadow:0 6px 16px #02061747;
+}
+.home-shell .feature-card:active { transform:none; background:#1f2550; }
+.home-shell .feature-icon,
+.home-shell .mode-card .feature-icon,
+.home-shell .daily-card .feature-icon,
+.home-shell .reward-card .feature-icon {
+  width:44px;height:44px;border-radius:14px;box-shadow:none;filter:none;
+}
+.home-shell .feature-icon:before { filter:none; }
+.home-shell .mode-card .feature-icon { background:#5b4fd0; }
+.home-shell .daily-card .feature-icon { background:#d9587a; }
+.home-shell .reward-card .feature-icon { background:#e3a64a; }
+@media (max-height:760px) {
+  .home-shell .home-actions { margin-top:26px; }
+  .home-shell .home-feature-row { margin-top:20px; }
+}

@@ -138,6 +138,8 @@ function HomeScreen({ onPlay, level, stars, dailyCompleted }: { onPlay: (config:
   };
   const endHeroDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    heroSelectionRef.current = [];
+    setHeroSelection([]);
   };
   const heroLine = heroSelection.map((index) => nodes[index]).filter(Boolean);
   const closePanel = () => setPanel(null);
@@ -153,6 +155,7 @@ function HomeScreen({ onPlay, level, stars, dailyCompleted }: { onPlay: (config:
         <button className="home-settings" aria-label="Settings" onClick={() => setPanel("settings")}>⚙</button>
       </header>
       <section className="home-hero">
+        <div className="home-title-lockup"><span>WORD</span><strong>CONNECT</strong></div>
         <div className={"hero-wheel " + (heroSelection.length ? "hero-wheel-active" : "")}
           aria-label="Interactive letter wheel. Touch and drag across the letters to spell CONNECT."
           onPointerDown={beginHeroDrag} onPointerMove={moveHeroDrag} onPointerUp={endHeroDrag} onPointerCancel={endHeroDrag}>
@@ -166,7 +169,6 @@ function HomeScreen({ onPlay, level, stars, dailyCompleted }: { onPlay: (config:
           {nodes.map((node) => <div className={"hero-letter letter-" + node.index + (heroSelection.includes(node.index) ? " is-selected" : "")} key={node.index} style={{ left: node.x + "%", top: node.y + "%" }}>{node.letter}</div>)}
           <div className="wheel-glint glint-a" /><div className="wheel-glint glint-b" />
         </div>
-        <div className="home-title-lockup"><span>WORD</span><strong>CONNECT</strong></div>
       </section>
       <section className="home-actions">
         <button className="play-cta" onClick={() => start({ mode: "campaign" })}>
