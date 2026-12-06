@@ -1,6 +1,7 @@
 import "./modes.css";
 import { CAMPAIGN_LEVELS, levelSpec, levelState } from "../features/modes/levels";
 import { ModeIcon } from "../components/ModeIcon";
+import { CosmosStars } from "../components/CosmosStars";
 
 export type LevelsScreenProps = {
   /** The next level the player has to beat. Levels below it are done; levels above it are locked. */
@@ -21,6 +22,7 @@ export function LevelsScreen({ current, onBack, onPlay }: LevelsScreenProps) {
 
   return (
     <section className="modes levels" aria-labelledby="levels-title">
+      <CosmosStars />
       <header className="modes-header">
         <button type="button" className="modes-back" aria-label="Back to modes" onClick={onBack}><ModeIcon id="back" size={23} /></button>
         <div><span className="modes-kicker">SOLO</span><h2 id="levels-title">Choose a level</h2></div>

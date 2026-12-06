@@ -1,6 +1,7 @@
 import "./modes.css";
 import { buildModeTiles, isPlayableMode, type ModeTile, type ModeTileId, type PlayableModeId } from "../features/modes/modeTiles";
 import { ModeIcon } from "../components/ModeIcon";
+import { CosmosStars } from "../components/CosmosStars";
 
 export type ModesScreenProps = {
   campaignCompleted: number;
@@ -20,6 +21,7 @@ export function ModesScreen({ campaignCompleted, campaignTotal, onSelect, onBack
 
   return (
     <section className="modes" aria-labelledby="modes-title">
+      <CosmosStars />
       <header className="modes-header">
         <button type="button" className="modes-back" aria-label="Back to home" onClick={onBack}><ModeIcon id="back" size={23} /></button>
         <div><span className="modes-kicker">WORD CONNECT</span><h2 id="modes-title">Choose your mode</h2></div>

@@ -1,64 +1,58 @@
-.modes-overlay{position:fixed;inset:0;z-index:1000;overflow-y:auto;background:#0b1424;overscroll-behavior:contain}
+/* Mode select and level select: the home screen's look (deep violet sky, twinkling stars, gold and dark-violet cards). */
+.modes-overlay{position:fixed;inset:0;z-index:1000;overflow-y:auto;overscroll-behavior:contain;isolation:isolate;background:radial-gradient(ellipse at 50% 37%,#28225b 0%,#17183e 39%,#0b1029 78%,#080d20 100%)}
 .modes,.modes *,.modes *::before,.modes *::after{box-sizing:border-box}
-.modes{--ink:#f5f7ff;--muted:#a9b6cb;--mint:#68f0cf;position:relative;width:100%;max-width:560px;min-height:100%;margin:0 auto;padding:clamp(12px,3.5vh,28px) 20px 26px;color:var(--ink);display:flex;flex-direction:column;gap:clamp(14px,2.5vh,22px);overflow:hidden}
-.modes:before,.modes:after{content:"";position:absolute;z-index:0;pointer-events:none;border-radius:50%;filter:blur(55px);opacity:.16}
-.modes:before{width:230px;height:230px;background:#397cff;top:20%;right:-150px}
-.modes:after{width:190px;height:190px;background:#30d8b4;bottom:5%;left:-145px}
+.modes{--ink:#f8f4ff;--muted:#a5a2c8;--gold:#ffc75e;position:relative;width:100%;max-width:560px;min-height:100%;margin:0 auto;padding:clamp(15px,3.4vh,28px) clamp(20px,6vw,34px) 26px;color:var(--ink);display:flex;flex-direction:column;gap:clamp(14px,2.5vh,22px);overflow:hidden;font-family:Manrope,sans-serif}
 .modes>*{position:relative;z-index:1}
+.modes>.cosmos-stars{position:absolute;z-index:0}
 .modes-header{display:flex;align-items:center;gap:14px;min-height:48px}
-.modes-back{width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid #344661;border-radius:15px;background:#17263d;color:var(--ink);transition:transform .18s,border-color .18s}
-.modes-back:active{transform:scale(.9);border-color:var(--mint)}
-.modes-kicker,.mode-eyebrow,.coming-title{display:block;font-size:9px;font-weight:900;letter-spacing:2px;color:#8fa4c2}
-.modes-header h2{margin:3px 0 0;font-size:clamp(22px,6vw,28px);line-height:1.1;font-weight:900;letter-spacing:-.8px}
-.campaign-stage{position:relative;isolation:isolate;display:flex;align-items:center;gap:15px;width:100%;min-height:154px;padding:20px 17px;text-align:left;overflow:hidden;border:1px solid rgba(255,213,126,.42);border-radius:25px;background:radial-gradient(ellipse at 82% 5%,rgba(255,210,120,.24),transparent 48%),linear-gradient(112deg,#293c70 0%,#1c3156 55%,#152841 100%);color:var(--ink);box-shadow:0 16px 34px #050c1b55;transition:transform .18s,filter .18s}
-.campaign-stage:active,.mode-tile:active{transform:scale(.975);filter:brightness(1.18)}
-.campaign-art{width:66px;height:66px;flex:none;display:grid;place-items:center;border-radius:21px;background:linear-gradient(145deg,#ffe7a6,#f1bb58);color:#4b3513;box-shadow:0 8px 24px #080f2455}
+.modes-back{width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid #ffffff20;border-radius:13px;background:#171a3b;color:#f3e9ff;box-shadow:0 4px 0 #090e26,0 8px 16px #02061777,inset 0 1px 2px #ffffff22;transition:transform .15s}
+.modes-back:active{transform:translateY(2px)}
+.modes-kicker,.mode-eyebrow,.coming-title{display:block;font-size:9px;font-weight:900;letter-spacing:2px;color:#a5a2c8}
+.modes-header h2{margin:3px 0 0;font-size:clamp(22px,6vw,28px);line-height:1.1;font-weight:900;letter-spacing:-.6px;color:#fff}
+
+/* Featured Solo card: the same gold as the home PLAY button */
+.campaign-stage{position:relative;isolation:isolate;display:flex;align-items:center;gap:15px;width:100%;min-height:150px;padding:18px 17px;text-align:left;overflow:hidden;border:1px solid #ffe3a0;border-radius:17px;background:linear-gradient(105deg,#ffdc83 0%,#ffc75f 48%,#f0aa42 100%);color:#30203a;box-shadow:0 4px 0 #a76c2b,0 9px 18px #03081766,inset 0 1px 2px #fff7d2;transition:transform .15s}
+.campaign-stage:active{transform:translateY(3px);box-shadow:0 1px 0 #a76c2b,0 4px 10px #03081766}
+.campaign-art{width:62px;height:62px;flex:none;display:grid;place-items:center;border-radius:50%;background:#332447;color:#ffdb84;box-shadow:inset 0 2px 5px #0008,0 2px 5px #fff5}
 .campaign-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:5px}
-.mode-eyebrow{color:#f3ce83;font-size:8px;letter-spacing:1.6px}
-.campaign-copy>strong{font-size:25px;line-height:1.05;font-weight:900;letter-spacing:-.7px}
-.campaign-progress{font-size:12px;color:#c3d0e5;font-weight:650}
-.campaign-track{height:5px;max-width:170px;margin-top:3px;border-radius:9px;background:#ffffff25;overflow:hidden}
-.campaign-track i{display:block;height:100%;border-radius:9px;background:#ffd47e;transition:width .45s ease}
-.campaign-play{display:flex;align-items:center;gap:5px;align-self:flex-end;margin-left:auto;margin-bottom:3px;font-size:9px;font-weight:900;letter-spacing:1.2px;color:#ffda91;white-space:nowrap}
+.mode-eyebrow{color:#71502d;font-size:8px;letter-spacing:1.6px}
+.campaign-copy>strong{font-size:25px;line-height:1.05;font-weight:900;letter-spacing:-.6px}
+.campaign-progress{font-size:12px;color:#4d3a20;font-weight:700}
+.campaign-track{height:5px;max-width:170px;margin-top:3px;border-radius:9px;background:#30203a2e;overflow:hidden}
+.campaign-track i{display:block;height:100%;border-radius:9px;background:#30203a;transition:width .45s ease}
+.campaign-play{display:flex;align-items:center;gap:5px;align-self:flex-end;margin-left:auto;margin-bottom:3px;font-size:9px;font-weight:900;letter-spacing:1.2px;color:#30203a;white-space:nowrap}
 .campaign-play b{font-size:22px;line-height:1}
-.campaign-spark{position:absolute;z-index:-1;width:7px;height:7px;border-radius:50%;background:#ffe4a6;box-shadow:0 0 18px 5px #ffd57b66;animation:spark-drift 3s ease-in-out infinite}
+.campaign-spark{position:absolute;z-index:-1;width:6px;height:6px;border-radius:50%;background:#fff6d9;box-shadow:0 0 14px 4px #ffffff88;animation:spark-drift 3s ease-in-out infinite}
 .spark-one{right:17%;top:23%}.spark-two{right:29%;bottom:18%;animation-delay:-1.4s}
 @keyframes spark-drift{0%,100%{transform:translateY(0) scale(.8);opacity:.5}50%{transform:translateY(-9px) scale(1.25);opacity:1}}
-/* Open arcade selector: icon-led mode choices, not a stack of boxed cards. */
-.mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px;row-gap:8px}
-.mode-tile{position:relative;display:flex;align-items:center;gap:13px;min-width:0;min-height:104px;padding:12px 2px;border:0;border-bottom:1px solid #ffffff18;border-radius:0;background:transparent;color:var(--ink);text-align:left;overflow:visible;transition:transform .18s,filter .18s}
-.mode-tile:active{transform:translateY(-3px) scale(.98);filter:brightness(1.3)}
-.mode-tile:before,.mode-tile:after{display:none}
-.mode-endless{--orb:#43d8c0}.mode-daily{--orb:#ff83ad}.mode-custom{--orb:#ffc56e}.mode-random{--orb:#8dbaff}
-.tile-icon{width:58px;height:58px;flex:none;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 25%,color-mix(in srgb,var(--orb) 42%,#fff),color-mix(in srgb,var(--orb) 16%,#14223c) 72%);border:1px solid color-mix(in srgb,var(--orb) 65%,transparent);color:var(--orb);box-shadow:0 0 0 5px color-mix(in srgb,var(--orb) 8%,transparent),0 0 24px color-mix(in srgb,var(--orb) 24%,transparent);transition:transform .22s,box-shadow .22s}
-.mode-tile:active .tile-icon{transform:scale(1.12) rotate(-5deg);box-shadow:0 0 0 8px color-mix(in srgb,var(--orb) 12%,transparent),0 0 30px color-mix(in srgb,var(--orb) 45%,transparent)}
-.tile-copy{display:flex;min-width:0;flex-direction:column;gap:5px}
-.tile-copy strong{font-size:17px;font-weight:900;letter-spacing:-.4px;line-height:1.1}
-.tile-copy small{font-size:10px;color:#b8c6da;line-height:1.25}
-.tile-arrow{position:absolute;right:2px;top:9px;font-size:17px;color:#ffffff70;transition:transform .2s,color .2s}
-.mode-tile:active .tile-arrow{transform:translate(2px,-2px);color:var(--orb)}
-.daily-new{position:absolute;left:43px;top:1px;padding:3px 6px;border-radius:7px;background:#ff8eb0;color:#321b2b;font-size:8px;font-weight:950;letter-spacing:.8px;animation:new-pulse 1.8s ease-in-out infinite}
-@keyframes new-pulse{50%{box-shadow:0 0 0 5px #ff8eb022}}
+
+/* Other modes: the home screen's dark violet feature cards */
+.mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mode-grid .mode-tile:only-child{grid-column:1/-1}
+.mode-tile{position:relative;display:flex;align-items:center;gap:12px;min-width:0;min-height:88px;padding:14px;border:1px solid #b5a5ff30;border-radius:16px;background:linear-gradient(145deg,#302c68 0%,#1c204c 65%,#121936 100%);color:var(--ink);text-align:left;box-shadow:0 6px 16px #02061747;transition:transform .15s,background .15s}
+.mode-tile:active{transform:scale(.97);background:#1f2550}
+.tile-icon{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:14px;background:#5b4fd0;color:#fff}
+.tile-copy{display:flex;min-width:0;flex-direction:column;gap:4px}
+.tile-copy strong{font-size:15px;font-weight:900;letter-spacing:-.2px;line-height:1.1;color:#fff}
+.tile-copy small{font-size:10px;color:#a5a2c8;line-height:1.25}
+.tile-arrow{position:absolute;right:10px;top:10px;font-size:15px;color:#ffffff70}
 .coming-soon{display:flex;flex-direction:column;gap:10px;margin-top:auto}
 .coming-title{margin-bottom:1px}
-.coming-mode{display:flex;align-items:center;gap:10px;min-height:39px;padding:0 3px;color:#8091aa}
+.coming-mode{display:flex;align-items:center;gap:10px;min-height:39px;padding:0 3px;color:#8d89b5;border-bottom:1px solid #ffffff12}
 .coming-mode>span{font-size:12px;font-weight:750}
-.coming-mode small{margin-left:auto;font-size:8px;font-weight:850;letter-spacing:1px;color:#65758d}
-@media(max-height:700px){.modes{gap:11px;padding-top:10px;padding-bottom:14px}.campaign-stage{min-height:128px;padding:14px}.campaign-art{width:56px;height:56px}.mode-tile{min-height:88px;padding:11px}.coming-soon{gap:4px}}
-@media(max-width:360px){.modes{padding-left:14px;padding-right:14px}.mode-grid{column-gap:12px}.mode-tile{gap:8px;padding:10px 0}.tile-icon{width:48px;height:48px}.tile-copy strong{font-size:14px}.tile-copy small{font-size:9px}.campaign-stage{gap:11px}.campaign-play{font-size:8px}}
-@media(prefers-reduced-motion:reduce){.modes *{animation:none!important;transition:none!important}}
+.coming-mode small{margin-left:auto;font-size:8px;font-weight:850;letter-spacing:1px;color:#6b6896}
 
 /* Level select */
-.levels-summary{margin:0;font-size:13px;color:var(--muted);font-weight:650}
+.levels-summary{margin:0;font-size:13px;color:var(--muted);font-weight:700}
 .level-band{display:flex;flex-direction:column;gap:10px}
-.level-band-title{font-size:9px;font-weight:900;letter-spacing:1.6px;text-transform:uppercase;color:#f3ce83}
+.level-band-title{font-size:9px;font-weight:900;letter-spacing:1.6px;text-transform:uppercase;color:#ffc75e}
 .level-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-.level-node{aspect-ratio:1;min-width:0;display:grid;place-items:center;padding:0;border-radius:12px;border:1px solid #ffffff1f;background:#162038;color:var(--ink);font:900 15px Manrope,sans-serif;cursor:pointer;transition:transform .12s}
-.level-node.is-done{background:linear-gradient(145deg,#ffe08a,#ffb64d);color:#3a2450;border-color:#ffe3a0}
-.level-node.is-current{border-color:var(--mint);box-shadow:0 0 0 2px #68f0cf55,0 0 18px #68f0cf55}
-.level-node.is-locked{color:#7d8aa3;opacity:.6;cursor:default}
+.level-node{aspect-ratio:1;min-width:0;display:grid;place-items:center;padding:0;border-radius:13px;border:1px solid #b5a5ff30;background:linear-gradient(145deg,#302c68 0%,#1c204c 65%,#121936 100%);color:var(--ink);font:900 15px Manrope,sans-serif;cursor:pointer;box-shadow:0 3px 8px #02061747;transition:transform .12s}
+.level-node.is-done{background:linear-gradient(105deg,#ffdc83 0%,#ffc75f 48%,#f0aa42 100%);color:#30203a;border-color:#ffe3a0;box-shadow:0 3px 0 #a76c2b}
+.level-node.is-current{border-color:#ffe3a0;box-shadow:0 0 0 2px #ffc75e66,0 0 18px #ffc75e66}
+.level-node.is-locked{color:#6d6a94;opacity:.6;cursor:default;box-shadow:none}
 .level-node:not(:disabled):active{transform:scale(.94)}
-.level-node:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
-
-/* With only one mode in the grid, let it span the full width */
-.mode-grid .mode-tile:only-child{grid-column:1/-1}
+.level-node:focus-visible{outline:2px solid #ffe3a0;outline-offset:3px}
+@media(max-height:700px){.modes{gap:11px;padding-top:10px;padding-bottom:14px}.campaign-stage{min-height:128px;padding:14px}.campaign-art{width:52px;height:52px}.mode-tile{min-height:76px;padding:11px}.coming-soon{gap:4px}}
+@media(max-width:360px){.modes{padding-left:16px;padding-right:16px}.mode-grid{gap:9px}.tile-copy strong{font-size:13px}.campaign-stage{gap:11px}.campaign-play{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.modes *{animation:none!important;transition:none!important}}
