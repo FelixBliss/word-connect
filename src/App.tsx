@@ -65,7 +65,6 @@ function puzzleFor(config: GameConfig, level: number) {
   if (config.mode === "random") {
     const seed = Math.floor(Math.random() * 0xffffffff);
     return createSoloPuzzle({
-      targetLength: lengths[seed % lengths.length],
       register: registers[Math.floor(seed / 7) % registers.length],
       difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
       requiredCount: 3 + (seed % 5),
