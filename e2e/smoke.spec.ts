@@ -3,8 +3,8 @@ import { expect, test } from "@playwright/test";
 test("opens the real Word Connect campaign from the home screen", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".home-shell")).toBeVisible();
-  await expect(page.getByRole("button", { name: /continue/i })).toBeVisible();
-  await page.getByRole("button", { name: /continue/i }).click();
+  await expect(page.getByRole("button", { name: /play game/i })).toBeVisible();
+  await page.getByRole("button", { name: /play game/i }).click();
   await expect(page.getByRole("heading", { name: "Find the hidden words" })).toBeVisible();
   await expect(page.locator(".progress-card")).toContainText("PUZZLE PROGRESS");
   expect(await page.locator(".letter-tile").count()).toBeGreaterThanOrEqual(5);
@@ -12,7 +12,7 @@ test("opens the real Word Connect campaign from the home screen", async ({ page 
 
 test("letter-wheel drag submits a word and updates live feedback", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /continue/i }).click();
+  await page.getByRole("button", { name: /play game/i }).click();
   const wheel = page.locator(".wheel-wrap");
   const tiles = wheel.locator(".letter-tile");
   const first = await tiles.nth(0).boundingBox();
