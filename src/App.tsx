@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { ModesScreen } from "./screens/ModesScreen";
 import { createGame, submitTilePath, updateTilePath, type GameState } from "./game/engine";
 import { createPuzzle } from "./features/puzzle/generator";
 import { buildCrosswordLayout } from "./features/board/crossword";
@@ -92,7 +93,7 @@ function puzzleFor(config: GameConfig, level: number) {
   });
 }
 
-function HomeScreen({ onPlay, level, stars, dailyCompleted }: { onPlay: (config: GameConfig) => void; level: number; stars: number; dailyCompleted: boolean }) {
+function HomeScreen({ onPlay, level, stars, dailyCompleted, endlessBest }: { onPlay: (config: GameConfig) => void; level: number; stars: number; dailyCompleted: boolean; endlessBest: number }) {
   const [panel, setPanel] = useState<HomePanel>(null);
   const [heroSelection, setHeroSelection] = useState<number[]>([]);
   const [customLength, setCustomLength] = useState<"3" | "4" | "5">("4");
@@ -180,19 +181,11 @@ function HomeScreen({ onPlay, level, stars, dailyCompleted }: { onPlay: (config:
           <button className="feature-card reward-card" onClick={() => setPanel("rewards")}><span className="feature-icon">♜</span><strong>REWARDS</strong></button>
         </nav>
       </section>
-      {panel && <div className="home-modal-backdrop" role="presentation" onClick={closePanel}>
+      {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={48} dailyDone={dailyCompleted} endlessBest={endlessBest} onBack={closePanel} onSelect={(mode) => { if (mode === "custom") setPanel("custom"); else start({ mode }); }} /></div> : panel && <div className="home-modal-backdrop" role="presentation" onClick={closePanel}>
         <section className="home-modal" role="dialog" aria-modal="true" aria-labelledby="home-modal-title" onClick={(event) => event.stopPropagation()}>
           <button className="modal-close" onClick={closePanel} aria-label="Close">×</button>
           <span className="modal-spark">✦</span>
-          <h2 id="home-modal-title">{panel === "modes" ? "Choose your mode" : panel === "daily" ? "Daily challenge" : panel === "rewards" ? "Your rewards" : panel === "custom" ? "Build your puzzle" : "Game settings"}</h2>
-          {panel === "modes" && <div className="modal-options">
-            <button onClick={() => start({ mode: "campaign" })}><b>✦ Campaign</b><small>Curated levels. Unlock the next puzzle as you play.</small></button>
-            <button onClick={() => start({ mode: "endless" })}><b>∞ Endless</b><small>Keep solving and beat your best run.</small></button>
-            <button onClick={() => start({ mode: "random" })}><b>✧ Random Play</b><small>A new register, difficulty and wheel each round.</small></button>
-            <button onClick={() => setPanel("custom")}><b>⚙ Custom Play</b><small>Choose your word length, category and difficulty.</small></button>
-            <button onClick={() => setPanel("daily")}><b>☼ Daily challenge</b><small>One shared daily puzzle, stable for today's date.</small></button>
-            <button disabled><b>♟ Play with a friend</b><small>Coming soon</small></button>
-          </div>}
+          <h2 id="home-modal-title">{panel === "daily" ? "Daily challenge" : panel === "rewards" ? "Your rewards" : panel === "custom" ? "Build your puzzle" : "Game settings"}</h2>
           {panel === "custom" && <div className="custom-controls">
             <label>WORD LENGTH<select value={customLength} onChange={(event) => setCustomLength(event.target.value as "3" | "4" | "5")}><option value="3">3 letters</option><option value="4">4 letters</option><option value="5">5 letters</option></select></label>
             <label>CATEGORY<select value={customRegister} onChange={(event) => setCustomRegister(event.target.value as VocabularyRegister)}>{registers.map((register) => <option key={register}>{register}</option>)}</select></label>
@@ -461,7 +454,7 @@ export default function App() {
     else setConfig(null);
   };
   useEffect(() => { persistSave(save); }, [save]);
-  if (!config) return <HomeScreen onPlay={startGame} level={save.campaignLevel} stars={save.stars} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} />;
+  if (!config) return <HomeScreen onPlay={startGame} level={save.campaignLevel} stars={save.stars} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} endlessBest={save.endlessBest} />;
   const activeLevel = config.mode === "campaign" ? save.campaignLevel : config.mode === "endless" ? endlessRound : 1;
   return <GameScreen key={config.mode + "-" + activeLevel + "-" + (config.mode === "random" ? endlessRound : "")} config={config} level={activeLevel} onHome={() => setConfig(null)} onLevelComplete={completeLevel} onDailyComplete={completeDaily} />;
 }
