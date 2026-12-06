@@ -63,7 +63,7 @@ describe("shared wheel puzzle engine", () => {
     expect(state.score).toBe(15);
   });
 
-  it("backs up when the player drags backwards through the path", () => {
+  it("rejects dictionary words longer than the configured puzzle lengths", () => {\n    const puzzle = { ...starterPuzzle, targetLength: undefined, allowedLengths: [3, 4, 5], letters: ["O", "R", "A", "N", "G", "E"], requiredWords: ["RANGE"], bonusWords: [] };\n    const { result } = submitTilePath(createGame(puzzle), pathForPuzzle(puzzle, "ORANGE"));\n    expect(result.status).toBe("not-found");\n  });\n\n  it("rejects a five-letter bonus when this puzzle permits only three- and four-letter words", () => {\n    const puzzle = { ...starterPuzzle, allowedLengths: [3, 4] };\n    const { result } = submitTilePath(createGame(puzzle), pathForPuzzle(puzzle, "CATER"));\n    expect(result.status).toBe("not-found");\n  });\n\n  it("backs up when the player drags backwards through the path", () => {
     const path = ["tile-0", "tile-1", "tile-2"];
     const backedUp = updateTilePath(path, "tile-1");
     expect(backedUp).toEqual(["tile-0", "tile-1"]);
