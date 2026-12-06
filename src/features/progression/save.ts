@@ -4,17 +4,30 @@ export type SaveData = {
   totalScore: number;
   completedDaily: string[];
   endlessBest: number;
+  /** Best star rating earned on each completed campaign level, keyed by level number. */
+  levelStars: Record<string, number>;
 };
 
 export const SAVE_KEY = "word-connect-save-v1";
 
 export function createInitialSave(): SaveData {
-  return { campaignLevel: 1, stars: 0, totalScore: 0, completedDaily: [], endlessBest: 0 };
+  return { campaignLevel: 1, stars: 0, totalScore: 0, completedDaily: [], endlessBest: 0, levelStars: {} };
 }
 
 function safeInteger(value: unknown, minimum = 0): number {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? Math.max(minimum, Math.floor(parsed)) : minimum;
+}
+
+function sanitizeLevelStars(value: unknown): Record<string, number> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const result: Record<string, number> = {};
+  for (const [level, rating] of Object.entries(value as Record<string, unknown>)) {
+    if (!/^[1-9]\d*$/.test(level)) continue;
+    const stars = safeInteger(rating);
+    if (stars >= 1 && stars <= 3) result[level] = stars;
+  }
+  return result;
 }
 
 export function parseSave(raw: string | null): SaveData {
@@ -25,12 +38,15 @@ export function parseSave(raw: string | null): SaveData {
       ? [...new Set(parsed.completedDaily.filter((value): value is string =>
           typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)))]
       : [];
+    const levelStars = sanitizeLevelStars(parsed.levelStars);
+    const hasLevelStars = parsed.levelStars !== undefined;
     return {
       campaignLevel: safeInteger(parsed.campaignLevel, 1),
-      stars: safeInteger(parsed.stars),
+      stars: hasLevelStars ? Object.values(levelStars).reduce((sum, rating) => sum + rating, 0) : safeInteger(parsed.stars),
       totalScore: safeInteger(parsed.totalScore),
       completedDaily,
       endlessBest: safeInteger(parsed.endlessBest),
+      levelStars,
     };
   } catch {
     return createInitialSave();
@@ -41,19 +57,40 @@ export function serializeSave(save: SaveData): string {
   return JSON.stringify(save);
 }
 
+export function rateLevelPerformance(score: number, baseScore: number): number {
+  const safeScore = safeInteger(score);
+  const baseline = Math.max(1, safeInteger(baseScore, 1));
+  if (safeScore >= baseline * 1.5) return 3;
+  if (safeScore >= baseline * 1.2) return 2;
+  return 1;
+}
+
 export function recordLevelCompletion(
   save: SaveData,
   mode: "campaign" | "endless" | "random" | "custom",
   score: number,
   endlessRound: number,
+  level = save.campaignLevel,
+  baseScore = score,
 ): SaveData {
   const safeScore = safeInteger(score);
+  if (mode !== "campaign") {
+    return {
+      ...save,
+      totalScore: save.totalScore + safeScore,
+      endlessBest: mode === "endless" ? Math.max(save.endlessBest, safeInteger(endlessRound)) : save.endlessBest,
+    };
+  }
+  const levelStars = { ...save.levelStars };
+  const previousRating = levelStars[String(level)] ?? 0;
+  const rating = Math.max(previousRating, rateLevelPerformance(safeScore, baseScore));
+  levelStars[String(level)] = rating;
   return {
     ...save,
-    campaignLevel: mode === "campaign" ? save.campaignLevel + 1 : save.campaignLevel,
-    stars: mode === "campaign" ? save.stars + 1 : save.stars,
+    campaignLevel: Math.max(save.campaignLevel, level + 1),
+    stars: Object.values(levelStars).reduce((sum, value) => sum + value, 0),
+    levelStars,
     totalScore: save.totalScore + safeScore,
-    endlessBest: mode === "endless" ? Math.max(save.endlessBest, safeInteger(endlessRound)) : save.endlessBest,
   };
 }
 
