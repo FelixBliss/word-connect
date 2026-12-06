@@ -163,7 +163,7 @@ const rows: Seed[] = [
 ["TAX","Money that people or businesses are required by law to pay to government.","The price includes the applicable tax.","Intermediate",["Market"]],
 ["PRICE","The amount of money asked or paid for something.","The price of tomatoes changes with the season.","Beginner",["Market"]],
 ["STOCK","Goods kept by a business to sell to customers.","The store received new stock this morning.","Intermediate",["Market"]],
-["GOODS","Items that are produced or sold for people to use.","The delivery included household goods.","Intermediate",["Market"]]
+["GOODS","Items that are produced or sold for people to use.","The delivery included household goods.","Intermediate",["Market"]],
 ["STONE","A naturally occurring solid material that forms part of the Earth's crust.","The path was covered with smooth stone.","Beginner",["General"]],
 ["NOTES","Short written records or musical sounds.","She reviewed her notes before the lesson.","Beginner",["General","School"]],
 ["TONES","Sounds of a particular pitch or quality.","The instrument produced clear tones.","Beginner",["General","School"]],
@@ -192,11 +192,11 @@ const rows: Seed[] = [
 ["TAXES","Money required by government from people or businesses.","The company recorded its taxes in the annual accounts.","Advanced",["Market","School"]],
 ["USURY","The practice of charging excessively high interest on a loan.","The economics lesson examined laws designed to prevent usury.","Expert",["Market"]],
 ["SCRIP","A certificate or substitute currency used in place of money.","The historical account described workers being paid in company scrip.","Expert",["Market"]],
-["LIENS","Legal claims against property used to secure payment of a debt.","The finance text explained how liens can affect property sales.","Expert",["Market"]]
+["LIENS","Legal claims against property used to secure payment of a debt.","The finance text explained how liens can affect property sales.","Expert",["Market"]],
 ["QUOTA","A fixed share or limit of something that may be produced, sold or received.","The import quota limited the number of goods entering the market.","Advanced",["Market","School"]],
 ["AXIOM","A statement accepted as a starting point for reasoning or proof.","The mathematics lesson began with a familiar axiom.","Expert",["School"]],
 ["LEMMA","A statement or proposition used as a step in a mathematical proof.","The student proved the lemma before moving to the main theorem.","Expert",["School"]],
-["TENET","A principle or belief that is central to a system of thought.","Evidence and careful reasoning are tenets of scientific study.","Expert",["School","General"]]
+["TENET","A principle or belief that is central to a system of thought.","Evidence and careful reasoning are tenets of scientific study.","Expert",["School","General"]],
 ["THETA","A Greek letter commonly used as a symbol in mathematics and science.","The class used theta to represent an angle in the geometry problem.","Expert",["School"]],
 ];
 
