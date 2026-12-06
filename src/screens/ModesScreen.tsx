@@ -40,7 +40,7 @@ export function ModesScreen({ campaignCompleted, campaignTotal, dailyDone, endle
 
       <div className="mode-grid" aria-label="Other game modes">
         {modes.map((tile) => (
-          <button key={tile.id} type="button" className={`mode-tile mode-${tile.id}`} onClick={() => isPlayableMode(tile.id) && onSelect(tile.id)}>
+          <button key={tile.id} type="button" className={`mode-tile mode-${tile.id}`} aria-label={tile.id === "random" ? "Random Play" : undefined} onClick={() => isPlayableMode(tile.id) && onSelect(tile.id)}>
             <span className="tile-icon"><ModeIcon id={tile.id as PlayableModeId} size={31} /></span>
             <span className="tile-copy"><strong>{tile.title}</strong><small>{tile.caption}</small></span>
             <span className="tile-arrow" aria-hidden="true">↗</span>
