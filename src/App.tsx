@@ -12,7 +12,7 @@ function HomeScreen({ onPlay }: { onPlay: () => void }) {
     const angle = (Math.PI * 2 * index) / letters.length - Math.PI / 2;
     return { letter, x: 50 + Math.cos(angle) * 41, y: 50 + Math.sin(angle) * 41, index };
   });
-  const path = nodes.slice(0, 4);
+  const path = nodes;
   const closePanel = () => setPanel(null);
 
   return (
@@ -22,7 +22,7 @@ function HomeScreen({ onPlay }: { onPlay: () => void }) {
       </div>
       <header className="home-topbar">
         <div className="star-counter"><span className="gold-star">★</span><strong>0</strong></div>
-        <button className="home-settings" aria-label="Theme and settings" onClick={() => setPanel("settings")}>☼</button>
+        <button className="home-settings" aria-label="Settings" onClick={() => setPanel("settings")}>⚙</button>
       </header>
 
       <section className="home-hero">
@@ -32,7 +32,7 @@ function HomeScreen({ onPlay }: { onPlay: () => void }) {
           <div className="hero-orbit orbit-two" />
           <div className="hero-dash" />
           <svg className="hero-path" viewBox="0 0 100 100" aria-hidden="true">
-            <polyline points={path.map((node) => node.x + "," + node.y).join(" ")} fill="none" stroke="#ffc75e" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            <polyline className="hero-path-line" points={path.map((node) => node.x + "," + node.y).join(" ")} fill="none" stroke="#ffc75e" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" pathLength="1" />
             {path.map((node) => <circle key={node.index} cx={node.x} cy={node.y} r="1.6" fill="#ffe3a0" />)}
           </svg>
           <div className="hero-hub"><span>MAKE</span><strong>WORD</strong><span>MAGIC</span></div>
@@ -52,8 +52,8 @@ function HomeScreen({ onPlay }: { onPlay: () => void }) {
         </button>
         <nav className="home-feature-row" aria-label="More game features">
           <button className="feature-card mode-card" onClick={() => setPanel("modes")}><span className="feature-icon">▱</span><strong>MODES</strong></button>
-          <button className="feature-card daily-card" onClick={() => setPanel("daily")}><span className="feature-notice" /><span className="feature-icon">▦</span><strong>DAILY</strong></button>
-          <button className="feature-card reward-card" onClick={() => setPanel("rewards")}><span className="reward-count">0</span><span className="feature-icon">♜</span><strong>REWARDS</strong></button>
+          <button className="feature-card daily-card" onClick={() => setPanel("daily")}><span className="feature-icon">▦</span><strong>DAILY</strong></button>
+          <button className="feature-card reward-card" onClick={() => setPanel("rewards")}><span className="feature-icon">♜</span><strong>REWARDS</strong></button>
         </nav>
       </section>
 
