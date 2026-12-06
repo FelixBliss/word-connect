@@ -239,7 +239,12 @@ const rows: Seed[] = [
 ["SINH","The hyperbolic sine function used in advanced mathematics.","The lecturer compared sinh with the ordinary sine function.","Expert",["School"]],
 ["SPOT","A transaction or price for immediate delivery in a market.","The trader checked the spot price before placing the order.","Advanced",["Market"]],
 ["SWAP","A financial agreement in which parties exchange cash flows or other financial exposures.","The company used an interest-rate swap to manage its borrowing exposure.","Advanced",["Market"]],
-["PORT","A harbour or trading place where ships load and unload goods.","The port handled containers arriving for the regional market.","Advanced",["Market"]]
+["PORT","A harbour or trading place where ships load and unload goods.","The port handled containers arriving for the regional market.","Expert",["Market"]]
+["GOUT","A form of inflammatory arthritis associated with urate crystal deposits in joints.","The lesson explained how gout can cause sudden joint inflammation.","Advanced",["Medical"]],
+["AGIO","A premium or difference in value between currencies or between a currency and its nominal value.","The finance text explained the agio charged in a currency exchange.","Expert",["Market"]],
+["REPO","A repurchase agreement in which securities are sold and later bought back, commonly used for short-term secured finance.","The bank used a repo transaction to obtain short-term funding.","Expert",["Market"]],
+["STOP","A market order that becomes active when a specified trigger price is reached.","The trader placed a stop order to limit potential losses.","Advanced",["Market"]],
+["RUGA","A ridge or fold in a bodily structure, such as the folds of the stomach lining or palate.","The anatomy text described a ruga as a fold in a tissue surface.","Expert",["Medical"]]
 ];
 
 export const vocabulary: VocabularyEntry[] = rows.map(([spelling, definition, example, difficulty, registers]) => {
