@@ -27,3 +27,16 @@ Word Connect filters the source to alphabetic entries of 3–12 letters and appl
 - Puzzle answer eligibility is separate from dictionary membership. The default permitted answer lengths are 3, 4 and 5. A puzzle may narrow that list through `allowedLengths`; `targetLength` continues to describe the required-answer length only.
 - Shuffle analysis checks the exact wheel letter multiplicities and returns every matching dictionary entry at the permitted lengths, with totals by length. The same lexicon powers submission validation.
 - SCOWL is a spell-checking resource, not a fully editorialized word-game dictionary. The exclusion list is intentionally reviewable and does not claim to eliminate every proper name, abbreviation, rare or unsuitable entry. The catalog of 245 curated words remains responsible for required answers and clue metadata; dictionary-only bonus discoveries receive a clear metadata fallback.
+
+## Open English WordNet 2025
+
+Word Connect generates a compact definitions index from the Open English WordNet 2025 WN-LMF XML release.
+
+- Source: https://en-word.net/static/english-wordnet-2025.xml.gz
+- Project: https://github.com/globalwordnet/english-wordnet
+- Release: Open English WordNet 2025 (31 December 2025)
+- License: Creative Commons Attribution 4.0 International, with the underlying Princeton WordNet 3.1 copyright and license notices retained as required by the release.
+
+The build downloads the 2025 release, extracts definitions and lexical forms only for words present in the generated game lexicon, and writes the compact result to `src/features/vocabulary/definitions.json`. The generated file is not committed; it is bundled locally by Vite. Gameplay makes no dictionary API calls.
+
+Attribution: Open English WordNet team, Open English WordNet 2025; derived from Princeton WordNet 3.1, Copyright 2011 Princeton University. See the source release's `WNDB_License.txt` and project license for complete terms.
