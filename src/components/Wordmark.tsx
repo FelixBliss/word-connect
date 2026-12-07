@@ -1,52 +1,66 @@
+import { useId } from "react";
+
 /**
- * The WordKonet logo, drawn as one SVG so it looks the same everywhere.
- * W is two Vs joined, with a triangle in each opening. The K's arms point up and down,
- * and its outline cuts into the D it overlaps. The O after the K is a C turned 180°.
+ * The WordKonet logo, drawn from geometric paths so every letter shares one stroke weight
+ * and cap height. It does not depend on any installed font.
+ *
+ * - W: two Vs joined, with a triangle in each opening (a contrasting colour).
+ * - D and K overlap. The D is masked where the K passes, leaving a small gap so both parts read as separate.
+ * - O after the K is a C turned 180°.
  */
+const STROKE = 15;
+
 export function Wordmark({ variant = "home" }: { variant?: "home" | "game" }) {
-  const gradientId = `wordkonet-gradient-${variant}`;
-  const fill = `url(#${gradientId})`;
-  // The C: an open arc turned 180° so the opening faces left.
-  const cx = 364;
-  const cy = 63;
-  const r = 31;
-  const cPath = `M ${cx + r * Math.cos(Math.PI / 9)} ${cy - r * Math.sin(Math.PI / 9)} A ${r} ${r} 0 1 0 ${cx + r * Math.cos(Math.PI / 9)} ${cy + r * Math.sin(Math.PI / 9)}`;
+  const uid = useId().replace(/:/g, "");
+  const gradient = `wk-gold-${uid}`;
+  const cut = `wk-cut-${uid}`;
+  // Gap between the K and the D it passes through: 5 units on each side of the K's stroke.
+  const kPath = "M304 28V100M312.5 62L340 28M312.5 66L342 100";
+  // The C is an open arc turned 180°, so its opening faces left.
+  const r = 28.5;
+  const cx = 392;
+  const cy = 64;
+  const c = Math.SQRT1_2 * r;
+  const cArc = `M${cx + c} ${cy - c}A${r} ${r} 0 1 0 ${cx + c} ${cy + c}`;
+
   return (
-    <svg className={`wordmark wordmark-${variant}`} viewBox="0 0 592 120" role="img" aria-label="WordKonet" focusable="false">
+    <svg className={`wordmark wordmark-${variant}`} viewBox="0 0 590 120" role="img" aria-label="WordKonet" focusable="false">
       <defs>
-        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff3c4" />
-          <stop offset=".55" stopColor="#ffc94d" />
-          <stop offset="1" stopColor="#ff9a4d" />
+        <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff4cf" />
+          <stop offset="1" stopColor="#f2b84b" />
         </linearGradient>
+        <mask id={cut} maskUnits="userSpaceOnUse" x="0" y="0" width="590" height="120">
+          <rect x="0" y="0" width="590" height="120" fill="#fff" />
+          <path d={kPath} fill="none" stroke="#000" strokeWidth={STROKE + 10} />
+        </mask>
       </defs>
-
-      {/* W: two Vs joined, with a triangle in each opening */}
-      <polyline points="6,30 22,94 42,52 62,94 78,30" fill="none" stroke={fill} strokeWidth="14" strokeLinejoin="round" />
-      <polygon points="10,38 32,38 21,56" fill={fill} />
-      <polygon points="44,38 66,38 55,56" fill={fill} />
-
-      {/* O R D */}
-      <g fill={fill} fontFamily="Manrope, DM Sans, Arial Black, sans-serif" fontWeight="900" fontSize="92">
-        <text x="90" y="96">O</text>
-        <text x="150" y="96">R</text>
-        <text x="210" y="96">D</text>
+      <g fill="none" stroke={`url(#${gradient})`} strokeWidth={STROKE} strokeLinejoin="miter" strokeLinecap="butt">
+        {/* W: two Vs joined */}
+        <polyline points="7.5,28 24,100 42,52 60,100 76.5,28" strokeLinejoin="bevel" />
+        {/* O */}
+        <circle cx="130" cy="64" r={r} />
+        {/* R */}
+        <path d="M185.5 100V35.5H204A14.25 14.25 0 0 1 204 64H185.5M204 64L222 100" />
+        {/* D, masked where the K passes */}
+        <g mask={`url(#${cut})`}>
+          <path d="M243.5 35.5H262A28.5 28.5 0 0 1 262 92.5H243.5Z" />
+        </g>
+        {/* K */}
+        <path d={kPath} />
+        {/* C: the O turned 180° */}
+        <path d={cArc} transform={`rotate(180 ${cx} ${cy})`} />
+        {/* N */}
+        <path d="M447.5 100V28L474.5 100V28" />
+        {/* E */}
+        <path d="M528 35.5H499.5V92.5H528M499.5 64H522" />
+        {/* T */}
+        <path d="M542 35.5H586M564 35.5V100" />
       </g>
-
-      {/* K: arrows point up and down. The dark outline pulls it away from the D it overlaps. */}
-      <path d="M264 30V96M272 63L312 30M272 63L316 96" fill="none" stroke="#1b1640" strokeWidth="26" />
-      <path d="M264 30V96M272 63L312 30M272 63L316 96" fill="none" stroke={fill} strokeWidth="14" />
-      <polygon points="300,34 314,16 322,36" fill={fill} />
-      <polygon points="304,92 320,96 312,112" fill={fill} />
-
-      {/* C: the O turned 180° */}
-      <path d={cPath} transform={`rotate(180 ${cx} ${cy})`} fill="none" stroke={fill} strokeWidth="15" />
-
-      {/* N E T */}
-      <g fill={fill} fontFamily="Manrope, DM Sans, Arial Black, sans-serif" fontWeight="900" fontSize="92">
-        <text x="402" y="96">N</text>
-        <text x="462" y="96">E</text>
-        <text x="506" y="96">T</text>
+      {/* W triangles: they follow the inner angle of each V, in the accent colour */}
+      <g fill="#8f7bff">
+        <polygon points="20.5,50 33.5,50 26.8,64" />
+        <polygon points="50.5,50 63.5,50 57.2,64" />
       </g>
     </svg>
   );
