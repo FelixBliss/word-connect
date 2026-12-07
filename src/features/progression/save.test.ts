@@ -36,6 +36,10 @@ describe("local progression save", () => {
       levelStars: {},
       bonusStars: 0,
       foundWords: [],
+      missionDates: [],
+      credits: 10,
+      winRun: 0,
+      badges: [],
       streak: 0,
       lastDaily: "",
     });
@@ -99,6 +103,18 @@ describe("local progression save", () => {
     const second = recordDailyCompletion(first.save, 200, "2026-12-06");
     expect(second.awarded).toBe(false);
     expect(second.save.totalScore).toBe(75);
+  });
+
+  it("awards mission stars once per date, even if the mission finishes after the daily score", () => {
+    const first = recordDailyCompletion(createInitialSave(), 75, "2026-12-06", false);
+    expect(first.missionAwarded).toBe(false);
+    const done = recordDailyCompletion(first.save, 0, "2026-12-06", true);
+    expect(done.missionAwarded).toBe(true);
+    expect(done.save.bonusStars).toBe(first.save.bonusStars + 2);
+    expect(done.save.missionDates).toEqual(["2026-12-06"]);
+    const again = recordDailyCompletion(done.save, 0, "2026-12-06", true);
+    expect(again.missionAwarded).toBe(false);
+    expect(again.save.bonusStars).toBe(done.save.bonusStars);
   });
 });
 
