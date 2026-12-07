@@ -7,6 +7,7 @@ import { missionDone, missionFor, progressFrom } from "./features/daily/missions
 import { changeCredits, HINT_COST, hintsAvailable, wordCredits, wrongPenalty, WRONG_RUN } from "./features/credits/credits";
 import { BADGES, unlockBadges } from "./features/badges/badges";
 import { RewardsScreen } from "./screens/RewardsScreen";
+import { Wordmark } from "./components/Wordmark";
 import { formatTime, SECONDS_PER_WORD, timeBudget } from "./features/timer/timer";
 
 const todayUtc = () => new Date().toISOString().slice(0, 10);
@@ -162,7 +163,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
         <button className="home-settings" aria-label="Settings" onClick={() => setPanel("settings")}>⚙</button>
       </header>
       <section className="home-hero">
-        <div className="home-title-lockup"><span>WORD</span><strong>CONNECT</strong></div>
+        <div className="home-title-lockup"><Wordmark variant="home" /></div>
         <div className={"hero-wheel " + (heroSelection.length ? "hero-wheel-active" : "")}
           aria-label="Interactive letter wheel. Touch and drag across the letters to spell CONNECT."
           onPointerDown={beginHeroDrag} onPointerMove={moveHeroDrag} onPointerUp={endHeroDrag} onPointerCancel={endHeroDrag}>
@@ -429,7 +430,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, credits
     <main className="app-shell">
       <header className="topbar">
         <button className="back-home" onClick={leaveGame} aria-label="Back to home"><BackIcon /></button>
-        <a className="brand" href="/" onClick={(event) => { event.preventDefault(); leaveGame(); }}><span className="brand-mark">W</span><span>word<span className="brand-light">connect</span></span></a>
+        <a className="brand" href="/" onClick={(event) => { event.preventDefault(); leaveGame(); }}><Wordmark variant="game" /></a>
         <div className="top-pill"><span className="live-dot" /> {config.mode === "daily" ? "DAILY PLAY" : config.mode === "computer" ? "VS COMPUTER" : "WORD ADVENTURE"}</div>
       </header>
       <section className="game-layout" aria-label={config.mode + " " + game.puzzle.register.toUpperCase() + " " + game.puzzle.difficulty.toUpperCase()}>

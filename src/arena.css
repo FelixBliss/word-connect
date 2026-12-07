@@ -570,3 +570,9 @@
 .mode-tile.is-soon{opacity:.6;overflow:hidden;cursor:not-allowed}
 .timer-chip{min-width:58px;text-align:center;padding:5px 10px;border-radius:999px;background:#171a3b;border:1px solid #b5a5ff44;color:#f5f0ff;font-weight:800;font-variant-numeric:tabular-nums;font-size:14px}
 .timer-chip.low{color:#ff8c9a;border-color:#ff8c9a88;box-shadow:0 0 12px #ff5a7a55}
+
+/* WordKonet logo: bold on the home screen, compact in the game header. */
+.wordmark{display:block;overflow:visible}
+.wordmark-home{width:min(100%,340px);height:auto;margin:0 auto;filter:drop-shadow(0 3px 0 #2b1d55) drop-shadow(0 0 16px #b59cff55)}
+.wordmark-game{height:30px;width:auto}
+.wordmark-game{filter:drop-shadow(0 2px 0 #2b1d55) drop-shadow(0 0 10px #b59cff66)}

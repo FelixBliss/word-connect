@@ -21,7 +21,7 @@ export function ModesScreen({ campaignCompleted, campaignTotal, onSelect, onBack
       <CosmosStars />
       <header className="modes-header">
         <button type="button" className="modes-back" aria-label="Back to home" onClick={onBack}><ModeIcon id="back" size={23} /></button>
-        <div><span className="modes-kicker">WORD CONNECT</span><h2 id="modes-title">Choose your mode</h2></div>
+        <div><span className="modes-kicker">WORDKONET</span><h2 id="modes-title">Choose your mode</h2></div>
       </header>
 
       <div className="mode-stack">
