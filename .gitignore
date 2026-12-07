@@ -7,3 +7,4 @@ coverage/
 .DS_Store
 src/features/vocabulary/lexicon.txt
 src/features/vocabulary/definitions.json
+src/features/vocabulary/definitions.meta.json
