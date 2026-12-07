@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createPuzzle, isWordBuildable, validatePuzzle } from "./generator";
+import { createPuzzle, getPuzzleShuffleAnalysis, isWordBuildable, validatePuzzle } from "./generator";
 import { buildCrosswordLayout } from "../board/crossword";
 
 describe("shared-wheel puzzle generation", () => {
@@ -34,9 +34,19 @@ describe("shared-wheel puzzle generation", () => {
     expect(isWordBuildable("BEE", ["B", "E"])).toBe(false);
     expect(isWordBuildable("BEE", ["B", "E", "E"])).toBe(true);
   });
-  it("keeps bonus words optional and buildable", () => {
+  it("keeps bonus words optional, complete, buildable and within permitted lengths", () => {
     const puzzle = createPuzzle({ targetLength: 3, register: "General", difficulty: "Beginner", seed: 7 });
     expect(puzzle.bonusWords.every((word) => isWordBuildable(word, puzzle.letters))).toBe(true);
+    expect(puzzle.bonusWords.every((word) => [3, 4, 5].includes(word.length))).toBe(true);
+    const analysis = getPuzzleShuffleAnalysis(puzzle);
+    expect(analysis.total).toBe(puzzle.requiredWords.length + puzzle.bonusWords.length);
+    expect(puzzle.bonusWords).toEqual(analysis.words.filter((word) => !puzzle.requiredWords.includes(word)));
     expect(puzzle.bonusWords.some((word) => !puzzle.requiredWords.includes(word))).toBe(true);
+  });
+  it("can narrow a puzzle to three- and four-letter bonus answers", () => {
+    const puzzle = createPuzzle({ targetLength: 4, allowedLengths: [3, 4], register: "General", difficulty: "Beginner", seed: 91 });
+    expect(puzzle.allowedLengths).toEqual([3, 4]);
+    expect(puzzle.bonusWords.every((word) => word.length === 3 || word.length === 4)).toBe(true);
+    expect(validatePuzzle(puzzle)).toEqual([]);
   });
 });

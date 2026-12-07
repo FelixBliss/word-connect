@@ -70,3 +70,17 @@ The sparse Market / Beginner / three-letter campaign case is covered by a browse
 5. Re-run the full 48-combination coverage audit and shared-wheel validation after every vocabulary change.
 
 **Status:** Suitable as a playable starter catalog; not yet fully editorially approved for Release 1.
+
+## Dictionary lexicon expansion
+
+The curated catalog and accepted-word dictionary are now separate:
+
+- The curated catalog remains 245 entries with definitions, examples, register and difficulty metadata for required-answer selection and clues.
+- A build-time generator creates an offline lexicon from pinned ESDB/SCOWL US English and British English (-ise) word lists. It keeps alphabetic entries from 3–12 letters, applies the reviewable exclusions in `scripts/word-exclusions.txt`, deduplicates, and refuses to generate fewer than 10,000 entries.
+- The generated text file is bundled by Vite and ignored by Git; gameplay does not call an external dictionary service. The exact generated count and per-length counts are printed during the build.
+- Dictionary membership no longer requires a curated metadata record. Dictionary-only discoveries appear in Found Words with an explicit definition-unavailable fallback.
+- The default permitted answer lengths are 3, 4 and 5. A puzzle can narrow these through `allowedLengths`. `targetLength` still controls the length of required answers and does not, by itself, decide bonus eligibility.
+- Bonus discovery and submission use the same lexicon, exact wheel-letter multiplicities, and permitted lengths. Shuffle analysis returns the full formable answer set and counts by length, with a bounded cache.
+- The spell-checking source still needs game-specific editorial review for rare words, initialisms, proper names and unsuitable entries. The exclusion file is intentionally reviewable and is not claimed to be exhaustive.
+
+The release gate now includes tests for the 10,000-word minimum, normalization, complete shuffle enumeration, repeated letters, dictionary-only bonus acceptance, and rejection of otherwise valid words outside the permitted puzzle lengths.

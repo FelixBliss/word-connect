@@ -4,10 +4,14 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/build-lexicon.mjs && node scripts/build-definitions.mjs",
     "dev": "vite --host 0.0.0.0",
+    "prebuild": "node scripts/build-lexicon.mjs && node scripts/build-definitions.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
+    "pretest": "node scripts/build-lexicon.mjs && node scripts/build-definitions.mjs",
     "test": "vitest run",
+    "pretest:watch": "node scripts/build-lexicon.mjs && node scripts/build-definitions.mjs",
     "test:watch": "vitest",
     "test:e2e": "playwright test"
   },

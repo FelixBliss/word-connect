@@ -5,3 +5,5 @@ test-results/
 coverage/
 *.tsbuildinfo
 .DS_Store
+src/features/vocabulary/lexicon.txt
+src/features/vocabulary/definitions.json

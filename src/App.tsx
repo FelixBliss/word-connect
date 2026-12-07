@@ -8,6 +8,7 @@ import { createPuzzle } from "./features/puzzle/generator";
 import { buildCrosswordLayout } from "./features/board/crossword";
 import { vocabulary } from "./features/vocabulary/catalog";
 import { buildVocabularyIndex } from "./features/vocabulary/normalize";
+import { getWordDefinitions } from "./features/vocabulary/definitions";
 import { hintClue } from "./features/hints/clue";
 import type { Difficulty, VocabularyRegister } from "./features/vocabulary/types";
 import { BackIcon, DefinitionIcon, GemIcon, HintIcon, InfoIcon, RestartIcon, ShuffleIcon, StarIcon } from "./components/GameIcons";
@@ -353,7 +354,9 @@ function GameScreen({ config, level, onHome, onLevelComplete, onDailyComplete, o
     completedRef.current = false;
     setMessage("Puzzle reset. Find every required word.");
   };
-  const foundEntry = lastFound ? wordIndex.get(lastFound) : undefined;
+  const curatedFoundEntry = lastFound ? wordIndex.get(lastFound) : undefined;
+  const foundMeanings = curatedFoundEntry ? [curatedFoundEntry.definition] : lastFound ? getWordDefinitions(lastFound) : [];
+  const foundEntry = lastFound ? { spelling: curatedFoundEntry?.spelling ?? lastFound, definition: foundMeanings[0] ?? "Meaning not yet available in the offline dictionary.", example: curatedFoundEntry?.example ?? "" } : undefined;
 
   return (
     <main className="app-shell">
@@ -476,7 +479,11 @@ export default function App() {
     else setConfig(null);
   };
   useEffect(() => { persistSave(save); }, [save]);
-  const foundWords = save.foundWords.map((word) => wordIndex.get(word)).filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
+  const foundWords: FoundWordEntry[] = save.foundWords.map((word) => {
+    const entry = wordIndex.get(word);
+    const meanings = entry ? [entry.definition] : getWordDefinitions(word);
+    return { spelling: entry?.spelling ?? word, definition: meanings[0] ?? "Meaning not yet available in the offline dictionary.", meanings, example: entry?.example ?? "" };
+  });
   if (!config) return <HomeScreen foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} />;
   const activeLevel = config.mode === "campaign" ? (config.level ?? save.campaignLevel) : 1;
   return <GameScreen key={config.mode + "-" + activeLevel} config={config} level={activeLevel} onHome={() => setConfig(null)} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))} />;

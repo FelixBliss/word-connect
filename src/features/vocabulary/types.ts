@@ -24,9 +24,17 @@ export type PuzzleDefinition = {
   id: string;
   seed: number;
   targetLength?: number;
+  /** Permitted lengths for both required and bonus answers. Older saves infer this from targetLength or [3, 4, 5]. */
+  allowedLengths?: number[];
   register: VocabularyRegister;
   difficulty: Difficulty;
   letters: string[];
   requiredWords: string[];
   bonusWords: string[];
+};
+
+export type ShuffleAnalysis = {
+  total: number;
+  byLength: Record<number, number>;
+  words: string[];
 };

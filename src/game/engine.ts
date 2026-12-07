@@ -1,5 +1,6 @@
 import type { PuzzleDefinition } from "../features/vocabulary/types";
-import { vocabulary } from "../features/vocabulary/catalog";
+import { isDictionaryWord, getAllowedPuzzleLengths } from "../features/vocabulary/lexicon";
+import { normalizeWord } from "../features/vocabulary/normalize";
 
 export type Tile = { id: string; letter: string };
 export type SubmissionResult =
@@ -21,7 +22,7 @@ export type GameState = {
 export function createGame(puzzle: PuzzleDefinition): GameState {
   return {
     puzzle,
-    tiles: puzzle.letters.map((letter, index) => ({ id: `tile-${index}`, letter })),
+    tiles: puzzle.letters.map((letter, index) => ({ id: "tile-" + index, letter })),
     foundRequired: [],
     foundBonus: [],
     score: 0,
@@ -36,6 +37,17 @@ export function updateTilePath(path: string[], tileId: string): string[] {
   return [...path, tileId];
 }
 
+function canBuildFromPuzzle(word: string, letters: string[]): boolean {
+  const counts = new Map<string, number>();
+  for (const letter of letters) counts.set(letter, (counts.get(letter) ?? 0) + 1);
+  for (const letter of word) {
+    const remaining = counts.get(letter) ?? 0;
+    if (remaining === 0) return false;
+    counts.set(letter, remaining - 1);
+  }
+  return true;
+}
+
 export function submitTilePath(state: GameState, tileIds: string[]): { state: GameState; result: SubmissionResult } {
   const word = tileIds.map((id) => state.tiles.find((tile) => tile.id === id)?.letter ?? "").join("");
   const uniqueIds = new Set(tileIds);
@@ -44,7 +56,7 @@ export function submitTilePath(state: GameState, tileIds: string[]): { state: Ga
     return { state, result: { status: "invalid-path", word } };
   }
 
-  const normalized = word.toUpperCase();
+  const normalized = normalizeWord(word);
   if (state.foundRequired.includes(normalized) || state.foundBonus.includes(normalized)) {
     return { state, result: { status: "duplicate", word: normalized } };
   }
@@ -56,8 +68,12 @@ export function submitTilePath(state: GameState, tileIds: string[]): { state: Ga
     return { state: nextState, result: { status: "required", word: normalized, score: normalized.length * 10, completed } };
   }
 
-  const isDictionaryWord = vocabulary.some((entry) => entry.normalized === normalized);
-  if (state.puzzle.bonusWords.includes(normalized) || isDictionaryWord) {
+  const allowedLengths = getAllowedPuzzleLengths(state.puzzle);
+  const isEligibleBonus = allowedLengths.includes(normalized.length) &&
+    isDictionaryWord(normalized) &&
+    canBuildFromPuzzle(normalized, state.puzzle.letters);
+
+  if (isEligibleBonus) {
     const nextState = { ...state, foundBonus: [...state.foundBonus, normalized], score: state.score + normalized.length * 5 };
     return { state: nextState, result: { status: "bonus", word: normalized, score: normalized.length * 5, completed: false } };
   }
