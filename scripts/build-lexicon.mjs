@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,12 +9,17 @@ const sourceFiles = ["en_US.txt", "en_GB-ise.txt"];
 const sourceBase = "https://raw.githubusercontent.com/en-wl/wordlist-diff/" + sourceRevision;
 const exclusionPath = resolve(root, "scripts/word-exclusions.txt");
 const outputPath = resolve(root, "src/features/vocabulary/lexicon.txt");
-const generatedHeader = "# ESDB source revision: " + sourceRevision + "\n";
+
+const exclusionText = await readFile(exclusionPath, "utf8");
+const exclusionHash = createHash("sha256").update(exclusionText).digest("hex");
+const generatedHeader =
+  "# ESDB source revision: " + sourceRevision + "\n" +
+  "# Exclusion list SHA-256: " + exclusionHash + "\n";
 
 try {
   const existing = await readFile(outputPath, "utf8");
   if (existing.startsWith(generatedHeader) && existing.split(/\r?\n/).length > 10000) {
-    console.log("Reusing generated offline lexicon for pinned ESDB revision " + sourceRevision + ".");
+    console.log("Reusing generated offline lexicon for pinned ESDB revision and current exclusions.");
     process.exit(0);
   }
 } catch {
@@ -21,7 +27,7 @@ try {
 }
 
 const exclusions = new Set(
-  (await readFile(exclusionPath, "utf8"))
+  exclusionText
     .split(/\r?\n/)
     .map((line) => line.trim().toLowerCase())
     .filter((line) => line && !line.startsWith("#")),
