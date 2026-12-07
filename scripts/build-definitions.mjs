@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -5,8 +6,12 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const sourceUrl = "https://en-word.net/static/english-wordnet-2025.xml.gz";
+const sourceRevision = "Open English WordNet 2025";
 const lexiconPath = resolve(root, "src/features/vocabulary/lexicon.txt");
 const outputPath = resolve(root, "src/features/vocabulary/definitions.json");
+const metadataPath = resolve(root, "src/features/vocabulary/definitions.meta.json");
+const force = process.argv.includes("--force");
+const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 
 function decodeXml(value) {
   return value.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
@@ -22,6 +27,33 @@ function attribute(source, name) {
 const lexicon = await readFile(lexiconPath, "utf8");
 const acceptedWords = new Set(lexicon.split(/\r?\n/).map((word) => word.trim().toLowerCase()).filter((word) => /^[a-z]{3,12}$/.test(word)));
 if (acceptedWords.size < 10000) throw new Error("Build the 10,000+ word lexicon before generating definitions.");
+const lexiconHash = sha256(lexicon);
+
+if (!force) {
+  try {
+    const [existingJson, existingMetadataText] = await Promise.all([
+      readFile(outputPath, "utf8"),
+      readFile(metadataPath, "utf8"),
+    ]);
+    const metadata = JSON.parse(existingMetadataText);
+    if (
+      metadata.schemaVersion === 1 &&
+      metadata.source === sourceRevision &&
+      metadata.lexiconSha256 === lexiconHash &&
+      metadata.outputSha256 === sha256(existingJson.trimEnd())
+    ) {
+      const existing = JSON.parse(existingJson);
+      const valid = existing && typeof existing === "object" && !Array.isArray(existing) &&
+        Object.values(existing).every((senses) => Array.isArray(senses) && senses.every((sense) => typeof sense === "string" && sense.length > 0));
+      if (valid && Object.keys(existing).length >= 10000) {
+        console.log("Reusing verified offline WordNet definitions for the current lexicon.");
+        process.exit(0);
+      }
+    }
+  } catch {
+    // Missing, stale, or invalid generated data is rebuilt from the pinned source.
+  }
+}
 
 const response = await fetch(sourceUrl);
 if (!response.ok) throw new Error("Could not download Open English WordNet 2025: HTTP " + response.status);
@@ -71,5 +103,16 @@ const json = JSON.stringify(output);
 await mkdir(dirname(outputPath), { recursive: true });
 await writeFile(outputPath, json + "\n", "utf8");
 const meanings = Object.values(output).reduce((sum, senses) => sum + senses.length, 0);
-console.log("Open English WordNet 2025: generated " + Object.keys(output).length.toLocaleString("en-US") + " word entries and " + meanings.toLocaleString("en-US") + " meanings.");
+const metadata = {
+  schemaVersion: 1,
+  source: sourceRevision,
+  sourceUrl,
+  lexiconSha256: lexiconHash,
+  outputSha256: sha256(json),
+  wordCount: Object.keys(output).length,
+  meaningCount: meanings,
+};
+await writeFile(metadataPath, JSON.stringify(metadata, null, 2) + "\n", "utf8");
+if (metadata.wordCount < 10000) throw new Error("WordNet definitions unexpectedly contain fewer than 10,000 words.");
+console.log("Open English WordNet 2025: generated " + metadata.wordCount.toLocaleString("en-US") + " word entries and " + meanings.toLocaleString("en-US") + " meanings.");
 console.log("Definitions JSON: " + Buffer.byteLength(json).toLocaleString("en-US") + " bytes before compression.");
