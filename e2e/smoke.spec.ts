@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { vocabulary } from "../src/features/vocabulary/catalog";
 
 test("opens the real Word Connect campaign from the home screen", async ({ page }) => {
   await page.goto("/");
@@ -218,4 +219,50 @@ test("Friend coming-soon ribbon remains visible and contained on a narrow phone"
     viewportWidth: window.innerWidth,
   }));
   expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewportWidth);
+});
+
+
+test("timer completion shows Done and returns to the home screen", async ({ page }) => {
+  // Keep the timer alive while the browser test submits the curated required words.
+  await page.addInitScript(() => {
+    const nativeSetInterval = window.setInterval.bind(window);
+    window.setInterval = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) =>
+      nativeSetInterval(handler, timeout === 1000 ? 60000 : timeout, ...args)) as typeof window.setInterval;
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: /modes/i }).click();
+  await page.getByRole("button", { name: /^timer/i }).click();
+  await expect(page.locator(".timer-chip")).toBeVisible();
+
+  const candidates = vocabulary
+    .filter((entry) => entry.registers.includes("General") && entry.difficulty === "Beginner" && entry.length === 3)
+    .map((entry) => entry.normalized);
+
+  const tiles = page.locator(".wheel-wrap .letter-tile");
+  for (const word of candidates) {
+    const tileLetters = await tiles.evaluateAll((nodes) => nodes.map((node) => (node.textContent ?? "").trim().toUpperCase()));
+    const used = new Set<number>();
+    const indexes: number[] = [];
+    for (const letter of word) {
+      const index = tileLetters.findIndex((candidate, i) => candidate === letter && !used.has(i));
+      if (index < 0) { indexes.length = 0; break; }
+      used.add(index);
+      indexes.push(index);
+    }
+    if (indexes.length !== word.length) continue;
+    const boxes = await Promise.all(indexes.map((index) => tiles.nth(index).boundingBox()));
+    if (boxes.some((box) => !box)) continue;
+    const centers = boxes.map((box) => ({ x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 }));
+    await page.mouse.move(centers[0].x, centers[0].y);
+    await page.mouse.down();
+    for (const point of centers.slice(1)) await page.mouse.move(point.x, point.y, { steps: 3 });
+    await page.mouse.up();
+    const found = Number((await page.locator(".progress-copy strong").innerText()).split("/")[0]);
+    if (found === 3) break;
+  }
+
+  await expect(page.locator(".complete-banner")).toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole("button", { name: /^done/i })).toBeVisible();
+  await page.getByRole("button", { name: /^done/i }).click();
+  await expect(page.locator(".home-shell")).toBeVisible();
 });
