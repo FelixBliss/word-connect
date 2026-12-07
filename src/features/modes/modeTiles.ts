@@ -2,7 +2,7 @@
  * Pure view-model for the mode selection screen.
  * Kept free of React and DOM so playable/Coming Soon rules can be unit tested.
  */
-export type PlayableModeId = "solo" | "play-with-computer";
+export type PlayableModeId = "solo" | "timer" | "play-with-computer";
 export type ModeTileId = PlayableModeId | "play-with-friend";
 
 export type ModeTile = {
@@ -22,10 +22,11 @@ export function buildModeTiles(input: ModeTileInput): ModeTile[] {
   const soloCaption = `${Math.min(input.campaignCompleted, input.campaignTotal)} of ${input.campaignTotal} levels`;
   return [
     { id: "solo", title: "Solo", caption: soloCaption, playable: true, featured: true },
+    { id: "timer", title: "Timer", caption: "15 seconds per word", playable: true, featured: false },
     { id: "play-with-computer", title: "Play with Computer", caption: "Challenge the computer", playable: true, featured: false },
-    { id: "play-with-friend", title: "Play with Friend", caption: "Coming soon", playable: false, featured: false },
+    { id: "play-with-friend", title: "Play with Friend", caption: "Challenge a friend", playable: false, featured: false },
   ];
 }
 
 export const isPlayableMode = (id: ModeTileId): id is PlayableModeId =>
-  id === "solo" || id === "play-with-computer";
+  id === "solo" || id === "timer" || id === "play-with-computer";

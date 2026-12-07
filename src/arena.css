@@ -547,3 +547,26 @@
 
 /* Star target shown during a campaign level */
 .star-target{margin-left:auto;font-size:11px;font-weight:800;letter-spacing:.3px;color:#ffe3a0}
+
+/* Daily panel: streak stack, mission card, then Play. */
+.streak-stack{display:flex;flex-direction:column;align-items:center;gap:12px;margin:4px 0 16px}
+.streak-head{display:flex;align-items:baseline;gap:6px;color:#a5a2c8;font-size:13px}
+.streak-head strong{font-size:30px;line-height:1;color:#ffe3a0;font-weight:900}
+.streak-flame{color:#ffd56b;font-size:18px;filter:drop-shadow(0 0 6px #ffd56b99)}
+.streak-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;width:100%}
+.streak-day{display:flex;flex-direction:column;align-items:center;gap:4px}
+.streak-day i{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;color:#ffe3a0;background:#171a3b;border:1px solid #ffffff18}
+.streak-day.done i{background:radial-gradient(circle at 35% 30%,#ffe9a0,#e2a544 70%);color:#3a2606;border-color:#ffe3a0;box-shadow:0 0 10px #ffd56b77}
+.streak-day.today i{outline:2px solid #b5a5ff;outline-offset:2px}
+.streak-day small{font-size:10px;color:#8d89b5;font-weight:800;letter-spacing:.5px}
+.mission-card{display:flex;flex-direction:column;gap:6px;padding:14px 16px;margin-bottom:18px;border-radius:16px;background:linear-gradient(145deg,#2a2660,#171c42);border:1px solid #b5a5ff33;text-align:left}
+.mission-eyebrow{font-size:10px;letter-spacing:1.6px;font-weight:900;color:#b5a5ff}
+.mission-title{font-size:17px;color:#f5f0ff;font-weight:800}
+.mission-note{font-size:12px;color:#a5a2c8;line-height:1.4}
+.mission-reward{align-self:flex-start;margin-top:4px;padding:4px 10px;border-radius:999px;background:#ffd56b22;color:#ffe3a0;font-size:12px;font-weight:800}
+.mission-reward.done{background:#7bd88f22;color:#b8f5c4}
+.daily-play{margin-top:4px}
+.soon-ribbon{position:absolute;top:10px;right:-30px;transform:rotate(35deg);padding:3px 34px;background:#e0344a;color:#fff;font-size:8px;font-weight:900;letter-spacing:1.2px;box-shadow:0 2px 6px #00000055;pointer-events:none}
+.mode-tile.is-soon{opacity:.6;overflow:hidden;cursor:not-allowed}
+.timer-chip{min-width:58px;text-align:center;padding:5px 10px;border-radius:999px;background:#171a3b;border:1px solid #b5a5ff44;color:#f5f0ff;font-weight:800;font-variant-numeric:tabular-nums;font-size:14px}
+.timer-chip.low{color:#ff8c9a;border-color:#ff8c9a88;box-shadow:0 0 12px #ff5a7a55}

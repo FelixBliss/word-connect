@@ -10,13 +10,11 @@ export type ModesScreenProps = {
   onBack: () => void;
 };
 
-const iconFor = (id: ModeTileId): "solo" | "cpu" | "users" =>
-  id === "play-with-computer" ? "cpu" : id === "play-with-friend" ? "users" : "solo";
+const iconFor = (id: ModeTileId): "solo" | "cpu" | "users" | "timer" =>
+  id === "play-with-computer" ? "cpu" : id === "play-with-friend" ? "users" : id === "timer" ? "timer" : "solo";
 
 export function ModesScreen({ campaignCompleted, campaignTotal, onSelect, onBack }: ModesScreenProps) {
   const tiles = buildModeTiles({ campaignCompleted, campaignTotal });
-  const solo = tiles.find((tile) => tile.featured)!;
-  const computer = tiles.find((tile) => tile.id === "play-with-computer")!;
 
   return (
     <section className="modes" aria-labelledby="modes-title">
@@ -27,24 +25,19 @@ export function ModesScreen({ campaignCompleted, campaignTotal, onSelect, onBack
       </header>
 
       <div className="mode-stack">
-        <button type="button" className="mode-tile computer-tile" onClick={() => onSelect("solo")}>
-          <span className="tile-icon"><ModeIcon id={iconFor(solo.id)} size={24} /></span>
-          <span className="tile-copy"><strong>{solo.title}</strong><small>{solo.caption}</small></span>
-          <span className="tile-arrow" aria-hidden="true">→</span>
-        </button>
-        <button type="button" className="mode-tile computer-tile" onClick={() => onSelect("play-with-computer")}>
-          <span className="tile-icon"><ModeIcon id={iconFor(computer.id)} size={24} /></span>
-          <span className="tile-copy"><strong>{computer.title}</strong><small>{computer.caption}</small></span>
-          <span className="tile-arrow" aria-hidden="true">→</span>
-        </button>
-      </div>
-
-      <div className="coming-soon">
-        <span className="coming-title">COMING SOON</span>
-        <div className="coming-mode" aria-label="Play with Friend, coming soon">
-          <ModeIcon id="users" size={19} />
-          <span>Play with Friend</span><small>COMING SOON</small>
-        </div>
+        {tiles.map((tile) => tile.playable ? (
+          <button key={tile.id} type="button" className="mode-tile computer-tile" onClick={() => onSelect(tile.id as PlayableModeId)}>
+            <span className="tile-icon"><ModeIcon id={iconFor(tile.id)} size={24} /></span>
+            <span className="tile-copy"><strong>{tile.title}</strong><small>{tile.caption}</small></span>
+            <span className="tile-arrow" aria-hidden="true">→</span>
+          </button>
+        ) : (
+          <button key={tile.id} type="button" className="mode-tile computer-tile is-soon" disabled aria-label={`${tile.title}, coming soon`}>
+            <span className="soon-ribbon" aria-hidden="true">COMING SOON</span>
+            <span className="tile-icon"><ModeIcon id={iconFor(tile.id)} size={24} /></span>
+            <span className="tile-copy"><strong>{tile.title}</strong><small>{tile.caption}</small></span>
+          </button>
+        ))}
       </div>
     </section>
   );
