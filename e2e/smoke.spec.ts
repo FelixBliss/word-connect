@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { vocabulary } from "../src/features/vocabulary/catalog";
 
 test("opens the real Word Connect campaign from the home screen", async ({ page }) => {
   await page.goto("/");
@@ -101,7 +102,7 @@ test("opens every solo mode with a valid required-word set", async ({ page }) =>
 
   await page.getByRole("button", { name: /back to home/i }).click();
   await page.getByRole("button", { name: /daily/i }).click();
-  await page.getByRole("button", { name: /play today's puzzle/i }).click();
+  await page.getByRole("button", { name: /^play$/i }).click();
   await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
 });
 
@@ -177,4 +178,91 @@ test("starts a playable computer challenge and keeps friend mode coming soon", a
   await page.getByRole("button", { name: /back to home/i }).click();
   await page.getByRole("button", { name: /modes/i }).click();
   await expect(page.getByLabel("Play with Friend, coming soon")).toBeVisible();
+});
+
+
+test("timer mode reaches the time-up state and offers retry and exit", async ({ page }) => {
+  // Accelerate only one-second intervals so the 45–105 second game clock can be tested quickly.
+  await page.addInitScript(() => {
+    const nativeSetInterval = window.setInterval.bind(window);
+    window.setInterval = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) =>
+      nativeSetInterval(handler, timeout === 1000 ? 5 : timeout, ...args)) as typeof window.setInterval;
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: /modes/i }).click();
+  await page.getByRole("button", { name: /^timer/i }).click();
+  await expect(page.locator(".top-pill")).toContainText("TIMER");
+  await expect(page.locator(".timer-chip")).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("TIME'S UP", { timeout: 10000 });
+  await expect(page.getByRole("button", { name: "TRY AGAIN" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "BACK TO MODES" })).toBeVisible();
+  await page.getByRole("button", { name: "BACK TO MODES" }).click();
+  await expect(page.locator(".home-shell")).toBeVisible();
+});
+
+test("Friend coming-soon ribbon remains visible and contained on a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /modes/i }).click();
+  const friend = page.getByRole("button", { name: "Play with Friend, coming soon" });
+  await expect(friend).toBeVisible();
+  await expect(friend).toBeDisabled();
+  const ribbon = friend.locator(".soon-ribbon");
+  await expect(ribbon).toHaveText("COMING SOON");
+  await expect(ribbon).toBeVisible();
+  const [cardBox, ribbonBox] = await Promise.all([friend.boundingBox(), ribbon.boundingBox()]);
+  if (!cardBox || !ribbonBox) throw new Error("Friend card and ribbon must have measurable phone-viewport bounds");
+  expect(ribbonBox.x + ribbonBox.width).toBeGreaterThan(cardBox.x);
+  expect(ribbonBox.x).toBeLessThan(cardBox.x + cardBox.width);
+  const dimensions = await page.evaluate(() => ({
+    width: document.documentElement.scrollWidth,
+    viewportWidth: window.innerWidth,
+  }));
+  expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewportWidth);
+});
+
+
+test("timer completion shows Done and returns to the home screen", async ({ page }) => {
+  // Keep the timer alive while the browser test submits the curated required words.
+  await page.addInitScript(() => {
+    const nativeSetInterval = window.setInterval.bind(window);
+    window.setInterval = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) =>
+      nativeSetInterval(handler, timeout === 1000 ? 60000 : timeout, ...args)) as typeof window.setInterval;
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: /modes/i }).click();
+  await page.getByRole("button", { name: /^timer/i }).click();
+  await expect(page.locator(".timer-chip")).toBeVisible();
+
+  const candidates = vocabulary
+    .filter((entry) => entry.registers.includes("General") && entry.difficulty === "Beginner" && entry.length === 3)
+    .map((entry) => entry.normalized);
+
+  const tiles = page.locator(".wheel-wrap .letter-tile");
+  for (const word of candidates) {
+    const tileLetters = await tiles.evaluateAll((nodes) => nodes.map((node) => (node.textContent ?? "").trim().toUpperCase()));
+    const used = new Set<number>();
+    const indexes: number[] = [];
+    for (const letter of word) {
+      const index = tileLetters.findIndex((candidate, i) => candidate === letter && !used.has(i));
+      if (index < 0) { indexes.length = 0; break; }
+      used.add(index);
+      indexes.push(index);
+    }
+    if (indexes.length !== word.length) continue;
+    const boxes = await Promise.all(indexes.map((index) => tiles.nth(index).boundingBox()));
+    if (boxes.some((box) => !box)) continue;
+    const centers = boxes.map((box) => ({ x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 }));
+    await page.mouse.move(centers[0].x, centers[0].y);
+    await page.mouse.down();
+    for (const point of centers.slice(1)) await page.mouse.move(point.x, point.y, { steps: 3 });
+    await page.mouse.up();
+    const found = Number((await page.locator(".progress-copy strong").innerText()).split("/")[0]);
+    if (found === 3) break;
+  }
+
+  await expect(page.locator(".complete-banner")).toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole("button", { name: /^done/i })).toBeVisible();
+  await page.getByRole("button", { name: /^done/i }).click();
+  await expect(page.locator(".home-shell")).toBeVisible();
 });

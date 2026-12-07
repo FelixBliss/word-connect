@@ -1,3 +1,6 @@
+import { MISSION_STARS } from "../daily/missions";
+import { START_CREDITS } from "../credits/credits";
+
 export type SaveData = {
   campaignLevel: number;
   stars: number;
@@ -10,9 +13,17 @@ export type SaveData = {
   bonusStars: number;
   /** Every distinct word found in any game, as normalised spellings, in the order first found. */
   foundWords: string[];
+  /** Dates on which the daily mission was completed (its stars are awarded once per date). */
+  missionDates: string[];
   /** Days in a row the daily challenge has been completed, ending on lastDaily. */
   streak: number;
   lastDaily: string;
+  /** Hint currency: earned from words and puzzles, spent on hints. */
+  credits: number;
+  /** Puzzles completed in a row, without leaving one unfinished. */
+  winRun: number;
+  /** Ids of unlocked badges. */
+  badges: string[];
 };
 
 /** Stars for each daily completion, plus a bonus on every streak milestone. */
@@ -23,7 +34,7 @@ export const STREAK_BONUS_STARS = 5;
 export const SAVE_KEY = "word-connect-save-v1";
 
 export function createInitialSave(): SaveData {
-  return { campaignLevel: 1, stars: 0, totalScore: 0, completedDaily: [], endlessBest: 0, levelStars: {}, bonusStars: 0, foundWords: [], streak: 0, lastDaily: "" };
+  return { campaignLevel: 1, stars: 0, totalScore: 0, completedDaily: [], endlessBest: 0, levelStars: {}, bonusStars: 0, foundWords: [], missionDates: [], streak: 0, lastDaily: "", credits: START_CREDITS, winRun: 0, badges: [] };
 }
 
 function safeInteger(value: unknown, minimum = 0): number {
@@ -103,8 +114,16 @@ export function parseSave(raw: string | null): SaveData {
       levelStars,
       bonusStars,
       foundWords: sanitizeFoundWords(parsed.foundWords),
+      missionDates: Array.isArray(parsed.missionDates)
+        ? [...new Set(parsed.missionDates.filter((value): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)))]
+        : [],
       streak: safeInteger(parsed.streak),
       lastDaily: typeof parsed.lastDaily === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.lastDaily) ? parsed.lastDaily : "",
+      credits: parsed.credits === undefined ? START_CREDITS : safeInteger(parsed.credits),
+      winRun: safeInteger(parsed.winRun),
+      badges: Array.isArray(parsed.badges)
+        ? [...new Set(parsed.badges.filter((value): value is string => typeof value === "string" && /^[a-z-]{1,40}$/.test(value)))]
+        : [],
     };
   } catch {
     return createInitialSave();
@@ -178,11 +197,25 @@ export function daysToStreakBonus(streak: number): number {
   return STREAK_BONUS_EVERY - (streak % STREAK_BONUS_EVERY);
 }
 
-export function recordDailyCompletion(save: SaveData, score: number, date: string): { save: SaveData; awarded: boolean; streak: number; bonus: number } {
-  if (save.completedDaily.includes(date)) return { save, awarded: false, streak: save.streak, bonus: 0 };
+export type DailyResult = { save: SaveData; awarded: boolean; streak: number; bonus: number; missionAwarded: boolean };
+
+export function recordDailyCompletion(save: SaveData, score: number, date: string, missionDone = false): DailyResult {
+  const missionDue = missionDone && !save.missionDates.includes(date);
+  const missionDates = missionDue ? [...save.missionDates, date] : save.missionDates;
+  if (save.completedDaily.includes(date)) {
+    if (!missionDue) return { save, awarded: false, streak: save.streak, bonus: 0, missionAwarded: false };
+    const bonusStars = save.bonusStars + MISSION_STARS;
+    return {
+      save: { ...save, bonusStars, stars: starTotal(save.levelStars, bonusStars), missionDates },
+      awarded: false,
+      streak: save.streak,
+      bonus: 0,
+      missionAwarded: true,
+    };
+  }
   const streak = save.lastDaily === previousDate(date) ? save.streak + 1 : 1;
   const bonus = streak % STREAK_BONUS_EVERY === 0 ? STREAK_BONUS_STARS : 0;
-  const bonusStars = save.bonusStars + DAILY_STARS + bonus;
+  const bonusStars = save.bonusStars + DAILY_STARS + bonus + (missionDue ? MISSION_STARS : 0);
   return {
     save: {
       ...save,
@@ -190,11 +223,13 @@ export function recordDailyCompletion(save: SaveData, score: number, date: strin
       bonusStars,
       stars: starTotal(save.levelStars, bonusStars),
       completedDaily: [...save.completedDaily, date],
+      missionDates,
       streak,
       lastDaily: date,
     },
     awarded: true,
     streak,
     bonus,
+    missionAwarded: missionDue,
   };
 }
