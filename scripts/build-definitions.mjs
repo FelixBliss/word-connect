@@ -55,9 +55,27 @@ if (!force) {
   }
 }
 
-const response = await fetch(sourceUrl);
-if (!response.ok) throw new Error("Could not download Open English WordNet 2025: HTTP " + response.status);
-const compressed = Buffer.from(await response.arrayBuffer());
+async function downloadWordNet() {
+  const attempts = 4;
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      const response = await fetch(sourceUrl, { signal: AbortSignal.timeout(60000) });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return Buffer.from(await response.arrayBuffer());
+    } catch (error) {
+      lastError = error;
+      if (attempt < attempts) {
+        const delayMs = attempt * 3000;
+        console.warn("Open English WordNet download attempt " + attempt + " failed; retrying in " + delayMs / 1000 + " seconds.");
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+    }
+  }
+  throw new Error("Could not download Open English WordNet 2025 after " + attempts + " attempts.", { cause: lastError });
+}
+
+const compressed = await downloadWordNet();
 if (compressed.length < 100000 || compressed[0] !== 0x1f || compressed[1] !== 0x8b) throw new Error("Invalid Open English WordNet gzip archive.");
 const xml = gunzipSync(compressed).toString("utf8");
 if (!xml.includes("<LexicalResource") || !xml.includes("<Lexicon")) throw new Error("WordNet download did not contain expected WN-LMF XML.");
