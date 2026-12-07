@@ -11,6 +11,7 @@
     "preview": "vite preview --host 0.0.0.0",
     "pretest": "node scripts/build-lexicon.mjs",
     "test": "vitest run",
+    "pretest:watch": "node scripts/build-lexicon.mjs",
     "test:watch": "vitest",
     "test:e2e": "playwright test"
   },
@@ -24,6 +25,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "@types/node": "^22.10.5",
     "typescript": "^5.7.2",
     "vite": "^8.4.1",
     "vitest": "^4.1.11"
