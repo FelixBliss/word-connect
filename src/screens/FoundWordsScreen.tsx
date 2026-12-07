@@ -3,7 +3,7 @@ import "./modes.css";
 import { ModeIcon } from "../components/ModeIcon";
 import { CosmosStars } from "../components/CosmosStars";
 
-export type FoundWordEntry = { spelling: string; definition: string; example: string };
+export type FoundWordEntry = { spelling: string; definition: string; meanings?: string[]; example: string };
 
 export type FoundWordsScreenProps = {
   entries: FoundWordEntry[];
@@ -36,7 +36,7 @@ export function FoundWordsScreen({ entries, onBack }: FoundWordsScreenProps) {
               </button>
               {expanded && (
                 <div className="word-detail">
-                  <p>{entry.definition}</p>
+                  {(entry.meanings?.length ? entry.meanings : [entry.definition]).map((meaning, index) => <p key={index}>{entry.meanings && entry.meanings.length > 1 ? `${index + 1}. ` : ""}{meaning}</p>)}
                   {entry.example && <small>{entry.example}</small>}
                 </div>
               )}
