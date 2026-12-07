@@ -26,19 +26,12 @@ export function ModesScreen({ campaignCompleted, campaignTotal, onSelect, onBack
         <div><span className="modes-kicker">WORD CONNECT</span><h2 id="modes-title">Choose your mode</h2></div>
       </header>
 
-      <button type="button" className="campaign-stage" onClick={() => onSelect("solo")}>
-        <span className="campaign-art" aria-hidden="true"><ModeIcon id="solo" size={48} /></span>
-        <span className="campaign-copy">
-          <span className="mode-eyebrow">LEVEL BY LEVEL</span>
-          <strong>{solo.title}</strong>
-          <span className="campaign-progress">{solo.caption}</span>
-          <span className="campaign-track"><i style={{ width: `${campaignTotal > 0 ? Math.min(100, campaignCompleted / campaignTotal * 100) : 0}%` }} /></span>
-        </span>
-        <span className="campaign-play" aria-hidden="true">PLAY <b>→</b></span>
-        <span className="campaign-spark spark-one" /><span className="campaign-spark spark-two" />
-      </button>
-
-      <div className="mode-grid">
+      <div className="mode-stack">
+        <button type="button" className="mode-tile computer-tile" onClick={() => onSelect("solo")}>
+          <span className="tile-icon"><ModeIcon id={iconFor(solo.id)} size={24} /></span>
+          <span className="tile-copy"><strong>{solo.title}</strong><small>{solo.caption}</small></span>
+          <span className="tile-arrow" aria-hidden="true">→</span>
+        </button>
         <button type="button" className="mode-tile computer-tile" onClick={() => onSelect("play-with-computer")}>
           <span className="tile-icon"><ModeIcon id={iconFor(computer.id)} size={24} /></span>
           <span className="tile-copy"><strong>{computer.title}</strong><small>{computer.caption}</small></span>
