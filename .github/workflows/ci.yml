@@ -13,6 +13,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Restore generated vocabulary
+        uses: actions/cache@v4
+        with:
+          path: |
+            src/features/vocabulary/lexicon.txt
+            src/features/vocabulary/definitions.json
+            src/features/vocabulary/definitions.meta.json
+          key: vocabulary-v1-${{ runner.os }}-${{ hashFiles('scripts/build-lexicon.mjs', 'scripts/build-definitions.mjs', 'scripts/word-exclusions.txt') }}
       - run: npm install --global npm@11.21.2
       - run: npm install
       - run: npm audit --audit-level=high
