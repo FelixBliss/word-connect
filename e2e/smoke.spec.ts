@@ -101,7 +101,7 @@ test("opens every solo mode with a valid required-word set", async ({ page }) =>
 
   await page.getByRole("button", { name: /back to home/i }).click();
   await page.getByRole("button", { name: /daily/i }).click();
-  await page.getByRole("button", { name: /play today's puzzle/i }).click();
+  await page.getByRole("button", { name: /^play$/i }).click();
   await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
 });
 
