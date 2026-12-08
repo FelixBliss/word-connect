@@ -84,7 +84,7 @@ export function createPuzzle(options: {
     }).filter((candidate) => candidate.requiredWords.length >= 3)
       // Prefer a naturally compact word set; this is not an answer cap. Every
       // common word formable from the selected wheel is still kept as required.
-      .sort((a, b) => b.requiredWords.length - a.requiredWords.length);
+      .sort((a, b) => a.requiredWords.length - b.requiredWords.length);
 
     for (const candidate of wheelCandidates) {
       const { wheel, requiredWords } = candidate;
