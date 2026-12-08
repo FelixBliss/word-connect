@@ -757,6 +757,36 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 
 
 /* Gameplay arena revision: restore a full-size connected board and remove visual clutter. */
+/* Allow the complete game arena to extend and scroll on short mobile viewports. */
+.app-shell {
+  height: auto;
+  min-height: 100svh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+.app-shell .game-layout {
+  min-height: max-content;
+  flex: 0 0 auto;
+}
+.app-shell .word-panel.crossword-panel,
+.app-shell .wheel-section {
+  flex: 0 0 auto;
+  min-height: max-content;
+}
+.app-shell .wheel-wrap {
+  flex: 0 0 auto;
+  width: min(100%, min(38vh, 310px));
+  aspect-ratio: 1;
+}
+@media(max-width:480px) {
+  .app-shell .wheel-wrap {
+    width: min(100%, min(36vh, 285px));
+  }
+}
+
 .app-shell{
   width:100%;height:100svh;min-height:0;overflow:hidden;
   padding:8px 14px 10px;gap:0;
