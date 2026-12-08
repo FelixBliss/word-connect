@@ -17,6 +17,13 @@ describe("splash timeline", () => {
     expect(splashFrame(1000).exit).toBe(0);
   });
 
+  it("holds the full word at the centre before the exit", () => {
+    expect(splashFrame(3900).reveal).toBe(0);
+    expect(splashFrame(4550).reveal).toBe(1);
+    expect(splashFrame(4300).exit).toBe(0);
+    expect(splashFrame(4300).reveal > 0 && splashFrame(4300).reveal < 1).toBe(true);
+  });
+
   it("keeps the loading ring in step with the hand", () => {
     const frame = splashFrame(2000);
     expect(frame.ring).toBe(frame.draw);

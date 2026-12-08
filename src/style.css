@@ -1076,11 +1076,18 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 .splash-hand {
   position: absolute;
   transform: translate(-50%, -50%);
-  color: #ffe3a0;
-  filter: drop-shadow(0 0 8px #ffd56b99);
   pointer-events: none;
   line-height: 0;
+  filter: drop-shadow(0 4px 6px #05091bcc) drop-shadow(0 0 8px #ffd56b55);
 }
+.splash-hand-shape {
+  fill: #f1c7a3;
+  stroke: #9a6a45;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.splash-hand-line { fill: none; stroke: #9a6a45; stroke-width: 1.1; stroke-linecap: round; opacity: .55; }
+.splash-center.is-final { text-shadow: 0 0 22px #ffd56baa; }
 .connect-splash.is-exiting { opacity: 0; }
 @keyframes splash-letter-in { to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
 @media (prefers-reduced-motion: reduce) {

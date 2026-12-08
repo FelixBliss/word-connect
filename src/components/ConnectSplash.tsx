@@ -46,7 +46,7 @@ export function ConnectSplash({ onComplete }: { onComplete: () => void }) {
     return () => window.cancelAnimationFrame(frame);
   }, [reduced]);
 
-  const frame = reduced ? { draw: 1, ring: 1, exit: 0 } : splashFrame(elapsed);
+  const frame = reduced ? { draw: 1, ring: 1, reveal: 1, exit: 0 } : splashFrame(elapsed);
   const revealed = revealedCount(frame.draw, fractions, letters.length);
   const hand = pointAtFraction(route, frame.draw);
 
@@ -70,7 +70,11 @@ export function ConnectSplash({ onComplete }: { onComplete: () => void }) {
           <circle className="splash-ring-track" cx="50" cy="50" r="27" />
           <circle className="splash-ring-value" cx="50" cy="50" r="27" pathLength={1} style={{ strokeDashoffset: 1 - frame.ring }} />
         </svg>
-        <div className="splash-center" aria-label={SPLASH_WORD.slice(0, revealed) || " "}>
+        <div
+          className={"splash-center" + (frame.reveal > 0 ? " is-final" : "")}
+          aria-label={SPLASH_WORD.slice(0, revealed) || " "}
+          style={{ transform: `translate(-50%, -50%) scale(${1 + frame.reveal * 0.35})` }}
+        >
           {SPLASH_WORD.slice(0, revealed)}
         </div>
         {letters.map((item, index) => (
@@ -82,16 +86,13 @@ export function ConnectSplash({ onComplete }: { onComplete: () => void }) {
             {item.letter}
           </span>
         ))}
-        <span className="splash-hand" style={{ left: hand.x + "%", top: hand.y + "%" }}>
-          <svg viewBox="0 0 24 24" width="34" height="34">
+        <span className="splash-hand" style={{ left: hand.x + "%", top: hand.y + "%", opacity: 1 - frame.reveal }}>
+          <svg viewBox="0 0 64 64" width="46" height="46">
             <path
-              d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10m0-.5V3a1.5 1.5 0 0 1 3 0v7m0-.5V5a1.5 1.5 0 0 1 3 0v8.5c0 3.6-2.4 6.5-6 6.5h-.6c-2.2 0-3.6-1-5-3.1L3.7 14a1.5 1.5 0 0 1 2.3-1.9L9 14.6"
-              fill="rgba(255, 199, 94, .18)"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+              className="splash-hand-shape"
+              d="M22 6c2-4 8-4 9 0l1 20c1-2 4-3 6-1 2-2 5-1 6 2 2-1 5 0 5 4l1 13c1 10-5 18-14 18h-8c-6 0-10-4-13-9L8 41c-2-4 1-7 4-5l5 4V14c0-3 2-6 5-8z"
             />
+            <path className="splash-hand-line" d="M33 30c2 1 4 1 6 0M34 40c3 1 6 1 9-1" />
           </svg>
         </span>
       </div>
