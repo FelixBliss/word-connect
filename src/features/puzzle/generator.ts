@@ -1,6 +1,7 @@
 import { vocabulary } from "../vocabulary/catalog";
 import { buildVocabularyIndex, isEligible, normalizeWord } from "../vocabulary/normalize";
 import { analyzeShuffle, getAllowedPuzzleLengths, isDictionaryWord } from "../vocabulary/lexicon";
+import { commonWords, isCommonWord } from "../vocabulary/common-words";
 import type { Difficulty, PuzzleDefinition, VocabularyEntry, VocabularyFilter, VocabularyRegister } from "../vocabulary/types";
 import { buildCrosswordLayout, hasConnectedWordNetwork } from "../board/crossword";
 
@@ -72,17 +73,14 @@ export function createPuzzle(options: {
     if (allowedLengths.some((length) => length > options.wheelSize!)) {
       throw new Error("Campaign answer lengths cannot exceed the wheel size.");
     }
-    const candidates = eligibleVocabulary({ register: options.register, difficulty: options.difficulty })
-      .filter((entry) => allowedLengths.includes(entry.length));
-    const seeds = seededShuffle(candidates.filter((entry) => entry.length === options.wheelSize), randomFactory(options.seed));
+    const candidates = [...commonWords].filter((word) => allowedLengths.includes(word.length));
+    const seeds = seededShuffle(candidates.filter((word) => word.length === options.wheelSize), randomFactory(options.seed));
 
-    for (const seedEntry of seeds) {
-      const wheel = [...seedEntry.normalized];
+    for (const seedWord of seeds) {
+      const wheel = [...seedWord];
       if (wheel.length !== options.wheelSize) continue;
-      const requiredWords = [...new Set(candidates
-        .filter((entry) => canBuild(entry.normalized, wheel))
-        .map((entry) => entry.normalized))].sort();
-      if (requiredWords.length < 3) continue;
+      const requiredWords = candidates.filter((word) => canBuild(word, wheel)).sort();
+      if (requiredWords.length < 2) continue;
       if (!hasConnectedWordNetwork(requiredWords) || !buildCrosswordLayout(requiredWords)) continue;
 
       // Every physical tile must be useful in at least one required answer.
@@ -93,7 +91,7 @@ export function createPuzzle(options: {
       if (!allTilesUsed) continue;
 
       const bonusWords = analyzeShuffle(wheel, allowedLengths).words
-        .filter((word) => !requiredWords.includes(word));
+        .filter((word) => !requiredWords.includes(word) && !commonWords.has(word));
       return {
         id: `puzzle-${options.seed >>> 0}`,
         seed: options.seed >>> 0,
@@ -174,25 +172,30 @@ export function createPuzzle(options: {
 export function validatePuzzle(puzzle: PuzzleDefinition): string[] {
   const errors: string[] = [];
   const allowedLengths = getAllowedPuzzleLengths(puzzle);
-  if (puzzle.requiredWords.length < 3) errors.push("A puzzle needs at least three required answers.");
+  if (puzzle.requiredWords.length < 2) errors.push("A puzzle needs at least two required answers.");
   if (puzzle.wheelSize !== undefined && puzzle.letters.length !== puzzle.wheelSize) errors.push("Campaign wheel does not contain the exact chapter tile count.");
   if (puzzle.wheelSize !== undefined && allowedLengths.some((length) => length > puzzle.wheelSize!)) errors.push("Campaign answer length exceeds the wheel size.");
   if (new Set(puzzle.bonusWords).size !== puzzle.bonusWords.length) errors.push("Bonus answers must be unique.");
   for (const word of puzzle.requiredWords) {
     if (normalizeWord(word) !== word || !allowedLengths.includes(word.length) || (puzzle.targetLength !== undefined && word.length !== puzzle.targetLength)) errors.push(`Invalid required answer length or spelling: ${word}`);
     if (!canBuild(word, puzzle.letters)) errors.push(`Required answer cannot be built from wheel: ${word}`);
-    const entry = vocabularyIndex.get(word);
-    if (!entry || !isEligible(entry, {
-      ...(puzzle.targetLength === undefined ? {} : { length: puzzle.targetLength }),
-      register: puzzle.register,
-      difficulty: puzzle.difficulty,
-    })) errors.push(`Required answer is not eligible in the selected category: ${word}`);
+    if (puzzle.wheelSize !== undefined) {
+      if (!isCommonWord(word) || !isDictionaryWord(word)) errors.push(`Campaign required answer is not in the common-word set: ${word}`);
+    } else {
+      const entry = vocabularyIndex.get(word);
+      if (!entry || !isEligible(entry, {
+        ...(puzzle.targetLength === undefined ? {} : { length: puzzle.targetLength }),
+        register: puzzle.register,
+        difficulty: puzzle.difficulty,
+      })) errors.push(`Required answer is not eligible in the selected category: ${word}`);
+    }
   }
   if (!buildCrosswordLayout(puzzle.requiredWords)) errors.push("Required answers cannot be arranged into one connected shared-letter board.");
   for (const word of puzzle.bonusWords) {
     if (!allowedLengths.includes(word.length)) errors.push(`Bonus answer length is not permitted: ${word}`);
     if (!canBuild(word, puzzle.letters)) errors.push(`Bonus answer cannot be built from wheel: ${word}`);
     if (!isDictionaryWord(word)) errors.push(`Bonus answer is not in the accepted dictionary: ${word}`);
+    if (puzzle.wheelSize !== undefined && isCommonWord(word)) errors.push(`A common campaign answer cannot be classified as a bonus: ${word}`);
     if (puzzle.requiredWords.includes(word)) errors.push(`Required answer cannot also be a bonus answer: ${word}`);
   }
   return errors;
