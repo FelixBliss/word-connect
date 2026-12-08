@@ -1338,6 +1338,8 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
   z-index: 1;
 }
 .app-shell .letter-tile {
+  width: clamp(48px, 13vw, 62px);
+  height: clamp(48px, 13vw, 62px);
   border-radius: 50%;
   border: 3px solid #a8b8d0;
   background: radial-gradient(circle at 34% 25%, #f7f4e9 0%, #d8d3c6 68%, #a6a1a0 100%);
