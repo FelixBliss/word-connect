@@ -8,6 +8,7 @@ import { changeCredits, HINT_COST, hintsAvailable, wordCredits, wrongPenalty, WR
 import { BADGES, unlockBadges } from "./features/badges/badges";
 import { RewardsScreen } from "./screens/RewardsScreen";
 import { Wordmark } from "./components/Wordmark";
+import { ConnectSplash } from "./components/ConnectSplash";
 import { formatTime, SECONDS_PER_WORD, timeBudget } from "./features/timer/timer";
 
 const todayUtc = () => new Date().toISOString().slice(0, 10);
@@ -104,7 +105,7 @@ function puzzleFor(config: GameConfig, level: number) {
   });
 }
 
-function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missionCompleted, streak, foundWords, credits, badges, completedDaily }: { completedDaily: string[]; credits: number; badges: { id: string; title: string; description: string; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; streak: number; foundWords: FoundWordEntry[] }) {
+function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missionCompleted, streak, foundWords, credits, badges, completedDaily, entering }: { entering: boolean; completedDaily: string[]; credits: number; badges: { id: string; title: string; description: string; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; streak: number; foundWords: FoundWordEntry[] }) {
   const todaysMission = missionFor(todayUtc());
   const [panel, setPanel] = useState<HomePanel>(null);
   const [heroSelection, setHeroSelection] = useState<number[]>([]);
@@ -157,7 +158,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
   const start = (config: GameConfig) => { playSfx("start"); startMusic(); closePanel(); onPlay(config); };
 
   return (
-    <main className="home-shell">
+    <main className={"home-shell" + (entering ? " home-enter" : "")}>
       <CosmosStars />
       <header className="home-topbar">
         <div className="star-counter"><span className="gold-star">★</span><strong>{stars}</strong></div>
@@ -537,6 +538,14 @@ function MusicToggle() {
 }
 
 export default function App() {
+  const [showSplash, setShowSplash] = useState(true);
+  // Set when the splash hands over, so the home menu morphs into place once.
+  const [homeEntering, setHomeEntering] = useState(false);
+  useEffect(() => {
+    if (!homeEntering) return;
+    const timer = window.setTimeout(() => setHomeEntering(false), 2300);
+    return () => window.clearTimeout(timer);
+  }, [homeEntering]);
   const [save, setSave] = useState<SaveData>(loadSave);
   const [config, setConfig] = useState<GameConfig | null>(null);
   const startGame = (next: GameConfig) => {
@@ -587,7 +596,8 @@ export default function App() {
     const meanings = entry ? [entry.definition] : getWordDefinitions(word);
     return { spelling: entry?.spelling ?? word, definition: meanings[0] ?? "Meaning not yet available in the offline dictionary.", meanings, example: entry?.example ?? "" };
   });
-  if (!config) return <>{toastEl}<HomeScreen completedDaily={save.completedDaily} credits={save.credits} badges={badgeStatus} missionCompleted={save.missionDates.includes(todayUtc())} foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))}  /></>;
+  if (showSplash) return <ConnectSplash onComplete={() => { setShowSplash(false); setHomeEntering(true); }} />;
+  if (!config) return <>{toastEl}<HomeScreen entering={homeEntering} completedDaily={save.completedDaily} credits={save.credits} badges={badgeStatus} missionCompleted={save.missionDates.includes(todayUtc())} foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))}  /></>;
   const activeLevel = config.mode === "campaign" || config.mode === "timer" ? (config.level ?? save.campaignLevel) : 1;
   return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel} config={config} level={activeLevel} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onHome={() => setConfig(null)} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}  /></>;
 }
