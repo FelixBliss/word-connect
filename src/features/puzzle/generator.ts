@@ -73,7 +73,7 @@ export function createPuzzle(options: {
     if (allowedLengths.some((length) => length > options.wheelSize!)) {
       throw new Error("Campaign answer lengths cannot exceed the wheel size.");
     }
-    const candidates = [...commonWords].filter((word) => allowedLengths.includes(word.length));
+    const candidates = [...commonWords].filter((word) => allowedLengths.includes(word.length) && isDictionaryWord(word));
     const seeds = seededShuffle(candidates.filter((word) => word.length === options.wheelSize), randomFactory(options.seed));
 
     for (const seedWord of seeds) {
