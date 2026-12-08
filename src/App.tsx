@@ -101,6 +101,7 @@ function puzzleFor(config: GameConfig, level: number) {
     wheelSize: spec.wheelSize,
     allowedLengths: spec.allowedLengths,
     seed: (level * 104729 + 20261206) >>> 0,
+    campaignLevel: level,
   });
 }
 
@@ -403,7 +404,15 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, credits
     };
   }, []);
   const shuffle = () => {
-    setGame((current) => ({ ...current, tiles: [...current.tiles].sort(() => Math.random() - 0.5) }));
+    const tiles = [...gameRef.current.tiles];
+    for (let index = tiles.length - 1; index > 0; index--) {
+      const next = Math.floor(Math.random() * (index + 1));
+      [tiles[index], tiles[next]] = [tiles[next], tiles[index]];
+    }
+    if (tiles.every((tile, index) => tile.id === gameRef.current.tiles[index]?.id) && tiles.length > 1) {
+      tiles.push(tiles.shift()!);
+    }
+    setGame((current) => ({ ...current, tiles }));
     playSfx("shuffle");
     setMessage("Wheel shuffled. Find another connection.");
   };
@@ -456,7 +465,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, credits
           <div className="section-heading">{config.mode === "timer" && <span className={"timer-chip" + (timeLeft <= 10 ? " low" : "")} aria-label={`Time left ${formatTime(timeLeft)}`}>{formatTime(timeLeft)}</span>}<span className="board-count">{game.foundRequired.length}/{game.puzzle.requiredWords.length} words</span><span className="bonus-chip" aria-label={"Bonus words found: " + game.foundBonus.length}><GemIcon />{game.foundBonus.length}</span><button className="info-icon-button" type="button" aria-label="Game information" aria-expanded={boardInfoOpen} onClick={() => setBoardInfoOpen((open) => !open)}><InfoIcon /></button></div>
           {boardInfoOpen && <p className="board-info">Find every connected word. Extra valid words earn bonus points.</p>}
           {crossword ? <div className="crossword-stage" aria-label="Interconnected word board. Shared letters are single junction tiles.">
-            <div className="crossword-board" style={{ gridTemplateColumns: `repeat(${crossword.width}, minmax(0, 1fr))` }}>
+            <div className="crossword-board" style={{ gridTemplateColumns: `repeat(${crossword.width}, minmax(0, clamp(16px, 4.4vw, 26px)))` }}>
               {crossword.cells.map((cell) => {
                 const revealed = cell.wordIds.some((word) => game.foundRequired.includes(word));
                 const junction = cell.wordIds.length > 1;
@@ -466,7 +475,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, credits
                   key={cell.x + "-" + cell.y}
                   aria-label={revealed ? cell.letter + (junction ? ", shared junction" : "") : "Unrevealed letter tile"}
                   title={junction ? "Shared letter junction" : undefined}
-                >{revealed ? cell.letter : <span aria-hidden="true">·</span>}</div>;
+                >{revealed ? <>{cell.letter}<span className="cell-sparkles" aria-hidden="true"><i /><i /><i /><i /></span></> : <span aria-hidden="true">·</span>}</div>;
               })}
             </div>
           </div> : <div className="crossword-error" role="status">This puzzle could not form a connected word board.</div>}
@@ -490,7 +499,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, credits
             {game.tiles.map((tile, index) => {
               const pos = wheelPositions[index];
               const active = selected.includes(tile.id);
-              return <button className={"letter-tile " + (active ? "active" : "")} style={{ left: pos.left, top: pos.top }} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
+              return <button className={"letter-tile " + (active ? "active" : "")} style={{ left: pos.left, top: pos.top, transition: "left .42s cubic-bezier(.2,.8,.25,1), top .42s cubic-bezier(.2,.8,.25,1)" }} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
                 onClick={(event) => {
                   if (event.detail !== 0 || game.completed) return;
                   const next = [...pathRef.current, tile.id];
@@ -507,7 +516,14 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, credits
           </div>
           <div className={"feedback " + (game.completed ? "success" : "")} role="status">{message}</div>
           {hint && <div className="hint-message">💡 {hint}</div>}
-          {foundEntry && meaningOpen && <div className="word-learning"><strong>{foundEntry.spelling}</strong>{(foundEntry.meanings.length ? foundEntry.meanings : [foundEntry.definition]).map((meaning, index) => <span key={index}>{foundEntry.meanings.length > 1 ? `${index + 1}. ` : ""}{meaning}</span>)}<small>{foundEntry.example}</small></div>}
+          {foundEntry && meaningOpen && <div className="meaning-backdrop" role="presentation" onClick={() => setMeaningOpen(false)}>
+            <section className="word-learning" role="dialog" aria-modal="true" aria-label={foundEntry.spelling + " meaning"} onClick={(event) => event.stopPropagation()}>
+              <button className="meaning-close" type="button" aria-label="Close meaning" onClick={() => setMeaningOpen(false)}>×</button>
+              <strong>{foundEntry.spelling}</strong>
+              {(foundEntry.meanings.length ? foundEntry.meanings : [foundEntry.definition]).map((meaning, index) => <span key={index}>{foundEntry.meanings.length > 1 ? `${index + 1}. ` : ""}{meaning}</span>)}
+              {foundEntry.example && <small>{foundEntry.example}</small>}
+            </section>
+          </div>}
         </section>
         {game.completed && <Confetti />}
         {timerLost && <div role="alert" className="computer-result"><strong>TIME'S UP</strong><span>Every word gets {SECONDS_PER_WORD} seconds. Try the puzzle again.</span><button onClick={reset}>TRY AGAIN</button><button onClick={onHome}>BACK TO MODES</button></div>}
