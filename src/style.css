@@ -1321,8 +1321,8 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 }
 .app-shell .wheel-wrap {
   flex: 0 0 auto;
-  width: min(100%, min(29svh, 248px));
-  max-width: 248px;
+  width: min(100%, min(26svh, 230px));
+  max-width: 230px;
   min-height: 0;
   max-height: 248px;
   aspect-ratio: 1 / 1;
@@ -1372,7 +1372,7 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
   .app-shell .game-layout { grid-template-rows: 40px minmax(0, 2.5fr) minmax(0, 1.5fr); gap: 5px; }
   .app-shell .progress-card { height: 40px; }
   .app-shell .word-preview.word-preview-top { flex-basis: 27px; min-height: 27px; }
-  .app-shell .wheel-wrap { width: min(100%, min(27svh, 220px)); max-height: 220px; }
+  .app-shell .wheel-wrap { width: min(100%, min(24svh, 210px)); max-height: 210px; }
 }
 @media (max-width: 390px) {
   .app-shell .crossword-panel .crossword-board { gap: 4px; }
