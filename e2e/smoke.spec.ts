@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { vocabulary } from "../src/features/vocabulary/catalog";
 
+// Keep the E2E entry flow aligned with the home-screen Play Game button.
 async function openModes(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: /play game/i }).click();
   await expect(page.getByRole("heading", { name: /choose your mode/i })).toBeVisible();
