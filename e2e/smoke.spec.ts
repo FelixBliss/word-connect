@@ -1,6 +1,25 @@
 import { expect, test } from "@playwright/test";
 import { vocabulary } from "../src/features/vocabulary/catalog";
 
+// The animated splash runs before the home screen becomes interactive.
+async function waitForHome(page: import("@playwright/test").Page) {
+  await expect(page.locator(".home-shell")).toBeVisible({ timeout: 12000 });
+}
+
+async function openModes(page: import("@playwright/test").Page) {
+  await waitForHome(page);
+  await page.getByRole("button", { name: /play game/i }).click();
+  await expect(page.getByRole("heading", { name: /choose your mode/i })).toBeVisible();
+}
+
+async function openCampaign(page: import("@playwright/test").Page) {
+  await openModes(page);
+  await page.getByRole("button", { name: /solo/i }).click();
+  // The saved campaign may be beyond level 1; select the currently unlocked level.
+  await page.getByRole("button", { name: /^Level \d+, next$/i }).click();
+}
+
+
 test("plays the animated Connect splash before opening the home screen", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".connect-splash")).toBeVisible();
@@ -15,9 +34,11 @@ test("plays the animated Connect splash before opening the home screen", async (
 
 test("opens the real Word Connect campaign from the home screen", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(".home-shell")).toBeVisible();
+  await waitForHome(page);
   await expect(page.getByRole("button", { name: /play game/i })).toBeVisible();
-  await page.getByRole("button", { name: /play game/i }).click();
+  await openModes(page);
+  await page.getByRole("button", { name: /solo/i }).click();
+  await page.getByRole("button", { name: /level 1, next/i }).click();
   await expect(page.locator(".game-layout")).toBeVisible();
   await expect(page.locator(".progress-card")).toBeVisible();
   await expect(page.locator(".crossword-board")).toBeVisible();
@@ -26,9 +47,17 @@ test("opens the real Word Connect campaign from the home screen", async ({ page 
 });
 
 
+test("Play Game opens mode selection and Found Words opens the word collection", async ({ page }) => {
+  await page.goto("/");
+  await openModes(page);
+  await page.getByRole("button", { name: /back to home/i }).click();
+  await page.getByRole("button", { name: /found words/i }).click();
+  await expect(page.getByRole("heading", { name: /found words/i })).toBeVisible();
+});
+
 test("shows board guidance only when its info icon is tapped", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /play game/i }).click();
+  await openCampaign(page);
   const details = page.getByText(/Find every connected word\. Extra valid words earn bonus points/);
   await expect(details).toHaveCount(0);
   const info = page.getByRole("button", { name: "Game information" });
@@ -40,7 +69,7 @@ test("shows board guidance only when its info icon is tapped", async ({ page }) 
 
 test("letter-wheel drag submits a word and updates live feedback", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /play game/i }).click();
+  await openCampaign(page);
   const wheel = page.locator(".wheel-wrap");
   const tiles = wheel.locator(".letter-tile");
   const first = await tiles.nth(0).boundingBox();
@@ -61,7 +90,7 @@ test("letter-wheel drag submits a word and updates live feedback", async ({ page
 
 test("lets the player backtrack before release and does not score mid-drag", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /play game/i }).click();
+  await openCampaign(page);
   const tiles = page.locator(".wheel-wrap .letter-tile");
   const boxes = await Promise.all([0,1,2,3].map((index) => tiles.nth(index).boundingBox()));
   if (boxes.some((box) => !box)) throw new Error("Expected four visible letter tiles");
@@ -82,7 +111,7 @@ test("lets the player backtrack before release and does not score mid-drag", asy
 test("keeps the wheel drag interaction usable at a narrow Android-sized viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: /play game/i }).click();
+  await openCampaign(page);
   const wheel = page.locator(".wheel-wrap");
   await expect(wheel).toBeVisible();
   const tiles = wheel.locator(".letter-tile");
@@ -103,11 +132,11 @@ test("keeps the wheel drag interaction usable at a narrow Android-sized viewport
 test("opens every solo mode with a valid required-word set", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: /play game/i }).click();
+  await openCampaign(page);
   await expect(page.locator(".progress-copy strong")).toContainText("3");
 
   await page.getByRole("button", { name: /back to home/i }).click();
-  await page.getByRole("button", { name: /modes/i }).click();
+  await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
   await page.getByRole("button", { name: /level 1, next/i }).click();
   await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
@@ -130,7 +159,7 @@ test("campaign keeps the configured required-word count when the category suppor
     }));
   });
   await page.goto("/");
-  await page.getByRole("button", { name: /play game/i }).click();
+  await openCampaign(page);
   await expect(page.locator(".game-layout")).toHaveAttribute("aria-label", /MARKET.*BEGINNER/);
   await expect(page.locator(".progress-copy strong")).toContainText("0/3");
 });
@@ -139,7 +168,7 @@ test("campaign keeps the configured required-word count when the category suppor
 test("supports touch-pointer drags across adjacent wheel tiles", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: /play game/i }).click();
+  await openCampaign(page);
   const tiles = page.locator(".wheel-wrap .letter-tile");
   const first = await tiles.nth(0).boundingBox();
   const second = await tiles.nth(1).boundingBox();
@@ -166,7 +195,7 @@ test("supports touch-pointer drags across adjacent wheel tiles", async ({ page }
 test("ignores a second finger while the first finger controls the letter wheel", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: /play game/i }).click();
+  await openCampaign(page);
   const tiles = page.locator(".wheel-wrap .letter-tile");
   const boxes = await Promise.all([0, 1, 2].map((index) => tiles.nth(index).boundingBox()));
   if (boxes.some((box) => !box)) throw new Error("Expected three visible letter tiles");
@@ -213,7 +242,7 @@ test("ignores a second finger while the first finger controls the letter wheel",
 test("keeps the complete game arena inside a phone viewport without scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: /play game/i }).click();
+  await openCampaign(page);
   await expect(page.locator(".crossword-board")).toBeVisible();
   await expect(page.locator(".wheel-wrap")).toBeVisible();
   const dimensions = await page.evaluate(() => ({
@@ -229,7 +258,7 @@ test("keeps the complete game arena inside a phone viewport without scrolling", 
 
 test("keeps computer and friend modes unavailable until their full gameplay loops are ready", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /modes/i }).click();
+  await openModes(page);
 
   const computer = page.getByRole("button", { name: /play with computer, coming soon/i });
   await expect(computer).toBeVisible();
@@ -251,7 +280,7 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
       nativeSetInterval(handler, timeout === 1000 ? 5 : timeout, ...args)) as typeof window.setInterval;
   });
   await page.goto("/");
-  await page.getByRole("button", { name: /modes/i }).click();
+  await openModes(page);
   await page.getByRole("button", { name: /^timer/i }).click();
   await expect(page.locator(".top-pill")).toContainText("TIMER");
   await expect(page.locator(".timer-chip")).toBeVisible();
@@ -265,7 +294,7 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
 test("Friend coming-soon ribbon remains visible and contained on a narrow phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/");
-  await page.getByRole("button", { name: /modes/i }).click();
+  await openModes(page);
   const friend = page.getByRole("button", { name: "Play with Friend, coming soon" });
   await expect(friend).toBeVisible();
   await expect(friend).toBeDisabled();
@@ -292,7 +321,7 @@ test("timer completion shows Done and returns to the home screen", async ({ page
       nativeSetInterval(handler, timeout === 1000 ? 60000 : timeout, ...args)) as typeof window.setInterval;
   });
   await page.goto("/");
-  await page.getByRole("button", { name: /modes/i }).click();
+  await openModes(page);
   await page.getByRole("button", { name: /^timer/i }).click();
   await expect(page.locator(".timer-chip")).toBeVisible();
 
@@ -333,7 +362,7 @@ test("timer completion shows Done and returns to the home screen", async ({ page
 test("long crossword layouts fit the arena without horizontal or vertical scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/");
-  await page.getByRole("button", { name: /play game/i }).click();
+  await openCampaign(page);
   const metrics = await page.locator(".crossword-stage").evaluate((stage) => {
     const board = stage.querySelector(".crossword-board");
     return {

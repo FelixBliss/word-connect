@@ -162,7 +162,6 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
       <CosmosStars />
       <header className="home-topbar">
         <div className="star-counter"><span className="gold-star">★</span><strong>{stars}</strong></div>
-        <button className="home-words" aria-label={`Found words: ${foundWords.length}`} onClick={() => setPanel("words")}><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M5 4.5h10.5a2.5 2.5 0 0 1 2.5 2.5v12.5H7.5A2.5 2.5 0 0 1 5 17V4.5z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/><path d="M5 17a2.5 2.5 0 0 1 2.5-2.5H18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/><path d="M9 8.5h5.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg><span className="home-words-count">{foundWords.length}</span></button>
         <button className="home-settings" aria-label="Settings" onClick={() => setPanel("settings")}>⚙</button>
       </header>
       <section className="home-hero">
@@ -182,13 +181,13 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
         </div>
       </section>
       <section className="home-actions">
-        <button className="play-cta" onClick={() => start({ mode: "campaign" })}>
+        <button className="play-cta" onClick={() => setPanel("modes")}>
           <span className="play-badge"><span /></span>
           <span className="play-copy"><strong>PLAY GAME</strong></span>
           <span className="play-arrow">→</span>
         </button>
         <nav className="home-feature-row" aria-label="More game features">
-          <button className="feature-card mode-card" onClick={() => setPanel("modes")}><span className="feature-icon">▱</span><strong>MODES</strong></button>
+          <button className="feature-card words-card" onClick={() => setPanel("words")} aria-label={`Found words: ${foundWords.length}`}><span className="feature-icon">▤</span><strong>FOUND WORDS</strong><span className="feature-count">{foundWords.length}</span></button>
           <button className="feature-card daily-card" onClick={() => setPanel("daily")}><span className="feature-icon">▦</span><strong>DAILY</strong></button>
           <button className="feature-card reward-card" onClick={() => setPanel("rewards")}><span className="feature-icon">♜</span><strong>REWARDS</strong></button>
         </nav>
