@@ -16,7 +16,7 @@ async function openCampaign(page: import("@playwright/test").Page) {
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
   // The saved campaign may be beyond level 1; select the currently unlocked level.
-  await page.getByRole("button", { name: /^Level \\d+, next$/i }).click();
+  await page.getByRole("button", { name: /^Level \d+, next$/i }).click();
 }
 
 
