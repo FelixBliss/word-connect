@@ -1513,3 +1513,14 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
     max-height: 165px;
   }
 }
+
+
+/* Safe alignment keeps the first crossword row reachable when the board overflows. */
+.app-shell .crossword-panel .crossword-stage {
+  align-items: flex-start;
+  justify-content: safe center;
+}
+.app-shell .crossword-panel .crossword-board {
+  margin-top: 0;
+  margin-bottom: 0;
+}
