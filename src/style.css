@@ -1381,3 +1381,135 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
   .app-shell .wheel-row { grid-template-columns: 40px minmax(0, 1fr) 40px; gap: 2px; }
   .app-shell .dock-btn { width: 38px; height: 42px; }
 }
+
+
+/* Seven-part gameplay composition: header 1, answer arena 4, letter wheel 2. */
+.app-shell {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 6fr);
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  padding-bottom: max(6px, env(safe-area-inset-bottom));
+}
+.app-shell > .topbar {
+  grid-row: 1;
+  min-height: 0;
+  height: auto;
+  flex: none;
+  align-self: stretch;
+}
+.app-shell > .game-layout {
+  grid-row: 2;
+  position: relative;
+  min-height: 0;
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 4fr) minmax(0, 2fr);
+  gap: 6px;
+  overflow: hidden;
+}
+/* Keep progress visible in the upper edge of the answer allocation. */
+.app-shell .game-layout > .progress-card {
+  position: absolute;
+  z-index: 4;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 35px;
+  min-height: 35px;
+  box-sizing: border-box;
+}
+.app-shell .game-layout > .crossword-panel {
+  grid-row: 1;
+  min-height: 0;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 39px 9px 7px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.app-shell .crossword-panel .section-heading {
+  flex: 0 0 auto;
+}
+.app-shell .crossword-panel .crossword-stage {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  padding: 8px 3px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.app-shell .crossword-panel .crossword-board {
+  display: grid;
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: none;
+  margin: 0 auto;
+  row-gap: 5px !important;
+  column-gap: 5px !important;
+  gap: 5px !important;
+  overflow: visible !important;
+}
+.app-shell .crossword-panel .crossword-cell {
+  width: clamp(48px, 13vw, 62px);
+  min-width: clamp(48px, 13vw, 62px);
+  height: clamp(48px, 13vw, 62px);
+  min-height: clamp(48px, 13vw, 62px);
+  box-sizing: border-box;
+  aspect-ratio: 1 / 1;
+}
+.app-shell .crossword-panel .discovered-word-list,
+.app-shell .crossword-panel .bonus-row,
+.app-shell .crossword-panel .mission-line {
+  flex: 0 0 auto;
+}
+.app-shell .game-layout > .wheel-section {
+  grid-row: 2;
+  min-height: 0;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 2px 8px 4px;
+}
+.app-shell .wheel-section .word-preview.word-preview-top {
+  flex-basis: 26px;
+  min-height: 26px;
+}
+.app-shell .wheel-section .wheel-row {
+  min-height: 0;
+}
+.app-shell .wheel-section .wheel-wrap {
+  width: min(100%, min(19svh, 190px));
+  max-width: 190px;
+  max-height: 190px;
+}
+@media (max-height: 700px) {
+  .app-shell .game-layout > .progress-card {
+    height: 32px;
+    min-height: 32px;
+  }
+  .app-shell .game-layout > .crossword-panel {
+    padding-top: 36px;
+  }
+  .app-shell .crossword-panel .crossword-board {
+    row-gap: 5px !important;
+    column-gap: 5px !important;
+  }
+  .app-shell .wheel-section .word-preview.word-preview-top {
+    flex-basis: 22px;
+    min-height: 22px;
+  }
+  .app-shell .wheel-section .wheel-wrap {
+    width: min(100%, min(17svh, 165px));
+    max-height: 165px;
+  }
+}
