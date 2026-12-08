@@ -428,7 +428,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, credits
   };
   const curatedFoundEntry = lastFound ? wordIndex.get(lastFound) : undefined;
   const foundMeanings = curatedFoundEntry ? [curatedFoundEntry.definition] : lastFound ? getWordDefinitions(lastFound) : [];
-  const foundEntry = lastFound ? { spelling: curatedFoundEntry?.spelling ?? lastFound, definition: foundMeanings[0] ?? "Meaning not yet available in the offline dictionary.", example: curatedFoundEntry?.example ?? "" } : undefined;
+  const foundEntry = lastFound ? { spelling: curatedFoundEntry?.spelling ?? lastFound, definition: foundMeanings[0] ?? "Meaning not yet available in the offline dictionary.", meanings: foundMeanings, example: curatedFoundEntry?.example ?? "" } : undefined;
 
   return (
     <main className="app-shell">
@@ -500,7 +500,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, credits
           </div>
           <div className={"feedback " + (game.completed ? "success" : "")} role="status">{message}</div>
           {hint && <div className="hint-message">💡 {hint}</div>}
-          {foundEntry && meaningOpen && <div className="word-learning"><strong>{foundEntry.spelling}</strong><span>{foundEntry.definition}</span><small>{foundEntry.example}</small></div>}
+          {foundEntry && meaningOpen && <div className="word-learning"><strong>{foundEntry.spelling}</strong>{(foundEntry.meanings.length ? foundEntry.meanings : [foundEntry.definition]).map((meaning, index) => <span key={index}>{foundEntry.meanings.length > 1 ? `${index + 1}. ` : ""}{meaning}</span>)}<small>{foundEntry.example}</small></div>}
         </section>
         {game.completed && <Confetti />}
         {timerLost && <div role="alert" className="computer-result"><strong>TIME'S UP</strong><span>Every word gets {SECONDS_PER_WORD} seconds. Try the puzzle again.</span><button onClick={reset}>TRY AGAIN</button><button onClick={onHome}>BACK TO MODES</button></div>}
