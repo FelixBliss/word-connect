@@ -75,13 +75,20 @@ export function createPuzzle(options: {
       throw new Error("Campaign answer lengths cannot exceed the wheel size.");
     }
     const candidates = [...commonWords].filter((word) => allowedLengths.includes(word.length) && isDictionaryWord(word));
-    const seeds = seededShuffle(candidates.filter((word) => word.length === options.wheelSize), randomFactory(options.seed));
-
-    for (const seedWord of seeds) {
+    const wheelCandidates = seededShuffle(
+      candidates.filter((word) => word.length === options.wheelSize),
+      randomFactory(options.seed),
+    ).map((seedWord) => {
       const wheel = [...seedWord];
+      return { wheel, requiredWords: candidates.filter((word) => canBuild(word, wheel)).sort() };
+    }).filter((candidate) => candidate.requiredWords.length >= 2)
+      // Prefer a naturally compact word set; this is not an answer cap. Every
+      // common word formable from the selected wheel is still kept as required.
+      .sort((a, b) => a.requiredWords.length - b.requiredWords.length);
+
+    for (const candidate of wheelCandidates) {
+      const { wheel, requiredWords } = candidate;
       if (wheel.length !== options.wheelSize) continue;
-      const requiredWords = candidates.filter((word) => canBuild(word, wheel)).sort();
-      if (requiredWords.length < 2) continue;
       if (!hasConnectedWordNetwork(requiredWords) || !buildCrosswordLayout(requiredWords)) continue;
 
       // Every physical tile must be useful in at least one required answer.
