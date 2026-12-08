@@ -80,13 +80,28 @@ function getCampaignWheelCandidates(wheelSize: number, allowedLengths: number[],
     }
     return { wheel, requiredWords, maximumSupportedCount };
   }).filter((candidate) => candidate.maximumSupportedCount >= minimumCount)
-    .sort((a, b) => b.maximumSupportedCount - a.maximumSupportedCount
+    .sort((a, b) => a.maximumSupportedCount - b.maximumSupportedCount
       || b.requiredWords.length - a.requiredWords.length
       || a.wheel.join("").localeCompare(b.wheel.join("")));
 
-  // Prefer wheels that can support more answers, but retain distinct lower-count
-  // wheels so every level has its own letter multiset.
-  const valid = qualified.slice(0, 20).map(({ wheel, requiredWords }) => ({ wheel, requiredWords }));
+  let chapterWheels = qualified.slice(0, 20);
+  if (wheelSize === 3 && chapterWheels.length === 20) {
+    // Six Mercury wheels can support three answers; distribute them across
+    // the chapter so two- and three-answer levels alternate naturally.
+    const threeAnswer = [...chapterWheels].filter((item) => item.maximumSupportedCount >= 3).slice(-6);
+    const twoAnswer = chapterWheels.filter((item) => item.maximumSupportedCount === 2);
+    if (threeAnswer.length === 6 && twoAnswer.length >= 14) {
+      const interleaved: typeof chapterWheels = [];
+      let lowIndex = 0;
+      let highIndex = 0;
+      for (let position = 0; position < 20; position++) {
+        if ([2, 5, 8, 11, 14, 17].includes(position)) interleaved.push(threeAnswer[highIndex++]);
+        else interleaved.push(twoAnswer[lowIndex++]);
+      }
+      chapterWheels = interleaved;
+    }
+  }
+  const valid = chapterWheels.map(({ wheel, requiredWords }) => ({ wheel, requiredWords }));
   campaignWheelCandidatesCache.set(cacheKey, valid);
   return valid;
 }
