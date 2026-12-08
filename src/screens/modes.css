@@ -112,7 +112,7 @@
 }
 .levels .level-map {
   flex: 0 0 auto;
-  max-height: min(500px, 56vh);
+  max-height: none;
 }
 @media (max-height: 680px) {
   .modes { gap: 7px; padding-top: 7px; padding-bottom: 7px; }
@@ -123,7 +123,7 @@
   .mode-tile { min-height: 64px; padding: 8px; }
   .coming-soon { gap: 3px; }
   .levels-summary { font-size: 11px; }
-  .levels .level-map { max-height: 50vh; }
+  .levels .level-map { max-height: none; }
   .medal-grid { gap: 8px 10px; margin-top: 8px; }
   .medal { transform: scale(.78); transform-origin: center top; margin-bottom: -18px; }
   .medal-item { gap: 2px; }
