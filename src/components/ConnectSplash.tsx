@@ -37,7 +37,7 @@ export function ConnectSplash({ onComplete }: { onComplete: () => void }) {
           {"CONNECT".split("").map((letter, index) => <span key={index} style={{ animationDelay: (1.15 + index * 0.19) + "s" }}>{letter}</span>)}
         </div>
         {letters.map((item, index) => (
-          <span className="splash-letter" key={index} style={{ left: item.x + "%", top: item.y + "%" }}>{item.letter}</span>
+          <span className="splash-letter" key={index} style={{ left: item.x + "%", top: item.y + "%", animationDelay: (index * 0.18) + "s" }}>{item.letter}</span>
         ))}
         <span className="splash-hand">👆</span>
       </div>
