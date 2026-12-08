@@ -1193,16 +1193,33 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 }
 
 
-/* Answer-board letter tiles: medium, legible square cells. */
-.app-shell .crossword-cell {
-  aspect-ratio: 1 / 1;
+/* Answer-board tiles match the wheel letters: full-size, true square cells. */
+.app-shell .crossword-stage {
+  display: block;
   width: 100%;
-  height: auto;
+  max-width: 100%;
   min-width: 0;
-  border-radius: 8px !important;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 7px 0;
+  -webkit-overflow-scrolling: touch;
+}
+.app-shell .crossword-board {
+  width: max-content;
+  max-width: none;
+  margin: 0 auto;
+  gap: 5px;
+}
+.app-shell .crossword-cell {
+  box-sizing: border-box;
+  width: clamp(48px, 13vw, 62px);
+  min-width: clamp(48px, 13vw, 62px);
+  height: clamp(48px, 13vw, 62px);
+  aspect-ratio: 1 / 1;
+  border-radius: 12px !important;
   display: grid;
   place-items: center;
-  font-size: clamp(12px, 3.4vw, 17px);
+  font-size: clamp(19px, 5vw, 24px);
   line-height: 1;
   text-align: center;
 }
