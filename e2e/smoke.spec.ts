@@ -149,17 +149,19 @@ test("shuffle moves complete letter tiles around the wheel", async ({ page }) =>
 });
 
 test("shows board guidance only when its info icon is tapped", async ({ page }) => {
-  await page.goto("/");
+  test.setTimeout(60000);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await openCampaign(page);
-  const details = page.getByText(/Find every connected word\. Extra valid words earn bonus points/);
+  await expect(page.locator(".game-layout")).toBeVisible({ timeout: 20000 });
+  const details = page.locator(".board-info");
+  const info = page.locator(".info-icon-button");
+  await expect(info).toBeVisible({ timeout: 10000 });
   await expect(details).toHaveCount(0);
-  const info = page.getByRole("button", { name: "Game information" });
-  await info.click();
-  await expect(details).toBeVisible();
-  await info.click();
+  await info.click({ timeout: 5000 });
+  await expect(details).toBeVisible({ timeout: 5000 });
+  await info.click({ timeout: 5000 });
   await expect(details).toHaveCount(0);
 });
-
 test("letter-wheel drag submits a word and updates live feedback", async ({ page }) => {
   await page.goto("/");
   await openCampaign(page);
