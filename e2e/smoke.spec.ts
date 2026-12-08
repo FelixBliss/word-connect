@@ -30,6 +30,52 @@ async function openSpecificLevel(page: import("@playwright/test").Page, level: n
 }
 
 
+
+test("opens campaign levels 1 through 6 with the generated vocabulary assets", async ({ page }) => {
+  for (let level = 1; level <= 6; level += 1) {
+    await page.goto("/");
+    await openSpecificLevel(page, level);
+    await expect(page.locator(".game-layout"), `campaign level ${level} should open`).toBeVisible();
+    await expect(page.locator(".letter-tile")).toHaveCount(3);
+    await expect(page.locator(".progress-copy strong")).toHaveText(/^0\\/[2-3]$/);
+  }
+});
+
+test("centres the connected-word preview directly above the wheel at 320px and Pixel 7 sizes", async ({ page }, testInfo) => {
+  const viewports = [
+    { name: "320px", width: 320, height: 740 },
+    { name: "pixel-7", width: 412, height: 915 },
+  ];
+  for (const viewport of viewports) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.goto("/");
+    await openCampaign(page);
+    const preview = page.locator(".word-preview-top");
+    const wheel = page.locator(".wheel-wrap");
+    await expect(preview).toBeVisible();
+    await expect(wheel).toBeVisible();
+    const metrics = await page.evaluate(() => {
+      const previewElement = document.querySelector(".word-preview-top");
+      const wheelElement = document.querySelector(".wheel-wrap");
+      if (!previewElement || !wheelElement) throw new Error("Preview or wheel element is missing");
+      const previewBox = previewElement.getBoundingClientRect();
+      const wheelBox = wheelElement.getBoundingClientRect();
+      return {
+        previewCenterX: previewBox.left + previewBox.width / 2,
+        wheelCenterX: wheelBox.left + wheelBox.width / 2,
+        centerXDifference: Math.abs((previewBox.left + previewBox.width / 2) - (wheelBox.left + wheelBox.width / 2)),
+        gap: wheelBox.top - previewBox.bottom,
+        preview: { x: previewBox.x, y: previewBox.y, width: previewBox.width, height: previewBox.height },
+        wheel: { x: wheelBox.x, y: wheelBox.y, width: wheelBox.width, height: wheelBox.height },
+      };
+    });
+    console.log(`WORD_PREVIEW_ALIGNMENT ${viewport.name} ${JSON.stringify(metrics)}`);
+    expect(metrics.centerXDifference).toBeLessThanOrEqual(1);
+    expect(metrics.gap).toBe(8);
+    await page.screenshot({ path: testInfo.outputPath(`word-preview-${viewport.name}.png`), fullPage: true, animations: "disabled" });
+  }
+});
+
 test("plays the animated Connect splash before opening the home screen", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".connect-splash")).toBeVisible();
