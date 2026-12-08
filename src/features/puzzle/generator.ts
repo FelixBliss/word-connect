@@ -63,32 +63,30 @@ function selectCampaignRequiredWords(wheel: string[], candidates: string[], coun
   return result;
 }
 
-function getCampaignWheelCandidates(wheelSize: number, allowedLengths: number[], requiredCount: number): CampaignWheelCandidate[] {
-  const cacheKey = wheelSize + ":" + allowedLengths.join(",") + ":" + requiredCount;
+function getCampaignWheelCandidates(wheelSize: number, allowedLengths: number[], minimumCount: number): CampaignWheelCandidate[] {
+  const cacheKey = wheelSize + ":" + allowedLengths.join(",") + ":" + minimumCount;
   const cached = campaignWheelCandidatesCache.get(cacheKey);
   if (cached) return cached;
 
   const candidates = [...commonWords].filter((word) => allowedLengths.includes(word.length) && isDictionaryWord(word));
   const wheelKeys = [...new Set(dictionaryWords.filter((word) => word.length === wheelSize)
     .map((word) => [...word].sort().join("")))].sort();
-  const ordered = wheelKeys.map((key) => {
+  const qualified = wheelKeys.map((key) => {
     const wheel = [...key];
-    return { wheel, requiredWords: candidates.filter((word) => canBuild(word, wheel)).sort() };
-  }).filter((candidate) => candidate.requiredWords.length >= requiredCount)
-    .sort((a, b) => b.requiredWords.length - a.requiredWords.length || a.wheel.join("").localeCompare(b.wheel.join("")));
+    const requiredWords = candidates.filter((word) => canBuild(word, wheel)).sort();
+    let maximumSupportedCount = minimumCount - 1;
+    for (let count = minimumCount; count <= 6; count++) {
+      if (selectCampaignRequiredWords(wheel, requiredWords, count)) maximumSupportedCount = count;
+    }
+    return { wheel, requiredWords, maximumSupportedCount };
+  }).filter((candidate) => candidate.maximumSupportedCount >= minimumCount)
+    .sort((a, b) => b.maximumSupportedCount - a.maximumSupportedCount
+      || b.requiredWords.length - a.requiredWords.length
+      || a.wheel.join("").localeCompare(b.wheel.join("")));
 
-  const valid: CampaignWheelCandidate[] = [];
-  for (const candidate of ordered) {
-    // The first Mercury chapter has two-answer levels followed by three-answer
-    // levels. Build one shared pool that supports both counts so no wheel repeats.
-    const supportsPoolCount = Boolean(selectCampaignRequiredWords(candidate.wheel, candidate.requiredWords, requiredCount));
-    const lowerChapterCount = wheelSize === 3 ? 2 : wheelSize === 4 ? 3 : requiredCount;
-    const supportsLowerCount = lowerChapterCount === requiredCount
-      || Boolean(selectCampaignRequiredWords(candidate.wheel, candidate.requiredWords, lowerChapterCount));
-    if (!supportsPoolCount || !supportsLowerCount) continue;
-    valid.push(candidate);
-    if (valid.length === 20) break;
-  }
+  // Prefer wheels that can support more answers, but retain distinct lower-count
+  // wheels so every level has its own letter multiset.
+  const valid = qualified.slice(0, 20).map(({ wheel, requiredWords }) => ({ wheel, requiredWords }));
   campaignWheelCandidatesCache.set(cacheKey, valid);
   return valid;
 }
@@ -163,18 +161,17 @@ export function createPuzzle(options: {
       throw new Error("Campaign answer lengths cannot exceed the wheel size.");
     }
     const requestedCount = options.requiredCount ?? 3;
-    // Each chapter's wheel pool is qualified for its highest answer count so
-    // lower-count levels share the same 20 unique wheels instead of repeating.
-    const poolCount = Math.max(requestedCount, options.wheelSize);
-    const wheelCandidates = getCampaignWheelCandidates(options.wheelSize, allowedLengths, poolCount);
+    const minimumCount = options.wheelSize === 3 ? 2 : 3;
+    const wheelCandidates = getCampaignWheelCandidates(options.wheelSize, allowedLengths, minimumCount);
 
     let candidate: (typeof wheelCandidates)[number] | undefined;
     if (options.campaignLevel !== undefined) {
-      // Map each level to its own prevalidated wheel. Never fall forward to a
-      // neighboring wheel: doing so silently duplicates letters across levels.
+      // Every chapter position owns one distinct wheel. A level's configured
+      // answer count must be supported by that wheel; never substitute a
+      // neighboring level's letters when a count cannot be met.
       const chapterPosition = (Math.max(1, Math.floor(options.campaignLevel)) - 1) % 20;
       if (wheelCandidates.length < 20) {
-        throw new Error(`Only ${wheelCandidates.length} distinct valid ${options.wheelSize}-tile campaign wheels support ${poolCount} answers; 20 are required per chapter.`);
+        throw new Error(`Only ${wheelCandidates.length} distinct valid ${options.wheelSize}-tile campaign wheels support at least ${minimumCount} answers; 20 are required per chapter.`);
       }
       candidate = wheelCandidates[chapterPosition];
     } else {
