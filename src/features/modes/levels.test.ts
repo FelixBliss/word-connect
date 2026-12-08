@@ -3,32 +3,45 @@ import { CAMPAIGN_LEVELS, levelSpec, levelState } from "./levels";
 
 const order = { Beginner: 0, Intermediate: 1, Advanced: 2, Expert: 3 } as const;
 
-describe("level progression", () => {
-  it("never drops in vocabulary band or word length as the level goes up", () => {
+describe("80-level campaign chapters", () => {
+  it("contains four 20-level chapters with exact wheel sizes and answer ceilings", () => {
+    expect(CAMPAIGN_LEVELS).toBe(80);
+    const chapters = [
+      { level: 1, difficulty: "Beginner", wheelSize: 3, allowedLengths: [3] },
+      { level: 20, difficulty: "Beginner", wheelSize: 3, allowedLengths: [3] },
+      { level: 21, difficulty: "Intermediate", wheelSize: 4, allowedLengths: [3, 4] },
+      { level: 40, difficulty: "Intermediate", wheelSize: 4, allowedLengths: [3, 4] },
+      { level: 41, difficulty: "Advanced", wheelSize: 5, allowedLengths: [3, 4, 5] },
+      { level: 60, difficulty: "Advanced", wheelSize: 5, allowedLengths: [3, 4, 5] },
+      { level: 61, difficulty: "Expert", wheelSize: 6, allowedLengths: [3, 4, 5, 6] },
+      { level: 80, difficulty: "Expert", wheelSize: 6, allowedLengths: [3, 4, 5, 6] },
+    ];
+    for (const expected of chapters) {
+      expect(levelSpec(expected.level)).toMatchObject(expected);
+    }
+  });
+
+  it("never drops in chapter difficulty or wheel size as levels advance", () => {
     let last = levelSpec(1);
     for (let level = 2; level <= CAMPAIGN_LEVELS; level++) {
       const spec = levelSpec(level);
       expect(order[spec.difficulty]).toBeGreaterThanOrEqual(order[last.difficulty]);
-      expect(spec.length).toBeGreaterThanOrEqual(last.length);
+      expect(spec.wheelSize).toBeGreaterThanOrEqual(last.wheelSize);
       last = spec;
     }
   });
 
-  it("starts at Beginner with 3-letter words and ends at Expert with 5-letter words", () => {
-    expect(levelSpec(1)).toEqual(expect.objectContaining({ difficulty: "Beginner", length: 3, requiredCount: 3 }));
-    expect(levelSpec(CAMPAIGN_LEVELS)).toEqual(expect.objectContaining({ difficulty: "Expert", length: 5 }));
-  });
-
-  it("clamps levels outside the run", () => {
+  it("clamps levels outside the campaign", () => {
     expect(levelSpec(0)).toEqual(levelSpec(1));
     expect(levelSpec(999)).toEqual(levelSpec(CAMPAIGN_LEVELS));
   });
 });
 
-describe("level states", () => {
-  it("marks finished, next and locked levels", () => {
+describe("campaign level access", () => {
+  it("keeps completed and current labels but makes every future level available for testing", () => {
     expect(levelState(1, 3)).toBe("done");
     expect(levelState(3, 3)).toBe("current");
-    expect(levelState(4, 3)).toBe("locked");
+    expect(levelState(4, 3)).toBe("available");
+    expect(levelState(80, 3)).toBe("available");
   });
 });
