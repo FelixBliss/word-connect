@@ -173,7 +173,8 @@ export function recordLevelCompletion(
   levelStars[String(level)] = rating;
   return {
     ...save,
-    campaignLevel: Math.max(save.campaignLevel, level + 1),
+    // QA can play future levels without skipping genuine campaign progression.
+    campaignLevel: level <= save.campaignLevel ? Math.max(save.campaignLevel, level + 1) : save.campaignLevel,
     stars: starTotal(levelStars, save.bonusStars),
     levelStars,
     totalScore: save.totalScore + safeScore,

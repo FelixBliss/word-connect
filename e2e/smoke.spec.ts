@@ -16,7 +16,13 @@ async function openCampaign(page: import("@playwright/test").Page) {
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
   // The saved campaign may be beyond level 1; select the currently unlocked level.
-  await page.getByRole("button", { name: /^Level \d+, next$/i }).click();
+  await page.getByRole("button", { name: /^Level \d+, current campaign level$/i }).click();
+}
+
+async function openSpecificLevel(page: import("@playwright/test").Page, level: number) {
+  await openModes(page);
+  await page.getByRole("button", { name: /solo/i }).click();
+  await page.getByRole("button", { name: new RegExp("^Level " + level + ", unlocked for testing$", "i") }).click();
 }
 
 
@@ -38,12 +44,12 @@ test("opens the real Word Connect campaign from the home screen", async ({ page 
   await expect(page.getByRole("button", { name: /play game/i })).toBeVisible();
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
-  await page.getByRole("button", { name: /level 1, next/i }).click();
+  await page.getByRole("button", { name: /level 1, current campaign level/i }).click();
   await expect(page.locator(".game-layout")).toBeVisible();
   await expect(page.locator(".progress-card")).toBeVisible();
   await expect(page.locator(".crossword-board")).toBeVisible();
   await expect(page.locator(".crossword-cell.junction").first()).toBeVisible();
-  expect(await page.locator(".letter-tile").count()).toBeGreaterThanOrEqual(5);
+  await expect(page.locator(".letter-tile")).toHaveCount(3);
 });
 
 
@@ -53,6 +59,24 @@ test("Play Game opens mode selection and Found Words opens the word collection",
   await page.getByRole("button", { name: /back to home/i }).click();
   await page.getByRole("button", { name: /found words/i }).click();
   await expect(page.getByRole("heading", { name: /found words/i })).toBeVisible();
+});
+
+
+test("opens representative levels from all three early chapters for testing", async ({ page }) => {
+  await page.goto("/");
+  await openModes(page);
+  await page.getByRole("button", { name: /solo/i }).click();
+  await expect(page.locator(".level-node")).toHaveCount(80);
+  await page.getByRole("button", { name: /^Level 20, unlocked for testing$/i }).click();
+  await expect(page.locator(".letter-tile")).toHaveCount(3);
+
+  await page.getByRole("button", { name: /back to home/i }).click();
+  await openSpecificLevel(page, 24);
+  await expect(page.locator(".letter-tile")).toHaveCount(4);
+
+  await page.getByRole("button", { name: /back to home/i }).click();
+  await openSpecificLevel(page, 41);
+  await expect(page.locator(".letter-tile")).toHaveCount(5);
 });
 
 test("shows board guidance only when its info icon is tapped", async ({ page }) => {
@@ -92,8 +116,10 @@ test("lets the player backtrack before release and does not score mid-drag", asy
   await page.goto("/");
   await openCampaign(page);
   const tiles = page.locator(".wheel-wrap .letter-tile");
+  await page.getByRole("button", { name: /back to home/i }).click();
+  await openSpecificLevel(page, 21);
   const boxes = await Promise.all([0,1,2,3].map((index) => tiles.nth(index).boundingBox()));
-  if (boxes.some((box) => !box)) throw new Error("Expected four visible letter tiles");
+  if (boxes.some((box) => !box)) throw new Error("Expected four visible letter tiles on level 21");
   const centers = boxes.map((box) => ({ x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 }));
   await page.mouse.move(centers[0].x, centers[0].y);
   await page.mouse.down();
@@ -133,12 +159,12 @@ test("opens every solo mode with a valid required-word set", async ({ page }) =>
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await openCampaign(page);
-  await expect(page.locator(".progress-copy strong")).toContainText("3");
+  await expect(page.locator(".progress-copy strong")).toHaveText(/^0\/\d+$/);
 
   await page.getByRole("button", { name: /back to home/i }).click();
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
-  await page.getByRole("button", { name: /level 1, next/i }).click();
+  await page.getByRole("button", { name: /level 1, current campaign level/i }).click();
   await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
 
   await page.getByRole("button", { name: /back to home/i }).click();
@@ -148,7 +174,7 @@ test("opens every solo mode with a valid required-word set", async ({ page }) =>
 });
 
 
-test("campaign keeps the configured required-word count when the category supports it", async ({ page }) => {
+test("campaign chapter one uses exactly three tiles and dynamic required-answer counts", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("word-connect-save-v1", JSON.stringify({
       campaignLevel: 4,
@@ -161,7 +187,8 @@ test("campaign keeps the configured required-word count when the category suppor
   await page.goto("/");
   await openCampaign(page);
   await expect(page.locator(".game-layout")).toHaveAttribute("aria-label", /MARKET.*BEGINNER/);
-  await expect(page.locator(".progress-copy strong")).toContainText("0/3");
+  await expect(page.locator(".letter-tile")).toHaveCount(3);
+  await expect(page.locator(".progress-copy strong")).toHaveText(/^0\/\d+$/);
 });
 
 

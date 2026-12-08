@@ -2,14 +2,21 @@ import { describe, expect, it } from "vitest";
 import { createPuzzle, getPuzzleShuffleAnalysis, isWordBuildable, validatePuzzle } from "./generator";
 import { buildCrosswordLayout } from "../board/crossword";
 
+import { isDictionaryWord } from "../vocabulary/lexicon";
+import { commonWords } from "../vocabulary/common-words";
+
 describe("shared-wheel puzzle generation", () => {
+  it("keeps the editorial common-word list inside the accepted offline dictionary", () => {
+    expect([...commonWords].filter((word) => !isDictionaryWord(word))).toEqual([]);
+  });
+
   it("creates a reproducible puzzle for the same seed and filters", () => {
     const options = { targetLength: 3 as const, register: "General" as const, difficulty: "Beginner" as const, seed: 2718 };
     expect(createPuzzle(options)).toEqual(createPuzzle(options));
   });
   it("creates fixed-length custom puzzles with eligible, buildable required words", () => {
     const puzzle = createPuzzle({ targetLength: 4, register: "Medical", difficulty: "Beginner", seed: 42 });
-    expect(puzzle.requiredWords.length).toBeGreaterThanOrEqual(2);
+    expect(puzzle.requiredWords.length).toBeGreaterThanOrEqual(3);
     expect(puzzle.requiredWords.every((word) => word.length === 4)).toBe(true);
     expect(puzzle.requiredWords.every((word) => isWordBuildable(word, puzzle.letters))).toBe(true);
     expect(validatePuzzle(puzzle)).toEqual([]);
@@ -30,6 +37,57 @@ describe("shared-wheel puzzle generation", () => {
       expect(validatePuzzle(puzzle)).toEqual([]);
     }
   });
+  it.each([
+    { wheelSize: 3 as const, allowedLengths: [3] },
+    { wheelSize: 4 as const, allowedLengths: [3, 4] },
+    { wheelSize: 5 as const, allowedLengths: [3, 4, 5] },
+    { wheelSize: 6 as const, allowedLengths: [3, 4, 5, 6] },
+  ])("builds a $wheelSize-tile campaign wheel and restricts required and bonus lengths", ({ wheelSize, allowedLengths }) => {
+    const puzzle = createPuzzle({
+      wheelSize,
+      allowedLengths,
+      register: "General",
+      difficulty: "Beginner",
+      seed: 20261208 + wheelSize,
+    });
+    expect(puzzle.wheelSize).toBe(wheelSize);
+    expect(puzzle.letters).toHaveLength(wheelSize);
+    expect(puzzle.requiredWords.length).toBeGreaterThanOrEqual(3);
+    expect(puzzle.requiredWords.every((word) => allowedLengths.includes(word.length))).toBe(true);
+    expect(puzzle.bonusWords.every((word) => allowedLengths.includes(word.length))).toBe(true);
+    expect(validatePuzzle(puzzle)).toEqual([]);
+  });
+
+  it("generates valid campaign puzzles at every chapter boundary and QA checkpoint", () => {
+    for (const level of [1, 2, 20, 21, 24, 40, 41, 42, 60, 61, 62, 80]) {
+      const chapter = Math.floor((level - 1) / 20);
+      const wheelSize = (chapter + 3) as 3 | 4 | 5 | 6;
+      const allowedLengths = Array.from({ length: wheelSize - 2 }, (_, index) => index + 3);
+      const puzzle = createPuzzle({
+        wheelSize,
+        allowedLengths,
+        register: "General",
+        difficulty: (["Beginner", "Intermediate", "Advanced", "Expert"] as const)[chapter],
+        seed: (level * 104729 + 20261206) >>> 0,
+      });
+      expect(puzzle.letters).toHaveLength(wheelSize);
+      expect(puzzle.requiredWords.length).toBeGreaterThanOrEqual(3);
+      expect(validatePuzzle(puzzle)).toEqual([]);
+    }
+  });
+
+  it("keeps common formable words required instead of demoting them to bonuses", () => {
+    const puzzle = createPuzzle({
+      wheelSize: 3,
+      allowedLengths: [3],
+      register: "General",
+      difficulty: "Beginner",
+      seed: 20261208,
+    });
+    expect(puzzle.bonusWords.every((word) => !puzzle.requiredWords.includes(word))).toBe(true);
+    expect(puzzle.bonusWords.every((word) => word.length === 3)).toBe(true);
+  });
+
   it("respects repeated-letter tile multiplicity", () => {
     expect(isWordBuildable("BEE", ["B", "E"])).toBe(false);
     expect(isWordBuildable("BEE", ["B", "E", "E"])).toBe(true);
