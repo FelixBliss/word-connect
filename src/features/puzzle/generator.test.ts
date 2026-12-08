@@ -30,6 +30,39 @@ describe("shared-wheel puzzle generation", () => {
       expect(validatePuzzle(puzzle)).toEqual([]);
     }
   });
+  it.each([
+    { wheelSize: 3 as const, allowedLengths: [3] },
+    { wheelSize: 4 as const, allowedLengths: [3, 4] },
+    { wheelSize: 5 as const, allowedLengths: [3, 4, 5] },
+    { wheelSize: 6 as const, allowedLengths: [3, 4, 5, 6] },
+  ])("builds a $wheelSize-tile campaign wheel and restricts required and bonus lengths", ({ wheelSize, allowedLengths }) => {
+    const puzzle = createPuzzle({
+      wheelSize,
+      allowedLengths,
+      register: "General",
+      difficulty: "Beginner",
+      seed: 20261208 + wheelSize,
+    });
+    expect(puzzle.wheelSize).toBe(wheelSize);
+    expect(puzzle.letters).toHaveLength(wheelSize);
+    expect(puzzle.requiredWords.length).toBeGreaterThanOrEqual(2);
+    expect(puzzle.requiredWords.every((word) => allowedLengths.includes(word.length))).toBe(true);
+    expect(puzzle.bonusWords.every((word) => allowedLengths.includes(word.length))).toBe(true);
+    expect(validatePuzzle(puzzle)).toEqual([]);
+  });
+
+  it("keeps common formable words required instead of demoting them to bonuses", () => {
+    const puzzle = createPuzzle({
+      wheelSize: 3,
+      allowedLengths: [3],
+      register: "General",
+      difficulty: "Beginner",
+      seed: 20261208,
+    });
+    expect(puzzle.bonusWords.every((word) => !puzzle.requiredWords.includes(word))).toBe(true);
+    expect(puzzle.bonusWords.every((word) => word.length === 3)).toBe(true);
+  });
+
   it("respects repeated-letter tile multiplicity", () => {
     expect(isWordBuildable("BEE", ["B", "E"])).toBe(false);
     expect(isWordBuildable("BEE", ["B", "E", "E"])).toBe(true);
