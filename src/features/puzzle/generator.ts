@@ -49,18 +49,68 @@ export function eligibleVocabulary(filter: VocabularyFilter): VocabularyEntry[] 
 }
 
 export function createPuzzle(options: {
-  targetLength?: 3 | 4 | 5;
+  targetLength?: 3 | 4 | 5 | 6;
+  wheelSize?: 3 | 4 | 5 | 6;
   register: VocabularyRegister;
   difficulty: Difficulty;
   seed: number;
   requiredCount?: number;
   allowedLengths?: number[];
 }): PuzzleDefinition {
-  const requiredCount = Math.max(3, Math.min(options.requiredCount ?? 3, 7));
-  const allowedLengths = [...new Set(options.allowedLengths ?? [3, 4, 5])].filter((length) => Number.isInteger(length) && length >= 3 && length <= 12).sort((a, b) => a - b);
+  const allowedLengths = [...new Set(options.allowedLengths ?? [3, 4, 5])].filter((length) => Number.isInteger(length) && length >= 3 && length <= 6).sort((a, b) => a - b);
   if (allowedLengths.length === 0 || (options.targetLength !== undefined && !allowedLengths.includes(options.targetLength))) {
     throw new Error("Puzzle answer lengths must include the required target length and at least one supported length.");
   }
+
+  // Campaign generation is wheel-first: every curated, chapter-eligible word
+  // formable from the chosen exact-size wheel becomes a required answer.
+  // Nothing is demoted to bonus merely to satisfy an arbitrary answer-count cap.
+  if (options.wheelSize !== undefined) {
+    if (options.targetLength !== undefined || ![3, 4, 5, 6].includes(options.wheelSize)) {
+      throw new Error("Campaign puzzles require a wheel size from three to six and no fixed target length.");
+    }
+    if (allowedLengths.some((length) => length > options.wheelSize!)) {
+      throw new Error("Campaign answer lengths cannot exceed the wheel size.");
+    }
+    const candidates = eligibleVocabulary({ register: options.register, difficulty: options.difficulty })
+      .filter((entry) => allowedLengths.includes(entry.length));
+    const seeds = seededShuffle(candidates.filter((entry) => entry.length === options.wheelSize), randomFactory(options.seed));
+
+    for (const seedEntry of seeds) {
+      const wheel = [...seedEntry.normalized];
+      if (wheel.length !== options.wheelSize) continue;
+      const requiredWords = [...new Set(candidates
+        .filter((entry) => canBuild(entry.normalized, wheel))
+        .map((entry) => entry.normalized))].sort();
+      if (requiredWords.length < 3) continue;
+      if (!hasConnectedWordNetwork(requiredWords) || !buildCrosswordLayout(requiredWords)) continue;
+
+      // Every physical tile must be useful in at least one required answer.
+      const wheelCounts = new Map<string, number>();
+      for (const letter of wheel) wheelCounts.set(letter, (wheelCounts.get(letter) ?? 0) + 1);
+      const allTilesUsed = [...wheelCounts].every(([letter, count]) =>
+        requiredWords.some((word) => [...word].filter((value) => value === letter).length >= count));
+      if (!allTilesUsed) continue;
+
+      const bonusWords = analyzeShuffle(wheel, allowedLengths).words
+        .filter((word) => !requiredWords.includes(word));
+      return {
+        id: `puzzle-${options.seed >>> 0}`,
+        seed: options.seed >>> 0,
+        wheelSize: options.wheelSize,
+        allowedLengths,
+        register: options.register,
+        difficulty: options.difficulty,
+        letters: seededShuffle(wheel, randomFactory(options.seed ^ 0x9e3779b9)),
+        requiredWords,
+        bonusWords,
+      };
+    }
+    throw new Error(`No exact-${options.wheelSize}-tile campaign wheel can produce a connected board for ${options.register}/${options.difficulty}`);
+  }
+
+  // Timer and Daily keep their existing fixed-count generation behaviour.
+  const requiredCount = Math.max(3, Math.min(options.requiredCount ?? 3, 7));
   const filter: VocabularyFilter = {
     ...(options.targetLength === undefined ? {} : { length: options.targetLength }),
     register: options.register,
