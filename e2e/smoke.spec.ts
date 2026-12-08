@@ -316,3 +316,42 @@ test("timer completion shows Done and returns to the home screen", async ({ page
   await page.getByRole("button", { name: /^done/i }).click();
   await expect(page.locator(".home-shell")).toBeVisible();
 });
+
+
+test("levels, rewards, and found words pages scroll on short phone viewports", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+
+  const expectScrollable = async () => {
+    const overlay = page.locator(".modes-overlay");
+    await expect(overlay).toBeVisible();
+    const dimensions = await overlay.evaluate((node) => ({
+      clientHeight: node.clientHeight,
+      scrollHeight: node.scrollHeight,
+    }));
+    expect(dimensions.scrollHeight).toBeGreaterThan(dimensions.clientHeight);
+    await overlay.evaluate((node) => { node.scrollTop = node.scrollHeight; });
+    await expect.poll(() => overlay.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+    await overlay.evaluate((node) => { node.scrollTop = 0; });
+  };
+
+  await page.goto("/");
+  await page.getByRole("button", { name: /modes/i }).click();
+  await page.getByRole("button", { name: /solo/i }).click();
+  await expectScrollable();
+
+  await page.getByRole("button", { name: /back to modes/i }).click();
+  await page.getByRole("button", { name: /back to home/i }).click();
+  await page.getByRole("button", { name: /rewards/i }).click();
+  await expectScrollable();
+
+  await page.getByRole("button", { name: /back to home/i }).click();
+  await page.evaluate(() => {
+    const key = "word-connect-save-v1";
+    const save = JSON.parse(localStorage.getItem(key) ?? "{}");
+    save.foundWords = Array.from({ length: 40 }, (_, index) => "WORD" + String.fromCharCode(65 + index));
+    localStorage.setItem(key, JSON.stringify(save));
+  });
+  await page.reload();
+  await page.getByRole("button", { name: /found words/i }).click();
+  await expectScrollable();
+});
