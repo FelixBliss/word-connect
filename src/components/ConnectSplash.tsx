@@ -76,7 +76,7 @@ export function ConnectSplash({ onComplete }: { onComplete: () => void }) {
           style={{ transform: `translate(-50%, -50%) scale(${1 + frame.reveal * 0.12})` }}
         >
           <span className="splash-center-top" style={{ opacity: frame.reveal }}>WORD</span>
-          <span className="splash-center-word">{SPLASH_WORD.slice(0, revealed)}</span>
+          <span className="splash-center-word">{frame.reveal > 0 ? "KONET" : SPLASH_WORD.slice(0, revealed)}</span>
         </div>
         {letters.map((item, index) => (
           <span
