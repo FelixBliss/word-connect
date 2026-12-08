@@ -262,6 +262,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, credits
   const [boardInfoOpen, setBoardInfoOpen] = useState(false);
   const [meaningOpen, setMeaningOpen] = useState(false);
   const wheelRef = useRef<HTMLDivElement>(null);
+  const activePointerId = useRef<number | null>(null);
   const dragging = useRef(false);
   const pathRef = useRef<string[]>([]);
   const completedRef = useRef(false);
@@ -366,20 +367,26 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, credits
       return null;
     };
     const onPointerDown = (event: PointerEvent) => {
+      if (activePointerId.current !== null) return;
       const tileId = tileAt(event.clientX, event.clientY);
-      if (tileId) {
-        event.preventDefault();
-        beginWord(tileId);
-      }
+      if (!tileId) return;
+      event.preventDefault();
+      beginWord(tileId);
+      if (dragging.current) activePointerId.current = event.pointerId;
     };
     const onPointerMove = (event: PointerEvent) => {
-      if (!dragging.current) return;
+      if (!dragging.current || event.pointerId !== activePointerId.current) return;
       const tileId = tileAt(event.clientX, event.clientY);
       if (tileId) addTile(tileId);
     };
-    const onPointerUp = () => finishWord();
-    const cancelSelection = () => {
-      if (!dragging.current) return;
+    const onPointerUp = (event: PointerEvent) => {
+      if (event.pointerId !== activePointerId.current) return;
+      activePointerId.current = null;
+      finishWord();
+    };
+    const cancelSelection = (event: PointerEvent) => {
+      if (event.pointerId !== activePointerId.current || !dragging.current) return;
+      activePointerId.current = null;
       dragging.current = false;
       pathRef.current = [];
       setSelected([]);
@@ -412,6 +419,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, credits
     setHint(hintClue(next, wordIndex.get(next)));
   };
   const reset = () => {
+    activePointerId.current = null;
     dragging.current = false;
     pathRef.current = [];
     setGame(createGame(puzzle));

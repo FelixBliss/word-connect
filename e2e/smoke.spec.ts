@@ -151,6 +151,53 @@ test("supports touch-pointer drags across adjacent wheel tiles", async ({ page }
 });
 
 
+test("ignores a second finger while the first finger controls the letter wheel", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /play game/i }).click();
+  const tiles = page.locator(".wheel-wrap .letter-tile");
+  const boxes = await Promise.all([0, 1, 2].map((index) => tiles.nth(index).boundingBox()));
+  if (boxes.some((box) => !box)) throw new Error("Expected three visible letter tiles");
+  const points = boxes.map((box) => ({
+    x: box!.x + box!.width / 2,
+    y: box!.y + box!.height / 2,
+  }));
+  const letters = await tiles.evaluateAll((nodes) => nodes.slice(0, 3).map((node) => (node.textContent ?? "").trim()));
+  const session = await page.context().newCDPSession(page);
+  await session.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 2 });
+
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ ...points[0], id: 1 }],
+  });
+  await expect(page.locator(".word-preview strong")).toHaveText(letters[0]);
+
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ ...points[0], id: 1 }, { ...points[1], id: 2 }],
+  });
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ ...points[0], id: 1 }, { ...points[2], id: 2 }],
+  });
+  await expect(page.locator(".word-preview strong")).toHaveText(letters[0]);
+
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ ...points[1], id: 1 }, { ...points[2], id: 2 }],
+  });
+  await expect(page.locator(".word-preview strong")).toHaveText(letters[0] + letters[1]);
+
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [{ ...points[2], id: 2 }],
+  });
+  await expect(page.locator(".word-preview strong")).toHaveText(letters[0] + letters[1]);
+  await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await session.detach();
+});
+
+
 test("keeps the complete game arena inside a phone viewport without scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
