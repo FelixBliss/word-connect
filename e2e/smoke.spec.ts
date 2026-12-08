@@ -494,13 +494,15 @@ test("presents each planet as a scrollable journey instead of a compressed 20-no
   }));
   expect(dimensions.scrollHeight).toBeGreaterThan(dimensions.clientHeight);
 
-  const visibleNodes = await route.locator(".level-node").evaluateAll((nodes, container) => {
-    const bounds = (container as HTMLElement).getBoundingClientRect();
+  const visibleNodes = await route.locator(".level-node").evaluateAll((nodes) => {
+    const container = nodes[0]?.closest(".level-map-scroll");
+    if (!container) throw new Error("Scrollable planet route is missing");
+    const bounds = container.getBoundingClientRect();
     return nodes.filter((node) => {
       const rect = node.getBoundingClientRect();
       return rect.bottom > bounds.top && rect.top < bounds.bottom;
     }).length;
-  }, await route.elementHandle());
+  });
   expect(visibleNodes).toBeLessThan(20);
 
   await route.evaluate((element) => { element.scrollTop = element.scrollHeight; });
