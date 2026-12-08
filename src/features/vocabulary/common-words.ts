@@ -14,7 +14,7 @@ export const commonWords: ReadonlySet<string> = new Set([
   "DAD", "DAM", "DEN", "DEW", "DOG", "DUE", "EAR", "EAT", "EEL", "END", "ERA", "GAS", "GOD",
   "HOW", "ITS", "LAP", "LEE", "LOW", "MAD", "MAR", "MID", "NAP", "NET", "NIP", "NOD", "NOT",
   "NOW", "OAR", "ORE", "OPT", "OWL", "OWN", "PAL", "PAN", "PAR", "PAT", "PAY", "PEA", "PEN",
-  "PER", "PET", "PIN", "PIT", "POT", "RAM", "RAN", "RAP", "RAT", "RAW", "RED", "REP", "ROE",
+  "PER", "PET", "PIN", "PIT", "POT", "RAN", "RAP", "RAT", "RAW", "RED", "REP", "ROE",
   "RUN", "SAD", "SAW", "SEA", "SET", "SIN", "SIT", "SON", "SUN", "TAB", "TAG", "TAN", "TAP",
   "TAR", "TEA", "TEN", "THE", "TIP", "TON", "TOP", "USE", "WAR", "WAS", "WAY", "WED", "WHO",
   "WIN", "WON", "YAP", "YES",
