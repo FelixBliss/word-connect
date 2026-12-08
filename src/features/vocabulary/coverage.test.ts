@@ -23,7 +23,6 @@ describe("vocabulary release coverage audit", () => {
   });
 });
 
-
 describe("six-letter vocabulary foundation", () => {
   it("provides at least three curated six-letter entries in every register and difficulty", () => {
     const coverage = getSixLetterVocabularyCoverage();
