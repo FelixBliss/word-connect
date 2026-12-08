@@ -1042,11 +1042,15 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  height: 1.2em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .1em;
+  line-height: 1;
   white-space: nowrap;
   font-weight: 900;
-  font-size: clamp(17px, 5vw, 24px);
-  letter-spacing: .18em;
+  font-size: clamp(15px, 4.4vw, 21px);
+  letter-spacing: .14em;
   color: #fff3c4;
   text-shadow: 0 0 14px #ffd56b88;
 }
@@ -1087,6 +1091,7 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
   stroke-linejoin: round;
 }
 .splash-hand-line { fill: none; stroke: #9a6a45; stroke-width: 1.1; stroke-linecap: round; opacity: .55; }
+.splash-center-top { font-size: .5em; font-weight: 800; letter-spacing: .34em; color: #c9c3ff; }
 .splash-center.is-final { text-shadow: 0 0 22px #ffd56baa; }
 .connect-splash.is-exiting { opacity: 0; }
 @keyframes splash-letter-in { to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
