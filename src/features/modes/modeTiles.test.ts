@@ -4,17 +4,21 @@ import { buildModeTiles, isPlayableMode } from "./modeTiles";
 const base = { campaignCompleted: 0, campaignTotal: 48 };
 
 describe("mode selection tiles", () => {
-  it("makes Solo, Timer and Play with Computer playable", () => {
+  it("makes only Solo and Timer playable until the computer opponent is complete", () => {
     const playable = buildModeTiles(base).filter((tile) => tile.playable).map((tile) => tile.id);
-    expect(playable).toEqual(["solo", "timer", "play-with-computer"]);
+    expect(playable).toEqual(["solo", "timer"]);
   });
 
-  it("keeps only Play with Friend as Coming Soon", () => {
-    const friend = buildModeTiles(base).find((tile) => tile.id === "play-with-friend");
+  it("keeps computer and friend modes unavailable until their complete loops are implemented", () => {
+    const tiles = buildModeTiles(base);
+    const friend = tiles.find((tile) => tile.id === "play-with-friend");
+    const computer = tiles.find((tile) => tile.id === "play-with-computer");
     expect(friend?.playable).toBe(false);
+    expect(computer?.playable).toBe(false);
+    expect(computer?.caption).toMatch(/in development/i);
     expect(isPlayableMode("play-with-friend")).toBe(false);
     expect(isPlayableMode("timer")).toBe(true);
-    expect(isPlayableMode("play-with-computer")).toBe(true);
+    expect(isPlayableMode("play-with-computer")).toBe(false);
   });
 
   it("shows solo progress and clamps it to the level total", () => {
