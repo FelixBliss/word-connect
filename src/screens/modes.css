@@ -91,3 +91,19 @@
 .medal-item.earned .medal-ribbon{background:linear-gradient(#8b5cf6,#5b35c9)}
 .badge-toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:60;padding:9px 16px;border-radius:999px;background:linear-gradient(145deg,#ffdc83,#e7a94b);color:#2a1d05;font-weight:800;font-size:13px;box-shadow:0 0 18px #ffd56b88;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
 .mode-stack{display:grid;gap:10px}
+
+
+/* Menu pages scroll as a single surface on short screens and touch devices. */
+.modes-overlay {
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+.modes {
+  min-height: 100%;
+  height: auto;
+  overflow: visible;
+}
