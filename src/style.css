@@ -1528,7 +1528,7 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 
 /* Refine the seven-part layout: reduce header allocation by 40% (1 -> 0.6). */
 .app-shell {
-  grid-template-rows: minmax(0, 0.6fr) minmax(0, 6fr);
+  grid-template-rows: minmax(calc(38px + env(safe-area-inset-top) + 4px), 0.6fr) minmax(0, 6fr);
 }
 .app-shell > .topbar {
   min-height: 0;
