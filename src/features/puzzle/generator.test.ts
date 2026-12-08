@@ -90,8 +90,10 @@ describe("shared-wheel puzzle generation", () => {
           ...chapter,
           register: "General",
           campaignLevel: level,
+          requiredCount: level <= 5 ? 2 : level <= 25 ? 3 : level <= 40 ? 4 : level <= 60 ? 5 : 6,
           seed: (level * 104729 + 20261206) >>> 0,
         });
+        expect(puzzle.requiredWords).toHaveLength(level <= 5 ? 2 : level <= 25 ? 3 : level <= 40 ? 4 : level <= 60 ? 5 : 6);
         return [...puzzle.letters].sort().join("");
       });
       expect(new Set(wheels).size).toBe(20);
