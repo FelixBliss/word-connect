@@ -32,7 +32,7 @@ export const commonWords: ReadonlySet<string> = new Set([
   "LINE", "LIST", "LIVE", "LONG", "LOOK", "LOVE", "LUCK", "MADE", "MAIL", "MAIN", "MAKE", "MARK",
   "MEAL", "MEAN", "MEAT", "MEET", "MIND", "MINT", "MODE", "MORE", "MOST", "MOVE", "NAME", "NEAR",
   "NECK", "NEED", "NEWS", "NEXT", "NICE", "NOTE", "ONCE", "ONLY", "OPEN", "OVER", "PAGE", "PAIN",
-  "PAIR", "PARK", "PART", "PAST", "PATH", "PEAK", "PICK", "PICT", "PLAN", "PLAY", "PLOT", "PLUS",
+  "PAIR", "PARK", "PART", "PAST", "PATH", "PEAK", "PICK", "PLAN", "PLAY", "PLOT", "PLUS",
   "POEM", "POOL", "POOR", "PORT", "POST", "PULL", "PURE", "PUSH", "RACE", "RAIN", "RATE", "READ",
   "REAL", "REST", "RICE", "RICH", "RIDE", "RING", "RISE", "ROAD", "ROCK", "ROLE", "ROOM", "ROOT",
   "RULE", "SAFE", "SAME", "SAND", "SAVE", "SEAT", "SEED", "SEEM", "SELL", "SEND", "SHIP", "SHOP",
