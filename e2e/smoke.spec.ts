@@ -168,16 +168,19 @@ test("keeps the complete game arena inside a phone viewport without scrolling", 
 });
 
 
-test("starts a playable computer challenge and keeps friend mode coming soon", async ({ page }) => {
+test("keeps computer and friend modes unavailable until their full gameplay loops are ready", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /modes/i }).click();
-  await page.getByRole("button", { name: /play with computer/i }).click();
-  await expect(page.locator(".game-layout")).toHaveAttribute("aria-label", /computer/i);
-  await expect(page.locator(".top-pill")).toContainText("VS COMPUTER");
-  await expect(page.locator(".computer-race")).toContainText("CPU 0/");
-  await page.getByRole("button", { name: /back to home/i }).click();
-  await page.getByRole("button", { name: /modes/i }).click();
-  await expect(page.getByLabel("Play with Friend, coming soon")).toBeVisible();
+
+  const computer = page.getByRole("button", { name: /play with computer, coming soon/i });
+  await expect(computer).toBeVisible();
+  await expect(computer).toBeDisabled();
+  await expect(computer.locator(".soon-ribbon")).toHaveText("COMING SOON");
+  await expect(computer).toContainText("Turn-based opponent in development");
+
+  const friend = page.getByRole("button", { name: /play with friend, coming soon/i });
+  await expect(friend).toBeVisible();
+  await expect(friend).toBeDisabled();
 });
 
 
