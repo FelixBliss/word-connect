@@ -7,6 +7,20 @@ import { buildCrosswordLayout, hasConnectedWordNetwork } from "../board/crosswor
 
 const vocabularyIndex = buildVocabularyIndex(vocabulary);
 
+// Campaign level seeds often revisit the same wheel-derived answer sets.
+// Cache crossword feasibility so the 80-level selector does not repeatedly
+// run the same backtracking layout search for each level.
+const campaignLayoutCache = new Map<string, boolean>();
+
+function hasValidCrosswordLayout(words: string[]): boolean {
+  const key = [...words].sort().join("|");
+  const cached = campaignLayoutCache.get(key);
+  if (cached !== undefined) return cached;
+  const valid = buildCrosswordLayout(words) !== null;
+  campaignLayoutCache.set(key, valid);
+  return valid;
+}
+
 function randomFactory(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
@@ -89,7 +103,7 @@ export function createPuzzle(options: {
     for (const candidate of wheelCandidates) {
       const { wheel, requiredWords } = candidate;
       if (wheel.length !== options.wheelSize) continue;
-      if (!hasConnectedWordNetwork(requiredWords) || !buildCrosswordLayout(requiredWords)) continue;
+      if (!hasConnectedWordNetwork(requiredWords) || !hasValidCrosswordLayout(requiredWords)) continue;
 
       // Every physical tile must be useful in at least one required answer.
       const wheelCounts = new Map<string, number>();
@@ -198,7 +212,7 @@ export function validatePuzzle(puzzle: PuzzleDefinition): string[] {
       })) errors.push(`Required answer is not eligible in the selected category: ${word}`);
     }
   }
-  if (!buildCrosswordLayout(puzzle.requiredWords)) errors.push("Required answers cannot be arranged into one connected shared-letter board.");
+  if (!hasValidCrosswordLayout(puzzle.requiredWords)) errors.push("Required answers cannot be arranged into one connected shared-letter board.");
   for (const word of puzzle.bonusWords) {
     if (!allowedLengths.includes(word.length)) errors.push(`Bonus answer length is not permitted: ${word}`);
     if (!canBuild(word, puzzle.letters)) errors.push(`Bonus answer cannot be built from wheel: ${word}`);
