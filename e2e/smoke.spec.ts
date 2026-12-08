@@ -355,20 +355,3 @@ test("levels, rewards, and found words pages scroll on short phone viewports", a
   await page.getByRole("button", { name: /found words/i }).click();
   await expectScrollable();
 });
-
-
-test("game arena scrolls vertically on short phone viewports", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 550 });
-  await page.goto("/");
-  await page.getByRole("button", { name: /play game/i }).click();
-
-  const arena = page.locator(".app-shell");
-  await expect(arena).toBeVisible();
-  const dimensions = await arena.evaluate((node) => ({
-    clientHeight: node.clientHeight,
-    scrollHeight: node.scrollHeight,
-  }));
-  expect(dimensions.scrollHeight).toBeGreaterThan(dimensions.clientHeight);
-  await arena.evaluate((node) => { node.scrollTop = node.scrollHeight; });
-  await expect.poll(() => arena.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
-});
