@@ -81,10 +81,11 @@ function getCampaignWheelCandidates(wheelSize: number, allowedLengths: number[],
   for (const candidate of ordered) {
     // The first Mercury chapter has two-answer levels followed by three-answer
     // levels. Build one shared pool that supports both counts so no wheel repeats.
-    const supportsRequestedCount = Boolean(selectCampaignRequiredWords(candidate.wheel, candidate.requiredWords, requiredCount));
-    const supportsTwoAnswers = requiredCount !== 3 || wheelSize !== 3
-      || Boolean(selectCampaignRequiredWords(candidate.wheel, candidate.requiredWords, 2));
-    if (!supportsRequestedCount || !supportsTwoAnswers) continue;
+    const supportsPoolCount = Boolean(selectCampaignRequiredWords(candidate.wheel, candidate.requiredWords, requiredCount));
+    const lowerChapterCount = wheelSize === 3 ? 2 : wheelSize === 4 ? 3 : requiredCount;
+    const supportsLowerCount = lowerChapterCount === requiredCount
+      || Boolean(selectCampaignRequiredWords(candidate.wheel, candidate.requiredWords, lowerChapterCount));
+    if (!supportsPoolCount || !supportsLowerCount) continue;
     valid.push(candidate);
     if (valid.length === 20) break;
   }
@@ -162,7 +163,9 @@ export function createPuzzle(options: {
       throw new Error("Campaign answer lengths cannot exceed the wheel size.");
     }
     const requestedCount = options.requiredCount ?? 3;
-    const poolCount = options.wheelSize === 3 ? Math.max(3, requestedCount) : requestedCount;
+    // Each chapter's wheel pool is qualified for its highest answer count so
+    // lower-count levels share the same 20 unique wheels instead of repeating.
+    const poolCount = Math.max(requestedCount, options.wheelSize);
     const wheelCandidates = getCampaignWheelCandidates(options.wheelSize, allowedLengths, poolCount);
 
     let candidate: (typeof wheelCandidates)[number] | undefined;
