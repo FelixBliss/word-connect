@@ -97,7 +97,7 @@ export function LevelsScreen({ current, starsByLevel, onBack, onPlay }: LevelsSc
       <p className="levels-test-note">Explore this world. All levels are open for testing; campaign progress is saved separately.</p>
       <div className="level-map-scroll" ref={mapScrollRef} role="region" aria-label="Scroll through the planetary level route" tabIndex={0}>
       <div className="level-map" aria-label={chapter.name + " planetary route, levels " + firstLevel + " to " + (firstLevel + 19)}>
-        <svg className="level-route" viewBox="0 0 500 600" preserveAspectRatio="none" aria-hidden="true">
+        <svg className="level-route" viewBox="0 0 500 1360" preserveAspectRatio="none" aria-hidden="true">
           <path className="level-route-shadow" d={path} />
           <path className="level-route-line" d={path} />
           <path className="level-route-glow" d={path} />
