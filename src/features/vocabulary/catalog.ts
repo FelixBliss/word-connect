@@ -248,7 +248,7 @@ const rows: Seed[] = [
 ["UREA","A nitrogen-containing waste product formed in the liver during protein metabolism and normally excreted by the kidneys.","The laboratory report included the blood urea result.","Expert",["Medical"]],
 ["URIC","Relating to uric acid, a substance produced during the breakdown of purines.","The clinician reviewed the patient's uric acid result as part of the assessment.","Expert",["Medical"]],
 ["KIT","A set of tools or equipment kept together for a particular purpose.","The nurse prepared the dressing kit before the procedure.","Advanced",["General","Medical"]],
-["IVC","The inferior vena cava, a large vein that returns blood from the lower body to the heart.","The scan assessed the inferior vena cava.","Advanced",["Medical","School"]]
+["IVC","The inferior vena cava, a large vein that returns blood from the lower body to the heart.","The scan assessed the inferior vena cava.","Advanced",["Medical","School"]],
 ["BANANA","A long curved fruit with a soft edible interior.","She added a banana to the fruit basket.","Beginner",["General"]],
 ["CANDLE","A cylinder of wax with a wick that produces light when burning.","The candle lit the room during the power cut.","Beginner",["General"]],
 ["GARDEN","A piece of land used for growing flowers, vegetables or other plants.","They planted tomatoes in the garden.","Beginner",["General"]],
