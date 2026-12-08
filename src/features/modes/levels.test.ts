@@ -17,7 +17,8 @@ describe("80-level campaign chapters", () => {
       { level: 80, difficulty: "Expert", wheelSize: 6, allowedLengths: [3, 4, 5, 6] },
     ];
     for (const expected of chapters) {
-      expect(levelSpec(expected.level)).toMatchObject(expected);
+      const { level, ...spec } = expected;
+      expect(levelSpec(level)).toMatchObject(spec);
     }
   });
 
