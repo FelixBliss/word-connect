@@ -159,3 +159,10 @@
   .rewards-totals span { padding: 7px 4px; }
   .rewards-totals b { font-size: 15px; }
 }
+
+
+/* Inner-planet chapter art for the four initial campaign worlds. */
+.planet-mercury{background:radial-gradient(ellipse at 28% 22%,#f5e2bf 0%,#b5a18b 28%,#766c65 62%,#34374c 100%)}
+.planet-earth{background:radial-gradient(ellipse at 28% 22%,#a9e6ff 0%,#397bb0 34%,#225b65 60%,#172d50 100%)}
+.planet-node-mercury.is-available{background:radial-gradient(circle at 30% 22%,#e6d0b2,#8b7d73 58%,#3c4055)}
+.planet-node-earth.is-available{background:radial-gradient(circle at 30% 22%,#a8e5ed,#327a9b 58%,#1d365a)}
