@@ -1411,6 +1411,7 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 }
 /* Keep progress visible in the upper edge of the answer allocation. */
 .app-shell .game-layout > .progress-card {
+  pointer-events: none;
   position: absolute;
   z-index: 4;
   inset: 0 0 auto;
