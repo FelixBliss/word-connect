@@ -97,7 +97,8 @@ function puzzleFor(config: GameConfig, level: number) {
   return createSoloPuzzle({
     register: spec.register,
     difficulty: spec.difficulty,
-    targetLength: spec.length,
+    // Campaign answers intentionally mix 3-, 4- and 5-letter words.
+    // The level's length band remains available to Timer mode only.
     requiredCount: spec.requiredCount,
     seed: (level * 104729 + 20261206) >>> 0,
   });
