@@ -1014,3 +1014,34 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 .computer-result strong{font-size:25px;font-weight:950;letter-spacing:1px;color:#ffc75e}
 .computer-result span{max-width:280px;color:#c5c2df;font-size:13px;line-height:1.5}
 .computer-result button{margin-top:8px;padding:13px 22px;border:1px solid #ffe3a0;border-radius:12px;background:linear-gradient(105deg,#ffdc83,#ffc75f);color:#30203a;font-weight:950;letter-spacing:1px}
+
+
+/* Final mobile arena overflow override: preserve the full board and allow page scrolling. */
+.app-shell {
+  height: auto;
+  min-height: 100svh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+.app-shell .game-layout {
+  min-height: max-content;
+  flex: 0 0 auto;
+}
+.app-shell .word-panel.crossword-panel,
+.app-shell .wheel-section {
+  flex: 0 0 auto;
+  min-height: max-content;
+}
+.app-shell .wheel-wrap {
+  flex: 0 0 auto;
+  width: min(100%, min(38vh, 310px));
+  aspect-ratio: 1;
+}
+@media(max-width:480px) {
+  .app-shell .wheel-wrap {
+    width: min(100%, min(36vh, 285px));
+  }
+}
