@@ -52,10 +52,28 @@ describe("shared-wheel puzzle generation", () => {
     });
     expect(puzzle.wheelSize).toBe(wheelSize);
     expect(puzzle.letters).toHaveLength(wheelSize);
-    expect(puzzle.requiredWords.length).toBeGreaterThanOrEqual(2);
+    expect(puzzle.requiredWords.length).toBeGreaterThanOrEqual(3);
     expect(puzzle.requiredWords.every((word) => allowedLengths.includes(word.length))).toBe(true);
     expect(puzzle.bonusWords.every((word) => allowedLengths.includes(word.length))).toBe(true);
     expect(validatePuzzle(puzzle)).toEqual([]);
+  });
+
+  it("generates valid deterministic campaign puzzles for all 80 level seeds", () => {
+    for (let level = 1; level <= 80; level++) {
+      const chapter = Math.floor((level - 1) / 20);
+      const wheelSize = (chapter + 3) as 3 | 4 | 5 | 6;
+      const allowedLengths = Array.from({ length: wheelSize - 2 }, (_, index) => index + 3);
+      const puzzle = createPuzzle({
+        wheelSize,
+        allowedLengths,
+        register: "General",
+        difficulty: (["Beginner", "Intermediate", "Advanced", "Expert"] as const)[chapter],
+        seed: (level * 104729 + 20261206) >>> 0,
+      });
+      expect(puzzle.letters).toHaveLength(wheelSize);
+      expect(puzzle.requiredWords.length).toBeGreaterThanOrEqual(3);
+      expect(validatePuzzle(puzzle)).toEqual([]);
+    }
   });
 
   it("keeps common formable words required instead of demoting them to bonuses", () => {
