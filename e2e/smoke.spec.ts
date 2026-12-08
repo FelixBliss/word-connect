@@ -37,7 +37,7 @@ test("opens campaign levels 1 through 6 with the generated vocabulary assets", a
     await openSpecificLevel(page, level);
     await expect(page.locator(".game-layout"), `campaign level ${level} should open`).toBeVisible();
     await expect(page.locator(".letter-tile")).toHaveCount(3);
-    await expect(page.locator(".progress-copy strong")).toHaveText(/^0\\/[2-3]$/);
+    await expect(page.locator(".progress-copy strong")).toHaveText(/^0\/[2-3]$/);
   }
 });
 
