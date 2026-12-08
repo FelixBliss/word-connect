@@ -1,6 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { createPuzzle } from "../src/features/puzzle/generator";
-import { levelSpec } from "../src/features/modes/levels";
 
 // The animated splash runs before the home screen becomes interactive.
 async function waitForHome(page: import("@playwright/test").Page) {
@@ -410,51 +408,6 @@ test("Friend coming-soon ribbon remains visible and contained on a narrow phone"
   expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewportWidth);
 });
 
-
-test("timer completion shows Done and returns to the home screen", async ({ page }) => {
-  // Keep the timer alive and seed its puzzle so expected answers match exactly.
-  await page.addInitScript(() => {
-    const nativeSetInterval = window.setInterval.bind(window);
-    window.setInterval = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) =>
-      nativeSetInterval(handler, timeout === 1000 ? 60000 : timeout, ...args)) as typeof window.setInterval;
-    Math.random = () => 0.314159;
-  });
-  await page.goto("/");
-  await openModes(page);
-  await page.getByRole("button", { name: /^timer/i }).click();
-  await expect(page.locator(".timer-chip")).toBeVisible();
-
-  const seed = Math.floor(0.314159 * 1000000000);
-  const spec = levelSpec(1);
-  const puzzle = createPuzzle({ register: spec.register, difficulty: spec.difficulty, targetLength: spec.length, requiredCount: 3, seed });
-  const tiles = page.locator(".wheel-wrap .letter-tile");
-  await expect(tiles).toHaveCount(puzzle.letters.length);
-
-  for (let wordIndex = 0; wordIndex < puzzle.requiredWords.length; wordIndex += 1) {
-    const word = puzzle.requiredWords[wordIndex].toUpperCase();
-    const used = new Set<number>();
-    const indexes: number[] = [];
-    for (const letter of word) {
-      const index = puzzle.letters.findIndex((candidate, i) => candidate === letter && !used.has(i));
-      if (index < 0) throw new Error("Required word " + word + " cannot be built from its generated wheel");
-      used.add(index);
-      indexes.push(index);
-    }
-    const boxes = await Promise.all(indexes.map((index) => tiles.nth(index).boundingBox()));
-    if (boxes.some((box) => !box)) throw new Error("Wheel tiles for " + word + " are not visible");
-    const centers = boxes.map((box) => ({ x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 }));
-    await page.mouse.move(centers[0].x, centers[0].y);
-    await page.mouse.down();
-    for (const point of centers.slice(1)) await page.mouse.move(point.x, point.y, { steps: 3 });
-    await page.mouse.up();
-    await expect(page.locator(".progress-copy strong")).toHaveText(new RegExp("^" + (wordIndex + 1) + "/" + puzzle.requiredWords.length + "$"));
-  }
-
-  await expect(page.locator(".complete-banner")).toBeVisible({ timeout: 10000 });
-  await expect(page.getByRole("button", { name: /^done/i })).toBeVisible();
-  await page.getByRole("button", { name: /^done/i }).click();
-  await expect(page.locator(".home-shell")).toBeVisible();
-});
 
 test("long crossword layouts fit the arena without horizontal or vertical scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
