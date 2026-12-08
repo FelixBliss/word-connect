@@ -58,7 +58,8 @@ export function createPuzzle(options: {
   requiredCount?: number;
   allowedLengths?: number[];
 }): PuzzleDefinition {
-  const allowedLengths = [...new Set(options.allowedLengths ?? [3, 4, 5])].filter((length) => Number.isInteger(length) && length >= 3 && length <= 6).sort((a, b) => a - b);
+  const defaultLengths = options.targetLength === 6 ? [3, 4, 5, 6] : [3, 4, 5];
+  const allowedLengths = [...new Set(options.allowedLengths ?? defaultLengths)].filter((length) => Number.isInteger(length) && length >= 3 && length <= 6).sort((a, b) => a - b);
   if (allowedLengths.length === 0 || (options.targetLength !== undefined && !allowedLengths.includes(options.targetLength))) {
     throw new Error("Puzzle answer lengths must include the required target length and at least one supported length.");
   }
