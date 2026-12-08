@@ -180,7 +180,7 @@ export function createPuzzle(options: {
 export function validatePuzzle(puzzle: PuzzleDefinition): string[] {
   const errors: string[] = [];
   const allowedLengths = getAllowedPuzzleLengths(puzzle);
-  if (puzzle.requiredWords.length < 2) errors.push("A puzzle needs at least two required answers.");
+  if (puzzle.requiredWords.length < 3) errors.push("A puzzle needs at least three required answers.");
   if (puzzle.wheelSize !== undefined && puzzle.letters.length !== puzzle.wheelSize) errors.push("Campaign wheel does not contain the exact chapter tile count.");
   if (puzzle.wheelSize !== undefined && allowedLengths.some((length) => length > puzzle.wheelSize!)) errors.push("Campaign answer length exceeds the wheel size.");
   if (new Set(puzzle.bonusWords).size !== puzzle.bonusWords.length) errors.push("Bonus answers must be unique.");
