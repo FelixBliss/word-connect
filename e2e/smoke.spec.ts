@@ -64,7 +64,10 @@ test("Play Game opens mode selection and Found Words opens the word collection",
 
 test("opens representative levels from all three early chapters for testing", async ({ page }) => {
   await page.goto("/");
-  await openSpecificLevel(page, 20);
+  await openModes(page);
+  await page.getByRole("button", { name: /solo/i }).click();
+  await expect(page.locator(".level-node")).toHaveCount(80);
+  await page.getByRole("button", { name: /^Level 20, unlocked for testing$/i }).click();
   await expect(page.locator(".letter-tile")).toHaveCount(3);
 
   await page.getByRole("button", { name: /back to home/i }).click();
