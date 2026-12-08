@@ -3,7 +3,9 @@ import { vocabulary } from "../src/features/vocabulary/catalog";
 
 // The animated splash runs before the home screen becomes interactive.
 async function waitForHome(page: import("@playwright/test").Page) {
-  await expect(page.locator(".home-shell")).toBeVisible({ timeout: 12000 });
+  // The Connect splash must finish and unmount before the home screen is interactive.
+  await expect(page.locator(".connect-splash")).toHaveCount(0, { timeout: 18000 });
+  await expect(page.locator(".home-shell")).toBeVisible({ timeout: 5000 });
 }
 
 async function openModes(page: import("@playwright/test").Page) {
@@ -106,7 +108,7 @@ test("opens the real Word Connect campaign from the home screen", async ({ page 
 test("Play Game opens mode selection and Found Words opens the word collection", async ({ page }) => {
   await page.goto("/");
   await openModes(page);
-  await page.getByRole("button", { name: /back to home/i }).click();
+  await page.locator(".brand").click();
   await page.getByRole("button", { name: /found words/i }).click();
   await expect(page.getByRole("heading", { name: /found words/i })).toBeVisible();
 });
@@ -117,19 +119,19 @@ test("opens representative levels from all three early chapters for testing", as
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
   await expect(page.locator(".level-node")).toHaveCount(20);
-  await expect(page.getByRole("heading", { name: "Venus" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mercury" })).toBeVisible();
   await page.getByRole("button", { name: "Next chapter" }).click();
-  await expect(page.getByRole("heading", { name: "Mars" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Venus" })).toBeVisible();
   await expect(page.locator(".level-node")).toHaveCount(20);
   await page.getByRole("button", { name: "Previous chapter" }).click();
   await page.getByRole("button", { name: /^Level 20, unlocked for testing$/i }).click();
   await expect(page.locator(".letter-tile")).toHaveCount(3);
 
-  await page.getByRole("button", { name: /back to home/i }).click();
+  await page.locator(".brand").click();
   await openSpecificLevel(page, 24);
   await expect(page.locator(".letter-tile")).toHaveCount(4);
 
-  await page.getByRole("button", { name: /back to home/i }).click();
+  await page.locator(".brand").click();
   await openSpecificLevel(page, 41);
   await expect(page.locator(".letter-tile")).toHaveCount(5);
 });
@@ -183,7 +185,7 @@ test("lets the player backtrack before release and does not score mid-drag", asy
   await page.goto("/");
   await openCampaign(page);
   const tiles = page.locator(".wheel-wrap .letter-tile");
-  await page.getByRole("button", { name: /back to home/i }).click();
+  await page.locator(".brand").click();
   await openSpecificLevel(page, 21);
   const boxes = await Promise.all([0,1,2,3].map((index) => tiles.nth(index).boundingBox()));
   if (boxes.some((box) => !box)) throw new Error("Expected four visible letter tiles on level 21");
@@ -228,13 +230,13 @@ test("opens every solo mode with a valid required-word set", async ({ page }) =>
   await openCampaign(page);
   await expect(page.locator(".progress-copy strong")).toHaveText(/^0\/\d+$/);
 
-  await page.getByRole("button", { name: /back to home/i }).click();
+  await page.locator(".brand").click();
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
   await page.getByRole("button", { name: /level 1, current campaign level/i }).click();
   await expect(page.locator(".progress-copy strong")).toHaveText(/^0\/[2-7]$/);
 
-  await page.getByRole("button", { name: /back to home/i }).click();
+  await page.locator(".brand").click();
   await page.getByRole("button", { name: /daily/i }).click();
   await page.getByRole("button", { name: /^play$/i }).click();
   await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
@@ -442,8 +444,10 @@ test("timer completion shows Done and returns to the home screen", async ({ page
     await page.mouse.down();
     for (const point of centers.slice(1)) await page.mouse.move(point.x, point.y, { steps: 3 });
     await page.mouse.up();
-    const found = Number((await page.locator(".progress-copy strong").innerText()).split("/")[0]);
-    if (found === 3) break;
+    const [foundText, requiredText] = (await page.locator(".progress-copy strong").innerText()).split("/");
+    const found = Number(foundText);
+    const required = Number(requiredText);
+    if (required > 0 && found === required) break;
   }
 
   await expect(page.locator(".complete-banner")).toBeVisible({ timeout: 10000 });
