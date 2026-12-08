@@ -1524,3 +1524,40 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
   margin-top: 0;
   margin-bottom: 0;
 }
+
+
+/* Refine the seven-part layout: reduce header allocation by 40% (1 -> 0.6). */
+.app-shell {
+  grid-template-rows: minmax(0, 0.6fr) minmax(0, 6fr);
+}
+.app-shell > .topbar {
+  min-height: 0;
+  height: 100%;
+  padding-top: max(2px, env(safe-area-inset-top));
+  padding-bottom: 2px;
+  box-sizing: border-box;
+}
+
+/* Give every crossword row and column a fixed tile track plus a real gutter.
+   This prevents adjacent vertical/horizontal cells from touching or colliding. */
+.app-shell .crossword-panel .crossword-board {
+  display: grid;
+  grid-auto-flow: row;
+  grid-auto-rows: clamp(48px, 13vw, 62px);
+  grid-auto-columns: clamp(48px, 13vw, 62px);
+  row-gap: 7px !important;
+  column-gap: 7px !important;
+  gap: 7px !important;
+}
+.app-shell .crossword-panel .crossword-cell {
+  position: relative;
+  box-sizing: border-box;
+  width: clamp(48px, 13vw, 62px);
+  min-width: clamp(48px, 13vw, 62px);
+  height: clamp(48px, 13vw, 62px);
+  min-height: clamp(48px, 13vw, 62px);
+  margin: 0 !important;
+  transform: none !important;
+  align-self: stretch;
+  justify-self: stretch;
+}
