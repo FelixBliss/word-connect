@@ -5,11 +5,12 @@ test("plays the animated Connect splash before opening the home screen", async (
   await page.goto("/");
   await expect(page.locator(".connect-splash")).toBeVisible();
   await expect(page.locator(".splash-letter")).toHaveCount(7);
-  await expect(page.locator(".splash-word")).toContainText("CONNECT");
-  await expect(page.locator(".splash-progress-value")).toBeVisible();
+  await expect(page.locator(".splash-ring-value")).toBeVisible();
   await expect(page.locator(".splash-hand")).toBeVisible();
-  await expect(page.locator(".home-shell")).toBeVisible({ timeout: 7000 });
+  await expect(page.locator(".splash-center")).toContainText("C", { timeout: 4000 });
+  await expect(page.locator(".home-shell")).toBeVisible({ timeout: 9000 });
   await expect(page.locator(".connect-splash")).toHaveCount(0);
+  await expect(page.locator(".home-enter")).toHaveCount(1);
 });
 
 test("opens the real Word Connect campaign from the home screen", async ({ page }) => {
