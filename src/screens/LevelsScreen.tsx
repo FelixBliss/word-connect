@@ -13,10 +13,10 @@ export type LevelsScreenProps = {
 
 type Point = { x: number; y: number };
 const CHAPTERS = [
-  { name: "Venus", title: "The Cloud Kingdom", subtitle: "Levels 01–20 · Three-letter wheels", theme: "venus", wheel: "3 TILES" },
-  { name: "Mars", title: "The Red Frontier", subtitle: "Levels 21–40 · Four-letter wheels", theme: "mars", wheel: "4 TILES" },
-  { name: "Jupiter", title: "The Giant Storms", subtitle: "Levels 41–60 · Five-letter wheels", theme: "jupiter", wheel: "5 TILES" },
-  { name: "Saturn", title: "The Ring Worlds", subtitle: "Levels 61–80 · Six-letter wheels", theme: "saturn", wheel: "6 TILES" },
+  { name: "Mercury", title: "The Swift Frontier", subtitle: "Levels 01–20 · Three-letter wheels", theme: "mercury", wheel: "3 TILES" },
+  { name: "Venus", title: "The Cloud Kingdom", subtitle: "Levels 21–40 · Four-letter wheels", theme: "venus", wheel: "4 TILES" },
+  { name: "Earth", title: "The Living World", subtitle: "Levels 41–60 · Five-letter wheels", theme: "earth", wheel: "5 TILES" },
+  { name: "Mars", title: "The Red Frontier", subtitle: "Levels 61–80 · Six-letter wheels", theme: "mars", wheel: "6 TILES" },
 ] as const;
 
 function smoothRoute(points: Point[]): string {
@@ -56,7 +56,7 @@ export function LevelsScreen({ current, starsByLevel, onBack, onPlay }: LevelsSc
       <CosmosStars />
       <header className="modes-header">
         <button type="button" className="modes-back" aria-label="Back to modes" onClick={onBack}><ModeIcon id="back" size={23} /></button>
-        <div><span className="modes-kicker">SOLO CAMPAIGN · FOUR WORLDS</span><h2 id="levels-title">Cosmic journey</h2></div>
+        <div><span className="modes-kicker">SOLO CAMPAIGN · INNER PLANETS</span><h2 id="levels-title">Cosmic journey</h2></div>
       </header>
       <p className="levels-summary">{finished ? "All 80 campaign levels completed" : "Campaign progress · Level " + Math.min(current, CAMPAIGN_LEVELS) + " of " + CAMPAIGN_LEVELS}</p>
       <div className="chapter-switcher" role="group" aria-label="Choose a planet chapter">
