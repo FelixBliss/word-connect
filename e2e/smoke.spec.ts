@@ -476,3 +476,33 @@ test("long crossword layouts fit the arena without horizontal or vertical scroll
   expect(metrics.documentWidth).toBeLessThanOrEqual(metrics.viewportWidth);
   expect(metrics.documentHeight).toBeLessThanOrEqual(metrics.viewportHeight);
 });
+
+
+test("presents each planet as a scrollable journey instead of a compressed 20-node grid", async ({ page }) => {
+  await page.goto("/");
+  await openModes(page);
+  await page.getByRole("button", { name: /solo/i }).click();
+
+  const route = page.getByRole("region", { name: "Scroll through the planetary level route" });
+  await expect(route).toBeVisible();
+  await expect(route.locator(".level-node")).toHaveCount(20);
+  await expect(route.locator('[data-level="1"] .level-node')).toBeInViewport();
+
+  const dimensions = await route.evaluate((element) => ({
+    scrollHeight: element.scrollHeight,
+    clientHeight: element.clientHeight,
+  }));
+  expect(dimensions.scrollHeight).toBeGreaterThan(dimensions.clientHeight);
+
+  const visibleNodes = await route.locator(".level-node").evaluateAll((nodes, container) => {
+    const bounds = (container as HTMLElement).getBoundingClientRect();
+    return nodes.filter((node) => {
+      const rect = node.getBoundingClientRect();
+      return rect.bottom > bounds.top && rect.top < bounds.bottom;
+    }).length;
+  }, await route.elementHandle());
+  expect(visibleNodes).toBeLessThan(20);
+
+  await route.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  await expect(route.locator('[data-level="20"] .level-node')).toBeInViewport();
+});
