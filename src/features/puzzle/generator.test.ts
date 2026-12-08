@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import { createPuzzle, getPuzzleShuffleAnalysis, isWordBuildable, validatePuzzle } from "./generator";
 import { buildCrosswordLayout } from "../board/crossword";
 
+import { isDictionaryWord } from "../vocabulary/lexicon";
+import { commonWords } from "../vocabulary/common-words";
+
 describe("shared-wheel puzzle generation", () => {
+  it("keeps the editorial common-word list inside the accepted offline dictionary", () => {
+    expect([...commonWords].filter((word) => !isDictionaryWord(word))).toEqual([]);
+  });
+
   it("creates a reproducible puzzle for the same seed and filters", () => {
     const options = { targetLength: 3 as const, register: "General" as const, difficulty: "Beginner" as const, seed: 2718 };
     expect(createPuzzle(options)).toEqual(createPuzzle(options));
