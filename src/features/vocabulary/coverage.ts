@@ -42,3 +42,29 @@ export function getVocabularyCoverage(): VocabularyCoverageRow[] {
 export function getVocabularyCoverageGaps(): VocabularyCoverageRow[] {
   return getVocabularyCoverage().filter((row) => !row.readyForDefaultPuzzle);
 }
+
+
+export type SixLetterCoverageRow = {
+  register: VocabularyRegister;
+  difficulty: Difficulty;
+  count: number;
+};
+
+/** Audits the curated six-letter foundation without claiming generator support. */
+export function getSixLetterVocabularyCoverage(): SixLetterCoverageRow[] {
+  return vocabularyRegisters.flatMap((register) =>
+    vocabularyDifficulties.map((difficulty) => ({
+      register,
+      difficulty,
+      count: vocabulary.filter((entry) =>
+        entry.length === 6 &&
+        entry.difficulty === difficulty &&
+        entry.registers.includes(register)
+      ).length,
+    }))
+  );
+}
+
+export function getSixLetterVocabularyCoverageGaps(): SixLetterCoverageRow[] {
+  return getSixLetterVocabularyCoverage().filter((row) => row.count < 3);
+}
