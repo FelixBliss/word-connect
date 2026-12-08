@@ -1,6 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { vocabulary } from "../src/features/vocabulary/catalog";
 
+test("plays the animated Connect splash before opening the home screen", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".connect-splash")).toBeVisible();
+  await expect(page.locator(".splash-letter")).toHaveCount(7);
+  await expect(page.locator(".splash-word")).toContainText("CONNECT");
+  await expect(page.locator(".splash-progress-value")).toBeVisible();
+  await expect(page.locator(".splash-hand")).toBeVisible();
+  await expect(page.locator(".home-shell")).toBeVisible({ timeout: 7000 });
+  await expect(page.locator(".connect-splash")).toHaveCount(0);
+});
+
 test("opens the real Word Connect campaign from the home screen", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".home-shell")).toBeVisible();
