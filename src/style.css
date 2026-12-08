@@ -1121,3 +1121,25 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 @media (prefers-reduced-motion: reduce) {
   .home-enter * { animation: none !important; }
 }
+
+
+/* Home shortcut: replace Modes with the player's collected vocabulary. */
+.home-shell .words-card .feature-icon {
+  background: linear-gradient(145deg,#7165d6,#4544a5);
+  color: #fff;
+}
+.home-shell .words-card .feature-count {
+  position: absolute;
+  top: 7px;
+  right: 9px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #60dfc5;
+  color: #103c3d;
+  font-size: 9px;
+  font-weight: 900;
+}
