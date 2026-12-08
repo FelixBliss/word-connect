@@ -93,17 +93,43 @@
 .mode-stack{display:grid;gap:10px}
 
 
-/* Menu pages scroll as a single surface on short screens and touch devices. */
+
+
+/* All menu screens stay within the viewport; content is fitted, never scrollable. */
 .modes-overlay {
   height: 100%;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
 }
 .modes {
-  min-height: 100%;
-  height: auto;
-  overflow: visible;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding-top: clamp(8px, 1.8vh, 18px);
+  padding-bottom: clamp(8px, 1.8vh, 18px);
+  gap: clamp(8px, 1.5vh, 14px);
+}
+.levels .level-map {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: min(500px, 56vh);
+}
+@media (max-height: 680px) {
+  .modes { gap: 7px; padding-top: 7px; padding-bottom: 7px; }
+  .modes-header { min-height: 38px; }
+  .modes-back { width: 36px; height: 36px; }
+  .campaign-stage { min-height: 104px; padding: 10px 12px; }
+  .campaign-art { width: 44px; height: 44px; }
+  .mode-tile { min-height: 64px; padding: 8px; }
+  .coming-soon { gap: 3px; }
+  .levels-summary { font-size: 11px; }
+  .levels .level-map { max-height: 50vh; }
+  .medal-grid { gap: 8px 10px; margin-top: 8px; }
+  .medal { transform: scale(.78); transform-origin: center top; margin-bottom: -18px; }
+  .medal-item { gap: 2px; }
+  .medal-item strong { font-size: 11px; }
+  .medal-item small { font-size: 9px; line-height: 1.2; }
+  .rewards-totals span { padding: 7px 4px; }
+  .rewards-totals b { font-size: 15px; }
 }
