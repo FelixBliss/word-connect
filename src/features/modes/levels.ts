@@ -34,7 +34,11 @@ export function levelSpec(level: number): LevelSpec {
     length: chapter.wheelSize,
     wheelSize: chapter.wheelSize,
     allowedLengths: Array.from({ length: chapter.wheelSize - 2 }, (_, index) => index + 3),
-    requiredCount: n <= 5 ? 2 : n <= 25 ? 3 : n <= 40 ? 4 : n <= 60 ? 5 : 6,
+    requiredCount: chapterIndex === 0
+      ? ([3, 6, 9, 12, 15, 18].includes((n - 1) % 20 + 1) ? 3 : 2)
+      : chapterIndex === 1 ? (n <= 30 ? 3 : 4)
+      : chapterIndex === 2 ? (n <= 50 ? 3 : 4)
+      : (n <= 65 ? 3 : n <= 70 ? 4 : n <= 75 ? 5 : 6),
   };
 }
 
