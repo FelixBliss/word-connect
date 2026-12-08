@@ -22,7 +22,11 @@ async function openCampaign(page: import("@playwright/test").Page) {
 async function openSpecificLevel(page: import("@playwright/test").Page, level: number) {
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
-  await page.getByRole("button", { name: new RegExp("^Level " + level + ", unlocked for testing$", "i") }).click();
+  const chapter = Math.floor((level - 1) / 20);
+  for (let index = 0; index < chapter; index++) {
+    await page.getByRole("button", { name: "Next chapter" }).click();
+  }
+  await page.getByRole("button", { name: new RegExp("^Level " + level + ",", "i") }).click();
 }
 
 
@@ -66,7 +70,12 @@ test("opens representative levels from all three early chapters for testing", as
   await page.goto("/");
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
-  await expect(page.locator(".level-node")).toHaveCount(80);
+  await expect(page.locator(".level-node")).toHaveCount(20);
+  await expect(page.getByRole("heading", { name: "Venus" })).toBeVisible();
+  await page.getByRole("button", { name: "Next chapter" }).click();
+  await expect(page.getByRole("heading", { name: "Mars" })).toBeVisible();
+  await expect(page.locator(".level-node")).toHaveCount(20);
+  await page.getByRole("button", { name: "Previous chapter" }).click();
   await page.getByRole("button", { name: /^Level 20, unlocked for testing$/i }).click();
   await expect(page.locator(".letter-tile")).toHaveCount(3);
 
@@ -77,6 +86,18 @@ test("opens representative levels from all three early chapters for testing", as
   await page.getByRole("button", { name: /back to home/i }).click();
   await openSpecificLevel(page, 41);
   await expect(page.locator(".letter-tile")).toHaveCount(5);
+});
+
+test("shuffle moves complete letter tiles around the wheel", async ({ page }) => {
+  await page.goto("/");
+  await openCampaign(page);
+  const tiles = page.locator(".wheel-wrap .letter-tile");
+  const before = await tiles.evaluateAll((items) => items.map((item) => [item.getAttribute("data-tile-id"), getComputedStyle(item).left, getComputedStyle(item).top]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
+  await page.getByRole("button", { name: "Shuffle letters" }).click();
+  await expect.poll(async () => tiles.evaluateAll((items) => items.map((item) => [item.getAttribute("data-tile-id"), getComputedStyle(item).left, getComputedStyle(item).top]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))))).not.toEqual(before);
+  const transition = await tiles.first().evaluate((item) => getComputedStyle(item).transitionProperty);
+  expect(transition).toContain("left");
+  expect(transition).toContain("top");
 });
 
 test("shows board guidance only when its info icon is tapped", async ({ page }) => {
@@ -165,7 +186,7 @@ test("opens every solo mode with a valid required-word set", async ({ page }) =>
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
   await page.getByRole("button", { name: /level 1, current campaign level/i }).click();
-  await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
+  await expect(page.locator(".progress-copy strong")).toHaveText(/^0\/[2-7]$/);
 
   await page.getByRole("button", { name: /back to home/i }).click();
   await page.getByRole("button", { name: /daily/i }).click();

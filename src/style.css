@@ -1149,3 +1149,45 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4.5h10.5a2.5 2.5 0 0 1 2.5 2.5v12.5H7.5A2.5 2.5 0 0 1 5 17V4.5z'/%3E%3Cpath d='M5 17a2.5 2.5 0 0 1 2.5-2.5H18M9 8.5h5.5'/%3E%3C/svg%3E");
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4.5h10.5a2.5 2.5 0 0 1 2.5 2.5v12.5H7.5A2.5 2.5 0 0 1 5 17V4.5z'/%3E%3Cpath d='M5 17a2.5 2.5 0 0 1 2.5-2.5H18M9 8.5h5.5'/%3E%3C/svg%3E");
 }
+
+
+/* Gameplay polish: compact answer chips, animated wheel movement and balanced side controls. */
+.app-shell .crossword-stage{min-height:0;padding:4px 0;overflow:hidden}
+.app-shell .crossword-board{width:max-content;max-width:100%;gap:clamp(2px,.6vw,4px);justify-content:center}
+.app-shell .crossword-cell{width:100%;height:auto;min-width:0;aspect-ratio:1;border-radius:7px;font-size:clamp(9px,2.6vw,13px)}
+.app-shell .crossword-cell.revealed{position:relative;overflow:visible}
+.cell-sparkles{position:absolute;inset:0;z-index:4;pointer-events:none}
+.cell-sparkles i{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff7c7;box-shadow:0 0 7px 2px #8cecff;opacity:0;animation:cell-spark-burst .62s ease-out both}
+.cell-sparkles i:nth-child(1){left:5%;top:4%;--spark-x:-8px;--spark-y:-9px}
+.cell-sparkles i:nth-child(2){right:3%;top:14%;--spark-x:9px;--spark-y:-7px;animation-delay:.05s}
+.cell-sparkles i:nth-child(3){left:8%;bottom:4%;--spark-x:-9px;--spark-y:8px;animation-delay:.1s}
+.cell-sparkles i:nth-child(4){right:5%;bottom:7%;--spark-x:9px;--spark-y:8px;animation-delay:.15s}
+@keyframes cell-spark-burst{0%{opacity:0;transform:scale(.2) translate(0,0)}25%{opacity:1}100%{opacity:0;transform:scale(1.1) translate(var(--spark-x),var(--spark-y))}}
+.app-shell .wheel-section{align-items:stretch}
+.app-shell .wheel-row{width:100%;min-height:0;flex:1 1 auto;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:3px}
+.app-shell .side-dock{height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 0}
+.app-shell .dock-btn{position:relative;width:42px;height:44px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;border:1px solid #7d83b5;border-radius:13px;background:linear-gradient(145deg,#34305f,#191e43);color:#e8e4ff;box-shadow:0 3px 0 #10152e,0 6px 12px #02061788,inset 0 1px 3px #ffffff24;cursor:pointer;transition:transform .14s,filter .14s}
+.app-shell .dock-btn:active{transform:translateY(2px) scale(.96);filter:brightness(1.18)}
+.app-shell .dock-btn svg{width:17px;height:17px;flex:none}
+.app-shell .dock-label{font-size:7px;line-height:1;font-weight:900;letter-spacing:.25px;white-space:nowrap;color:#d8d3f0}
+.app-shell .dock-badge{position:absolute;right:-5px;top:-6px;min-width:16px;height:16px;padding:0 3px;display:grid;place-items:center;border:1px solid #fff0bd;border-radius:999px;background:#ffc75e;color:#34213e;font-size:8px;font-weight:950;box-shadow:0 0 8px #ffc75e88}
+.app-shell .wheel-wrap{width:min(100%,min(38vh,310px));height:auto;max-height:310px;aspect-ratio:1;flex:none;margin:0 auto;justify-self:center}
+.app-shell .letter-tile{transition:left .42s cubic-bezier(.2,.8,.25,1),top .42s cubic-bezier(.2,.8,.25,1),background .12s,border-color .12s,transform .12s,box-shadow .12s,filter .12s}
+.app-shell .meaning-backdrop{position:fixed;inset:0;z-index:1400;display:grid;place-items:center;padding:22px;background:#070b20a8;backdrop-filter:blur(4px)}
+.app-shell .word-learning{position:relative;left:auto;right:auto;bottom:auto;transform:none;width:min(100%,320px);max-height:min(54svh,340px);overflow-y:auto;margin:0;padding:18px 42px 16px 17px;border:1px solid #a78bff;border-radius:17px;background:linear-gradient(145deg,#292450,#141b3b);box-shadow:0 16px 42px #000b,0 0 22px #9b7bff33;text-align:left;gap:8px}
+.app-shell .word-learning strong{font-size:17px;letter-spacing:1px}
+.app-shell .word-learning span,.app-shell .word-learning small{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.app-shell .meaning-close{position:absolute;right:9px;top:9px;width:28px;height:28px;display:grid;place-items:center;border:1px solid #a99bce66;border-radius:50%;background:#101735;color:#fff;font-size:21px;line-height:1}
+@media(max-width:380px){
+  .app-shell .wheel-row{grid-template-columns:38px minmax(0,1fr) 38px;gap:2px}
+  .app-shell .side-dock{padding:10px 0}
+  .app-shell .dock-btn{width:37px;height:42px;border-radius:11px}
+  .app-shell .dock-btn svg{width:15px;height:15px}
+  .app-shell .dock-label{font-size:6px}
+  .app-shell .wheel-wrap{width:min(100%,min(36vh,285px))}
+  .app-shell .crossword-cell{font-size:clamp(9px,2.8vw,12px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .app-shell .letter-tile{transition:none!important}
+  .cell-sparkles i{animation:none!important;display:none}
+}
