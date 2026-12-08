@@ -1,8 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { vocabulary } from "../src/features/vocabulary/catalog";
 
-// Keep the E2E entry flow aligned with the home-screen Play Game button.
+// The animated splash runs before the home screen becomes interactive.
+async function waitForHome(page: import("@playwright/test").Page) {
+  await expect(page.locator(".home-shell")).toBeVisible({ timeout: 12000 });
+}
+
 async function openModes(page: import("@playwright/test").Page) {
+  await waitForHome(page);
   await page.getByRole("button", { name: /play game/i }).click();
   await expect(page.getByRole("heading", { name: /choose your mode/i })).toBeVisible();
 }
@@ -10,7 +15,8 @@ async function openModes(page: import("@playwright/test").Page) {
 async function openCampaign(page: import("@playwright/test").Page) {
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
-  await page.getByRole("button", { name: /level 1, next/i }).click();
+  // The saved campaign may be beyond level 1; select the currently unlocked level.
+  await page.getByRole("button", { name: /^Level \\d+, next$/i }).click();
 }
 
 
@@ -28,7 +34,7 @@ test("plays the animated Connect splash before opening the home screen", async (
 
 test("opens the real Word Connect campaign from the home screen", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(".home-shell")).toBeVisible();
+  await waitForHome(page);
   await expect(page.getByRole("button", { name: /play game/i })).toBeVisible();
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
@@ -43,8 +49,7 @@ test("opens the real Word Connect campaign from the home screen", async ({ page 
 
 test("Play Game opens mode selection and Found Words opens the word collection", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /play game/i }).click();
-  await expect(page.getByRole("heading", { name: /choose your mode/i })).toBeVisible();
+  await openModes(page);
   await page.getByRole("button", { name: /back to home/i }).click();
   await page.getByRole("button", { name: /found words/i }).click();
   await expect(page.getByRole("heading", { name: /found words/i })).toBeVisible();
