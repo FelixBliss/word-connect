@@ -22,10 +22,10 @@ describe("80-level campaign chapters", () => {
     }
   });
 
-  it("uses the agreed increasing required-answer schedule", () => {
-    const checkpoints = [1, 5, 6, 20, 21, 25, 26, 40, 41, 45, 46, 52, 53, 60, 61, 65, 66, 70, 71, 75, 76, 80];
+  it("uses the agreed required-answer ranges within each planet chapter", () => {
+    const checkpoints = [1, 5, 6, 20, 21, 25, 26, 30, 31, 40, 41, 45, 46, 52, 53, 60, 61, 65, 66, 70, 71, 75, 76, 80];
     expect(checkpoints.map((level) => levelSpec(level).requiredCount))
-      .toEqual([2, 2, 3, 2, 3, 3, 4, 4, 3, 3, 4, 4, 5, 5, 3, 3, 4, 4, 5, 5, 6, 6]);
+      .toEqual([2, 2, 3, 2, 3, 3, 3, 3, 4, 4, 3, 3, 4, 4, 5, 5, 3, 3, 4, 4, 5, 5, 6, 6]);
   });
 
   it("never drops in chapter difficulty or wheel size as levels advance", () => {
