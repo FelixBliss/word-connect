@@ -227,7 +227,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
 
 const positions = (count: number) => Array.from({ length: count }, (_, index) => {
   const angle = (Math.PI * 2 * index) / count - Math.PI / 2;
-  return { left: (50 + Math.cos(angle) * 40) + "%", top: (50 + Math.sin(angle) * 40) + "%" };
+  return { left: (50 + Math.cos(angle) * 32) + "%", top: (50 + Math.sin(angle) * 32) + "%" };
 });
 
 function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, credits, onCredits, onLevelComplete, onDailyComplete, onWordFound }: { credits: number; onCredits: (delta: number) => void; onAbandon: () => void; onTimerComplete: () => void; onWordFound: (word: string) => void; config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number, baseScore: number) => void; onDailyComplete: (score: number, missionComplete: boolean) => void }) {
