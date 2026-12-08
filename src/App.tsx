@@ -192,7 +192,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
           <button className="feature-card reward-card" onClick={() => setPanel("rewards")}><span className="feature-icon">♜</span><strong>REWARDS</strong></button>
         </nav>
       </section>
-      {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={48} onBack={closePanel} onSelect={(mode) => mode === "solo" ? setPanel("levels") : mode === "timer" ? start({ mode: "timer" }) : start({ mode: "computer" })} /></div>
+      {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={48} onBack={closePanel} onSelect={(mode) => mode === "solo" ? setPanel("levels") : start({ mode: "timer" })} /></div>
         : panel === "words" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Found words"><FoundWordsScreen entries={foundWords} onBack={closePanel} /></div>
         : panel === "levels" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose a level"><LevelsScreen current={level} starsByLevel={starsByLevel} onBack={() => setPanel("modes")} onPlay={(chosen) => { if (chosen === level) start({ mode: "campaign" }); else if (chosen < level) start({ mode: "campaign", level: chosen }); }} /></div>
         : panel === "rewards" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Rewards"><RewardsScreen stars={stars} credits={credits} badges={badges} onBack={closePanel} /></div>
