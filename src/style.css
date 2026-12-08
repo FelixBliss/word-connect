@@ -984,3 +984,28 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 .computer-result strong{font-size:25px;font-weight:950;letter-spacing:1px;color:#ffc75e}
 .computer-result span{max-width:280px;color:#c5c2df;font-size:13px;line-height:1.5}
 .computer-result button{margin-top:8px;padding:13px 22px;border:1px solid #ffe3a0;border-radius:12px;background:linear-gradient(105deg,#ffdc83,#ffc75f);color:#30203a;font-weight:950;letter-spacing:1px}
+
+
+
+/* The crossword board must shrink to the arena width; never create an inner scroll area. */
+.app-shell .crossword-panel { min-width: 0; }
+.app-shell .crossword-stage {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden !important;
+  overscroll-behavior: none;
+  touch-action: pan-y;
+}
+.app-shell .crossword-board {
+  width: 100%;
+  max-width: 550px;
+  min-width: 0;
+  overflow: hidden !important;
+  grid-template-columns: repeat(var(--board-columns), minmax(0, 1fr));
+}
+.app-shell .crossword-cell {
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  aspect-ratio: 1;
+}

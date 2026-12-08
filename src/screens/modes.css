@@ -91,3 +91,39 @@
 .medal-item.earned .medal-ribbon{background:linear-gradient(#8b5cf6,#5b35c9)}
 .badge-toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:60;padding:9px 16px;border-radius:999px;background:linear-gradient(145deg,#ffdc83,#e7a94b);color:#2a1d05;font-weight:800;font-size:13px;box-shadow:0 0 18px #ffd56b88;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
 .mode-stack{display:grid;gap:10px}
+
+/* Long menu pages may scroll inside their overlay; the gameplay arena remains fixed. */
+.modes-overlay {
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.modes {
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+}
+.levels .level-map {
+  flex: 0 0 auto;
+  max-height: min(500px, 56vh);
+}
+@media (max-height: 680px) {
+  .modes { gap: 7px; padding-top: 7px; padding-bottom: 7px; }
+  .modes-header { min-height: 38px; }
+  .modes-back { width: 36px; height: 36px; }
+  .campaign-stage { min-height: 104px; padding: 10px 12px; }
+  .campaign-art { width: 44px; height: 44px; }
+  .mode-tile { min-height: 64px; padding: 8px; }
+  .coming-soon { gap: 3px; }
+  .levels-summary { font-size: 11px; }
+  .levels .level-map { max-height: 50vh; }
+  .medal-grid { gap: 8px 10px; margin-top: 8px; }
+  .medal { transform: scale(.78); transform-origin: center top; margin-bottom: -18px; }
+  .medal-item { gap: 2px; }
+  .medal-item strong { font-size: 11px; }
+  .medal-item small { font-size: 9px; line-height: 1.2; }
+  .rewards-totals span { padding: 7px 4px; }
+  .rewards-totals b { font-size: 15px; }
+}
