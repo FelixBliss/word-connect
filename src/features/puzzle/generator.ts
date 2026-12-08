@@ -64,8 +64,8 @@ export function createPuzzle(options: {
     throw new Error("Puzzle answer lengths must include the required target length and at least one supported length.");
   }
 
-  // Campaign generation is wheel-first: every curated, chapter-eligible word
-  // formable from the chosen exact-size wheel becomes a required answer.
+  // Campaign generation is wheel-first: every familiar word in the editorial
+  // common-word set that fits the exact-size wheel becomes a required answer.
   // Nothing is demoted to bonus merely to satisfy an arbitrary answer-count cap.
   if (options.wheelSize !== undefined) {
     if (options.targetLength !== undefined || ![3, 4, 5, 6].includes(options.wheelSize)) {
