@@ -16,7 +16,7 @@ describe("shared-wheel puzzle generation", () => {
   });
   it("creates fixed-length custom puzzles with eligible, buildable required words", () => {
     const puzzle = createPuzzle({ targetLength: 4, register: "Medical", difficulty: "Beginner", seed: 42 });
-    expect(puzzle.requiredWords.length).toBeGreaterThanOrEqual(2);
+    expect(puzzle.requiredWords.length).toBeGreaterThanOrEqual(3);
     expect(puzzle.requiredWords.every((word) => word.length === 4)).toBe(true);
     expect(puzzle.requiredWords.every((word) => isWordBuildable(word, puzzle.letters))).toBe(true);
     expect(validatePuzzle(puzzle)).toEqual([]);
