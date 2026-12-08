@@ -80,7 +80,7 @@ function puzzleFor(config: GameConfig, level: number) {
       register: spec.register,
       difficulty: spec.difficulty,
       targetLength: spec.length,
-      requiredCount: spec.requiredCount,
+      requiredCount: 3,
       seed: Math.floor(Math.random() * 1000000000),
     });
   }
@@ -100,6 +100,7 @@ function puzzleFor(config: GameConfig, level: number) {
     difficulty: spec.difficulty,
     wheelSize: spec.wheelSize,
     allowedLengths: spec.allowedLengths,
+    requiredCount: spec.requiredCount,
     seed: (level * 104729 + 20261206) >>> 0,
     campaignLevel: level,
   });
