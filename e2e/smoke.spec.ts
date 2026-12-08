@@ -318,31 +318,29 @@ test("timer completion shows Done and returns to the home screen", async ({ page
 });
 
 
-test("levels, rewards, and found words pages scroll on short phone viewports", async ({ page }) => {
+test("menu pages remain fixed without scrolling on short phone viewports", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 640 });
+  await page.goto("/");
 
-  const expectScrollable = async () => {
-    const overlay = page.locator(".modes-overlay");
-    await expect(overlay).toBeVisible();
-    const dimensions = await overlay.evaluate((node) => ({
-      clientHeight: node.clientHeight,
-      scrollHeight: node.scrollHeight,
+  const expectNoPageScroll = async () => {
+    const dimensions = await page.evaluate(() => ({
+      documentHeight: document.documentElement.scrollHeight,
+      viewportHeight: window.innerHeight,
+      bodyHeight: document.body.scrollHeight,
     }));
-    expect(dimensions.scrollHeight).toBeGreaterThan(dimensions.clientHeight);
-    await overlay.evaluate((node) => { node.scrollTop = node.scrollHeight; });
-    await expect.poll(() => overlay.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
-    await overlay.evaluate((node) => { node.scrollTop = 0; });
+    expect(dimensions.documentHeight).toBeLessThanOrEqual(dimensions.viewportHeight);
+    expect(dimensions.bodyHeight).toBeLessThanOrEqual(dimensions.viewportHeight);
   };
 
-  await page.goto("/");
   await page.getByRole("button", { name: /modes/i }).click();
+  await expectNoPageScroll();
   await page.getByRole("button", { name: /solo/i }).click();
-  await expectScrollable();
+  await expectNoPageScroll();
 
   await page.getByRole("button", { name: /back to modes/i }).click();
   await page.getByRole("button", { name: /back to home/i }).click();
   await page.getByRole("button", { name: /rewards/i }).click();
-  await expectScrollable();
+  await expectNoPageScroll();
 
   await page.getByRole("button", { name: /back to home/i }).click();
   await page.evaluate(() => {
@@ -353,5 +351,5 @@ test("levels, rewards, and found words pages scroll on short phone viewports", a
   });
   await page.reload();
   await page.getByRole("button", { name: /found words/i }).click();
-  await expectScrollable();
+  await expectNoPageScroll();
 });
