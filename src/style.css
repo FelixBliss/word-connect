@@ -1191,3 +1191,44 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
   .app-shell .letter-tile{transition:none!important}
   .cell-sparkles i{animation:none!important;display:none}
 }
+
+
+/* Campaign wheel tiles scale with the number of physical letters. */
+.app-shell .wheel-wrap.wheel-count-3 .letter-tile {
+  width: clamp(58px, 17vw, 68px);
+  height: clamp(58px, 17vw, 68px);
+  font-size: clamp(25px, 7vw, 29px);
+  line-height: 1;
+}
+.app-shell .wheel-wrap.wheel-count-4 .letter-tile {
+  width: clamp(54px, 15.5vw, 62px);
+  height: clamp(54px, 15.5vw, 62px);
+  font-size: clamp(23px, 6.2vw, 27px);
+  line-height: 1;
+}
+.app-shell .wheel-wrap.wheel-count-5 .letter-tile {
+  width: clamp(50px, 14vw, 57px);
+  height: clamp(50px, 14vw, 57px);
+  font-size: clamp(21px, 5.8vw, 25px);
+  line-height: 1;
+}
+.app-shell .wheel-wrap.wheel-count-6 .letter-tile {
+  width: clamp(47px, 13vw, 53px);
+  height: clamp(47px, 13vw, 53px);
+  font-size: clamp(20px, 5.2vw, 23px);
+  line-height: 1;
+}
+.app-shell .letter-tile {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  overflow: visible;
+  white-space: nowrap;
+  text-align: center;
+}
+@media (max-width: 380px) {
+  .app-shell .wheel-wrap.wheel-count-3 .letter-tile { width: 58px; height: 58px; font-size: 25px; }
+  .app-shell .wheel-wrap.wheel-count-4 .letter-tile { width: 52px; height: 52px; font-size: 23px; }
+  .app-shell .wheel-wrap.wheel-count-5 .letter-tile { width: 48px; height: 48px; font-size: 21px; }
+  .app-shell .wheel-wrap.wheel-count-6 .letter-tile { width: 45px; height: 45px; font-size: 19px; }
+}
