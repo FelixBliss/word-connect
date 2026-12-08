@@ -417,6 +417,8 @@ test("timer completion shows Done and returns to the home screen", async ({ page
     const nativeSetInterval = window.setInterval.bind(window);
     window.setInterval = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) =>
       nativeSetInterval(handler, timeout === 1000 ? 60000 : timeout, ...args)) as typeof window.setInterval;
+    // Keep the timer puzzle seed aligned with the independently generated expected puzzle.
+    Math.random = () => 0.314159;
   });
   await page.goto("/");
   await openModes(page);
