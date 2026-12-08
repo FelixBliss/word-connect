@@ -37,7 +37,7 @@ export function levelSpec(level: number): LevelSpec {
     requiredCount: chapterIndex === 0
       ? ([3, 6, 9, 12, 15, 18].includes((n - 1) % 20 + 1) ? 3 : 2)
       : chapterIndex === 1 ? (n <= 30 ? 3 : 4)
-      : chapterIndex === 2 ? (n <= 50 ? 3 : 4)
+      : chapterIndex === 2 ? (n <= 45 ? 3 : n <= 52 ? 4 : 5)
       : (n <= 65 ? 3 : n <= 70 ? 4 : n <= 75 ? 5 : 6),
   };
 }
