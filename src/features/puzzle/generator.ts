@@ -4,6 +4,7 @@ import { analyzeShuffle, dictionaryWords, getAllowedPuzzleLengths, isDictionaryW
 import { commonWords, isCommonWord } from "../vocabulary/common-words";
 import type { Difficulty, PuzzleDefinition, VocabularyEntry, VocabularyFilter, VocabularyRegister } from "../vocabulary/types";
 import { buildCrosswordLayout, hasConnectedWordNetwork } from "../board/crossword";
+import { levelSpec } from "../modes/levels";
 
 const vocabularyIndex = buildVocabularyIndex(vocabulary);
 
