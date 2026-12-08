@@ -24,6 +24,34 @@ function hasValidCrosswordLayout(words: string[]): boolean {
 type CampaignWheelCandidate = { wheel: string[]; requiredWords: string[] };
 const campaignWheelCandidatesCache = new Map<string, CampaignWheelCandidate[]>();
 
+
+function selectCampaignRequiredWords(wheel: string[], candidates: string[], count: number): string[] | undefined {
+  const target = Math.max(2, Math.min(count, 7));
+  if (candidates.length < target) return undefined;
+  const wheelCounts = new Map<string, number>();
+  for (const letter of wheel) wheelCounts.set(letter, (wheelCounts.get(letter) ?? 0) + 1);
+  const selected: string[] = [];
+  let visited = 0;
+  const search = (start: number): string[] | undefined => {
+    if (++visited > 30000) return undefined;
+    if (selected.length === target) {
+      const coversEveryTile = [...wheelCounts].every(([letter, needed]) =>
+        selected.some((word) => [...word].filter((value) => value === letter).length >= needed));
+      if (!coversEveryTile || !hasConnectedWordNetwork(selected) || !hasValidCrosswordLayout(selected)) return undefined;
+      return [...selected];
+    }
+    const remaining = target - selected.length;
+    for (let index = start; index <= candidates.length - remaining; index++) {
+      selected.push(candidates[index]);
+      const found = search(index + 1);
+      if (found) return found;
+      selected.pop();
+    }
+    return undefined;
+  };
+  return search(0);
+}
+
 function getCampaignWheelCandidates(wheelSize: number, allowedLengths: number[]): CampaignWheelCandidate[] {
   const cacheKey = wheelSize + ":" + allowedLengths.join(",");
   const cached = campaignWheelCandidatesCache.get(cacheKey);
@@ -38,7 +66,7 @@ function getCampaignWheelCandidates(wheelSize: number, allowedLengths: number[])
     const wheel = [...key];
     return { wheel, requiredWords: candidates.filter((word) => canBuild(word, wheel)).sort() };
   }).filter((candidate) => candidate.requiredWords.length >= 2)
-    .sort((a, b) => a.requiredWords.length - b.requiredWords.length || a.wheel.join("").localeCompare(b.wheel.join("")));
+    .sort((a, b) => b.requiredWords.length - a.requiredWords.length || a.wheel.join("").localeCompare(b.wheel.join("")));
 
   const valid: CampaignWheelCandidate[] = [];
   for (const candidate of ordered) {
@@ -50,9 +78,8 @@ function getCampaignWheelCandidates(wheelSize: number, allowedLengths: number[])
       requiredWords.some((word) => [...word].filter((value) => value === letter).length >= count));
     if (!allTilesUsed) continue;
     valid.push(candidate);
-    // Twenty distinct valid wheels are enough to populate one chapter.
-    // Campaign boards permit two intersecting required answers; requiring three
-    // would unnecessarily eliminate most short-wheel anagram families.
+    // Keep the strongest wheel candidates first so later levels can select
+    // larger exact required-answer sets from the same curated candidate pool.
     if (valid.length === 20) break;
   }
   campaignWheelCandidatesCache.set(cacheKey, valid);
@@ -138,15 +165,23 @@ export function createPuzzle(options: {
       if (wheelCandidates.length < 20) {
         throw new Error(`Only ${wheelCandidates.length} distinct valid ${options.wheelSize}-tile campaign wheels are available; 20 are required per chapter.`);
       }
-      candidate = wheelCandidates[chapterPosition];
+      for (let offset = 0; offset < wheelCandidates.length; offset++) {
+        const possible = wheelCandidates[(chapterPosition + offset) % wheelCandidates.length];
+        if (selectCampaignRequiredWords(possible.wheel, possible.requiredWords, options.requiredCount ?? 3)) {
+          candidate = possible;
+          break;
+        }
+      }
     } else {
-      candidate = seededShuffle(wheelCandidates, randomFactory(options.seed))[0];
+      candidate = seededShuffle(wheelCandidates, randomFactory(options.seed)).find((item) =>
+        Boolean(selectCampaignRequiredWords(item.wheel, item.requiredWords, options.requiredCount ?? 3)));
     }
     if (!candidate) {
-      throw new Error(`No exact-${options.wheelSize}-tile campaign wheel can produce a connected board for ${options.register}/${options.difficulty}`);
+      throw new Error(`No exact-${options.wheelSize}-tile campaign wheel can produce a connected ${options.requiredCount ?? 3}-answer board for ${options.register}/${options.difficulty}`);
     }
 
-    const { wheel, requiredWords } = candidate;
+    const { wheel } = candidate;
+    const requiredWords = selectCampaignRequiredWords(wheel, candidate.requiredWords, options.requiredCount ?? 3)!;
     const bonusWords = analyzeShuffle(wheel, allowedLengths).words
       .filter((word) => !requiredWords.includes(word) && !commonWords.has(word));
     return {
