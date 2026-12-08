@@ -316,3 +316,28 @@ test("timer completion shows Done and returns to the home screen", async ({ page
   await page.getByRole("button", { name: /^done/i }).click();
   await expect(page.locator(".home-shell")).toBeVisible();
 });
+
+
+test("long crossword layouts fit the arena without horizontal or vertical scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /play game/i }).click();
+  const metrics = await page.locator(".crossword-stage").evaluate((stage) => {
+    const board = stage.querySelector(".crossword-board");
+    return {
+      stageClientWidth: stage.clientWidth,
+      stageScrollWidth: stage.scrollWidth,
+      boardClientWidth: board?.clientWidth ?? 0,
+      boardScrollWidth: board?.scrollWidth ?? 0,
+      documentWidth: document.documentElement.scrollWidth,
+      viewportWidth: window.innerWidth,
+      documentHeight: document.documentElement.scrollHeight,
+      viewportHeight: window.innerHeight,
+    };
+  });
+  expect(metrics.boardClientWidth).toBeGreaterThan(0);
+  expect(metrics.boardScrollWidth).toBeLessThanOrEqual(metrics.boardClientWidth);
+  expect(metrics.stageScrollWidth).toBeLessThanOrEqual(metrics.stageClientWidth);
+  expect(metrics.documentWidth).toBeLessThanOrEqual(metrics.viewportWidth);
+  expect(metrics.documentHeight).toBeLessThanOrEqual(metrics.viewportHeight);
+});
