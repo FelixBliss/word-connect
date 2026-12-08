@@ -568,6 +568,7 @@ export default function App() {
   };
   const completeTimer = () => {
     setSave((current) => ({ ...current, winRun: current.winRun + 1 }));
+    setReturnToLevels(false);
     setConfig(null);
   };
   const completeDaily = (score: number, missionComplete: boolean) => {
@@ -577,6 +578,7 @@ export default function App() {
     if ((result.awarded && result.bonus > 0) || result.missionAwarded) playSfx("bonus");
     persistSave(result.save);
     setSave(result.save);
+    setReturnToLevels(false);
     setConfig(null);
   };
   const completeLevel = (score: number, baseScore: number) => {
@@ -618,5 +620,5 @@ export default function App() {
   if (showSplash) return <ConnectSplash onComplete={() => { setShowSplash(false); setHomeEntering(true); }} />;
   if (!config) return <>{toastEl}<HomeScreen initialPanel={returnToLevels ? "levels" : null} entering={homeEntering} completedDaily={save.completedDaily} credits={save.credits} badges={badgeStatus} missionCompleted={save.missionDates.includes(todayUtc())} foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))}  /></>;
   const activeLevel = config.mode === "campaign" || config.mode === "timer" ? (config.level ?? save.campaignLevel) : 1;
-  return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel} config={config} level={activeLevel} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onBackToLevels={() => { setReturnToLevels(true); setConfig(null); }} onHome={() => { setReturnToLevels(false); setConfig(null); }} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}  /></>;
+  return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel} config={config} level={activeLevel} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onBackToLevels={() => { setReturnToLevels(config.mode === "campaign"); setConfig(null); }} onHome={() => { setReturnToLevels(false); setConfig(null); }} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}  /></>;
 }
