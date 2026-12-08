@@ -81,6 +81,14 @@ describe("local progression save", () => {
     expect(rateLevelPerformance(150, 100)).toBe(3);
   });
 
+  it("records QA stars on a future level without skipping campaign progress", () => {
+    const save = createInitialSave();
+    const tested = recordLevelCompletion(save, "campaign", 150, 1, 41, 100);
+    expect(tested.campaignLevel).toBe(1);
+    expect(tested.levelStars["41"]).toBe(3);
+    expect(tested.stars).toBe(3);
+  });
+
   it("stores the best star rating per campaign level", () => {
     const first = recordLevelCompletion(createInitialSave(), "campaign", 120, 1, 1, 100);
     expect(first).toMatchObject({ campaignLevel: 2, stars: 2, levelStars: { "1": 2 } });
