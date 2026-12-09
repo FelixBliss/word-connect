@@ -272,6 +272,21 @@ export function createPuzzle(options: {
   };
 }
 
+/** Build the exact deterministic puzzle assigned to one campaign level. */
+export function createCampaignPuzzle(level: number): PuzzleDefinition {
+  const spec = levelSpec(level);
+  const campaignLevel = Math.min(80, Math.max(1, Math.floor(level)));
+  return createPuzzle({
+    register: spec.register,
+    difficulty: spec.difficulty,
+    wheelSize: spec.wheelSize,
+    allowedLengths: spec.allowedLengths,
+    requiredCount: spec.requiredCount,
+    seed: (campaignLevel * 104729 + 20261206) >>> 0,
+    campaignLevel,
+  });
+}
+
 export function validatePuzzle(puzzle: PuzzleDefinition): string[] {
   const errors: string[] = [];
   const allowedLengths = getAllowedPuzzleLengths(puzzle);
