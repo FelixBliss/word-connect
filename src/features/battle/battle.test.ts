@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { starterPuzzle } from "../../data/puzzles";
 import { classifyWord, submitTilePath, createGame } from "../../game/engine";
 import { closeBattleTurn, createBattle, resolveBattle, submitBattleWord } from "./battle";
-import { COMPUTER_PROFILES, planComputerTurn } from "./computer";
+import { advanceComputerTurnSearch, COMPUTER_PROFILES, createComputerTurnPlan, createComputerTurnSearch, planComputerTurn } from "./computer";
 
 const puzzle = starterPuzzle;
 
@@ -123,6 +123,23 @@ describe("computer opponent planning", () => {
   it("Hard searches more candidates than Medium, and Medium more than Easy", () => {
     expect(COMPUTER_PROFILES.hard.examineLimit).toBeGreaterThan(COMPUTER_PROFILES.medium.examineLimit);
     expect(COMPUTER_PROFILES.medium.examineLimit).toBeGreaterThan(COMPUTER_PROFILES.easy.examineLimit);
+  });
+
+  it("advances computer search in bounded slices and produces the same plan", () => {
+    const search = createComputerTurnSearch(puzzle, "medium", 15);
+    let slices = 0;
+    while (!advanceComputerTurnSearch(search, 7, slices * 2)) slices++;
+    expect(slices).toBeGreaterThan(1);
+    expect(search.examined).toBeLessThanOrEqual(COMPUTER_PROFILES.medium.examineLimit);
+    expect(createComputerTurnPlan(search, 0)).toEqual(planComputerTurn(puzzle, "medium", 15));
+  });
+
+  it("stops incremental search at the turn deadline", () => {
+    const search = createComputerTurnSearch(puzzle, "hard", 10);
+    expect(advanceComputerTurnSearch(search, 10, 10000)).toBe(true);
+    expect(search.done).toBe(true);
+    expect(search.examined).toBe(0);
+    expect(createComputerTurnPlan(search, 10000)).toEqual([]);
   });
 
   it("the computer plan can be fed through the same battle rules as the player", () => {
