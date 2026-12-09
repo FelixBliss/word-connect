@@ -315,10 +315,11 @@ test("opens and completes a turn-based computer battle while friend mode stays u
   // Let the player's turn expire; the computer must then take its own turn and finish the match.
   await expect(page.locator(".battle-turn")).toContainText("COMPUTER", { timeout: 15000 });
   await expect(page.locator(".battle-thinking")).toBeVisible();
-  await expect(page.getByRole("alert").filter({ hasText: "MATCH COMPLETE" })).toBeVisible({ timeout: 20000 });
-  await expect(page.getByRole("button", { name: "REMATCH" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "BACK TO HOME" })).toBeVisible();
-  const computerResult = page.locator(".battle-side").nth(1);
+  const resultPanel = page.getByRole("alert").filter({ hasText: "MATCH COMPLETE" });
+  await expect(resultPanel).toBeVisible({ timeout: 20000 });
+  await expect(resultPanel.getByRole("button", { name: "REMATCH" })).toBeVisible();
+  await expect(resultPanel.getByRole("button", { name: "BACK TO HOME" })).toBeVisible();
+  const computerResult = resultPanel.locator(".battle-side").nth(1);
   await expect(computerResult.locator(".battle-words span").first()).toBeVisible();
 
   const friend = page.getByRole("button", { name: /play with friend, coming soon/i });
