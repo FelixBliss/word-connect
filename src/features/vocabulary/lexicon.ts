@@ -18,11 +18,6 @@ for (const word of dictionaryWords) {
   wordsByLength.set(word.length, bucket);
 }
 
-/** Read-only dictionary bucket used by bounded, incremental opponent searches. */
-export function getDictionaryWordsByLength(length: number): readonly string[] {
-  return wordsByLength.get(length) ?? [];
-}
-
 const analysisCache = new Map<string, ShuffleAnalysis>();
 const MAX_ANALYSIS_CACHE = 256;
 
