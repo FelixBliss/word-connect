@@ -230,7 +230,25 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const [lastFound, setLastFound] = useState("");
   const [hintCount, setHintCount] = useState(0);
   const [earnedCoins, setEarnedCoins] = useState(0);
+  const [displayCoins, setDisplayCoins] = useState(0);
   const [wrongRun, setWrongRun] = useState(0);
+  useEffect(() => {
+    if (!game.completed || earnedCoins <= 0) {
+      setDisplayCoins(earnedCoins);
+      return;
+    }
+    const startedAt = window.performance.now();
+    const duration = 900;
+    let frame = 0;
+    const animate = (now: number) => {
+      const progress = Math.min(1, (now - startedAt) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplayCoins(Math.round(earnedCoins * eased));
+      if (progress < 1) frame = window.requestAnimationFrame(animate);
+    };
+    frame = window.requestAnimationFrame(animate);
+    return () => window.cancelAnimationFrame(frame);
+  }, [game.completed, earnedCoins]);
   const leaveGame = () => { if (!game.completed) onAbandon(); onHome(); };
   // Timer mode: 15 seconds per required word, and the clock stops when the puzzle is complete or lost.
   const timerTotal = config.mode === "timer" ? (initialTimerSeconds ?? timeBudget(puzzle.requiredWords.length)) : 0;
@@ -509,8 +527,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         {game.completed && (() => {
           const baseScore = game.puzzle.requiredWords.reduce((sum, word) => sum + word.length * 10, 0);
           const missionComplete = config.mode === "daily" && missionDone(missionFor(todayUtc()), progressFrom(game.foundBonus));
-          const starsEarned = config.mode === "daily" ? (missionComplete ? 3 : 1) : rateLevelPerformance(game.score, baseScore);
+          const starsEarned = rateLevelPerformance(game.score, baseScore);
           const title = starsEarned === 3 ? "Congratulations!" : starsEarned === 2 ? "Good job!" : "You can do better!";
+          const victoryEyebrow = config.mode === "daily" ? "DAILY CHALLENGE COMPLETE" : config.mode === "timer" ? "TIMER LEVEL COMPLETE" : `LEVEL ${String(level).padStart(2, "0")} COMPLETE`;
           const continueLabel = config.mode === "daily" ? "COLLECT REWARDS" : config.mode === "computer" ? "FINISH" : "CONTINUE";
           const continueGame = () => {
             if (config.mode === "timer") onTimerComplete(timeLeft, game.score, baseScore);
@@ -520,8 +539,10 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           return <div className="victory-overlay" role="dialog" aria-modal="true" aria-labelledby="victory-title">
             <div className="victory-glow" aria-hidden="true" />
             <div className="victory-content">
-              <span className="victory-kicker">LEVEL COMPLETE</span>
-              <div className="victory-trophy" aria-label="Golden victory trophy">
+              <span className="victory-kicker">{victoryEyebrow}</span>
+              <div className="victory-trophy-wrap">
+                <div className="victory-orbit" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i></div>
+                <div className="victory-trophy" aria-label="Golden victory trophy">
                 <svg viewBox="0 0 220 230" role="img" aria-hidden="true">
                   <defs>
                     <linearGradient id="trophyGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff5b8"/><stop offset=".28" stopColor="#ffd45f"/><stop offset=".62" stopColor="#d88a20"/><stop offset=".82" stopColor="#fff0a0"/><stop offset="1" stopColor="#a85c13"/></linearGradient>
@@ -539,16 +560,18 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
                   <path d="m110 43 7 14 15 2-11 10 3 15-14-8-14 8 3-15-11-10 15-2z" fill="#fff8ce" stroke="#d38b20" strokeWidth="2"/>
                   <path d="M68 27c10-9 25-13 42-13" fill="none" stroke="#fffbdc" strokeWidth="5" strokeLinecap="round" opacity=".8"/>
                 </svg>
+                </div>
               </div>
               <h2 id="victory-title">{title}</h2>
-              <div className="victory-stars" aria-label={`${starsEarned} out of 3 stars earned`}>
+              <div className="victory-rating-label">{config.mode === "daily" ? "RUN RATING" : "LEVEL RATING"}</div>
+              <div className="victory-stars" aria-label={`${starsEarned} out of 3 star run rating`}>
                 {[1, 2, 3].map((star) => <span key={star} className={star <= starsEarned ? "earned" : ""}>★</span>)}
               </div>
               <div className="victory-rewards">
-                <div className="victory-reward"><span className="victory-reward-icon">✦</span><strong>{earnedCoins}</strong><small>COINS EARNED</small></div>
+                <div className="victory-reward"><span className="victory-reward-icon"><CoinIcon /></span><strong>{displayCoins}</strong><small>COINS COLLECTED</small></div>
                 <div className="victory-reward"><span className="victory-reward-icon score-icon">↗</span><strong>{game.score}</strong><small>POINTS</small></div>
               </div>
-              <p className="victory-bonus">{game.foundBonus.length} bonus {game.foundBonus.length === 1 ? "word" : "words"} discovered</p>
+              <p className="victory-bonus">{game.foundBonus.length} bonus {game.foundBonus.length === 1 ? "word" : "words"} discovered <span>·</span> {game.foundRequired.length}/{game.puzzle.requiredWords.length} required words</p>
               <button className="victory-continue" onClick={continueGame}>{continueLabel}<span>→</span></button>
             </div>
           </div>;
