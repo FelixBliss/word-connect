@@ -25,7 +25,7 @@ function lastSevenDays(completed: string[], today: string) {
 import { createGame, submitTilePath, updateTilePath, type GameState } from "./game/engine";
 import { createPuzzle } from "./features/puzzle/generator";
 import { closeBattleTurn, createBattle, DEFAULT_BATTLE_REQUIRED_COUNT, submitBattleWord, turnMilliseconds, type BattleState, type BattleTurnSeconds } from "./features/battle/battle";
-import { COMPUTER_PROFILES, planComputerTurn, type ComputerDifficulty } from "./features/battle/computer";
+import { advanceComputerTurnSearch, COMPUTER_PROFILES, COMPUTER_SEARCH_BATCH_SIZE, createComputerTurnPlan, createComputerTurnSearch, type ComputerDifficulty } from "./features/battle/computer";
 import { BattleResult, BattleSetupScreen } from "./screens/BattleScreens";
 import { buildCrosswordLayout } from "./features/board/crossword";
 import { vocabulary } from "./features/vocabulary/catalog";
@@ -336,20 +336,49 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   }, [battlePhase, battleTurnMs, !!battleConfig]);
   useEffect(() => {
     if (!battleConfig || battlePhase !== "computer-turn") return;
-    // Plan is built from the puzzle and the chosen level only. Each word still goes through the same battle rules.
-    const plan = planComputerTurn(puzzle, battleConfig.difficulty, battleConfig.turnSeconds);
+    // Search only puzzle data, in small slices that yield to rendering between batches.
+    const search = createComputerTurnSearch(puzzle, battleConfig.difficulty, battleConfig.turnSeconds);
+    const timers: number[] = [];
+    let searchTimer = 0;
+    let cancelled = false;
     setMessage(COMPUTER_PROFILES[battleConfig.difficulty].label + " computer is searching for words…");
-    const timers = plan.map((step) => window.setTimeout(() => {
+
+    const closeAtDeadline = window.setTimeout(() => {
+      const current = battleRef.current;
+      if (current?.phase === "computer-turn") commitBattle(closeBattleTurn(current));
+    }, turnMilliseconds(battleConfig.turnSeconds));
+    timers.push(closeAtDeadline);
+
+    const searchSlice = () => {
+      if (cancelled) return;
       const current = battleRef.current;
       if (!current || current.phase !== "computer-turn") return;
       const elapsed = window.performance.now() - computerTurnStartRef.current;
-      commitBattle(submitBattleWord(current, "computer", step.word, elapsed).state);
-    }, step.atMs));
-    timers.push(window.setTimeout(() => {
-      const current = battleRef.current;
-      if (current) commitBattle(closeBattleTurn(current));
-    }, turnMilliseconds(battleConfig.turnSeconds)));
-    return () => timers.forEach((timer) => window.clearTimeout(timer));
+      if (elapsed >= turnMilliseconds(battleConfig.turnSeconds)) return;
+
+      const complete = advanceComputerTurnSearch(search, COMPUTER_SEARCH_BATCH_SIZE, elapsed);
+      if (!complete) {
+        searchTimer = window.setTimeout(searchSlice, 0);
+        return;
+      }
+
+      const plan = createComputerTurnPlan(search, elapsed);
+      for (const step of plan) {
+        timers.push(window.setTimeout(() => {
+          const active = battleRef.current;
+          if (!active || active.phase !== "computer-turn") return;
+          const turnElapsed = window.performance.now() - computerTurnStartRef.current;
+          commitBattle(submitBattleWord(active, "computer", step.word, turnElapsed).state);
+        }, Math.max(0, step.atMs - elapsed)));
+      }
+    };
+
+    searchTimer = window.setTimeout(searchSlice, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(searchTimer);
+      timers.forEach((timer) => window.clearTimeout(timer));
+    };
     // The effect runs once per computer turn; commitBattle only touches refs and setState.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [battlePhase]);
