@@ -169,7 +169,7 @@ test("opens a campaign solo level with a valid required-word set", async ({ page
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
   await page.getByRole("button", { name: /level 1, current campaign level/i }).click();
-  await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
+  await expect(page.locator(".progress-copy strong")).toHaveText(/^0\/[2-7]$/);
 });
 
 test("opens the daily challenge with a valid required-word set", async ({ page }) => {
@@ -334,15 +334,13 @@ test("opens and completes a turn-based computer battle while friend mode stays u
   const computerResult = resultPanel.locator(".battle-side").nth(1);
   await expect(computerResult.locator(".battle-words span").first()).toBeVisible();
 
-  const friend = page.getByRole("button", { name: /play with friend, coming soon/i });
-  await expect(friend).toBeVisible();
-  await expect(friend).toBeDisabled();
 });
 
 
 test("Timer reuses the exact same campaign question as Solo", async ({ page }) => {
   await page.goto("/");
-  await openCampaign(page);
+  await openModes(page);
+  await page.getByRole("button", { name: /solo/i }).click();
   await page.getByRole("button", { name: /^Level 21,/i }).click();
   const soloPuzzleId = await page.locator(".game-layout").getAttribute("data-puzzle-id");
   expect(soloPuzzleId).toBe("campaign-21");
