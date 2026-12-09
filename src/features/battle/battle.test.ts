@@ -116,20 +116,22 @@ describe("campaign-backed computer opponent", () => {
       }
     }
   });
-  it("does not beat a simulated average player in more than 20% of matches", () => {
-    let computerWins = 0;
-    for (let seed = 1; seed <= 1200; seed++) {
-      const plan = planComputerTurn(sixAnswerPuzzle, "hard", 15, seed);
-      const computerScore = plan.reduce((score, step) => score + step.word.length * 10, 0);
-      let state = seed >>> 0;
-      const random = () => {
-        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-        return state / 0x100000000;
-      };
-      const playerScore = sixAnswerPuzzle.requiredWords.reduce((score, word) => score + (random() < 0.5 ? word.length * 10 : 0), 0);
-      if (computerScore > playerScore) computerWins++;
+  it("keeps computer wins below 20% against a simulated average player at every difficulty", () => {
+    for (const difficulty of ["easy", "medium", "hard"] as const) {
+      let computerWins = 0;
+      for (let seed = 1; seed <= 1200; seed++) {
+        const plan = planComputerTurn(sixAnswerPuzzle, difficulty, 15, seed);
+        const computerScore = plan.reduce((score, step) => score + step.word.length * 10, 0);
+        let state = seed >>> 0;
+        const random = () => {
+          state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+          return state / 0x100000000;
+        };
+        const playerScore = sixAnswerPuzzle.requiredWords.reduce((score, word) => score + (random() < 0.5 ? word.length * 10 : 0), 0);
+        if (computerScore > playerScore) computerWins++;
+      }
+      expect(computerWins / 1200, difficulty).toBeLessThan(0.2);
     }
-    expect(computerWins / 1200).toBeLessThan(0.2);
   });
   it("feeds its submissions through the same battle scoring rules", () => {
     const plan = planComputerTurn(puzzle, "medium", 15, 777);
