@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { vocabulary } from "../src/features/vocabulary/catalog";
 
 // The animated splash runs before the home screen becomes interactive.
 async function waitForHome(page: import("@playwright/test").Page) {
@@ -350,7 +349,6 @@ test("Friend coming-soon ribbon remains visible and contained on a narrow phone"
 
 
 test("timer starts the selected level and Back returns to the level map", async ({ page }) => {
-  // Keep the timer alive while the browser test submits the curated required words.
   await page.addInitScript(() => {
     const nativeSetInterval = window.setInterval.bind(window);
     window.setInterval = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) =>
@@ -368,40 +366,7 @@ test("timer starts the selected level and Back returns to the level map", async 
   await expect(page.locator(".level-node")).toHaveCount(80);
 });
 
-/*
-  const candidates = vocabulary
-    .filter((entry) => entry.registers.includes("General") && entry.difficulty === "Beginner" && entry.length === 3)
-    .map((entry) => entry.normalized);
 
-  const tiles = page.locator(".wheel-wrap .letter-tile");
-  for (const word of candidates) {
-    const tileLetters = await tiles.evaluateAll((nodes) => nodes.map((node) => (node.textContent ?? "").trim().toUpperCase()));
-    const used = new Set<number>();
-    const indexes: number[] = [];
-    for (const letter of word) {
-      const index = tileLetters.findIndex((candidate, i) => candidate === letter && !used.has(i));
-      if (index < 0) { indexes.length = 0; break; }
-      used.add(index);
-      indexes.push(index);
-    }
-    if (indexes.length !== word.length) continue;
-    const boxes = await Promise.all(indexes.map((index) => tiles.nth(index).boundingBox()));
-    if (boxes.some((box) => !box)) continue;
-    const centers = boxes.map((box) => ({ x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 }));
-    await page.mouse.move(centers[0].x, centers[0].y);
-    await page.mouse.down();
-    for (const point of centers.slice(1)) await page.mouse.move(point.x, point.y, { steps: 3 });
-    await page.mouse.up();
-    const found = Number((await page.locator(".progress-copy strong").innerText()).split("/")[0]);
-    if (found === 3) break;
-  }
-
-  await expect(page.locator(".complete-banner")).toBeVisible({ timeout: 10000 });
-  await expect(page.getByRole("button", { name: /^done/i })).toBeVisible();
-  await page.getByRole("button", { name: /^done/i }).click();
-  await expect(page.locator(".home-shell")).toBeVisible();
-});
-*/
 
 test("long crossword layouts fit the arena without horizontal or vertical scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
