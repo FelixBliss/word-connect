@@ -52,7 +52,7 @@ describe("isolated economy rules", () => {
     expect(calculateRequiredPerformance(5, 5, 1).stars).toBe(2);
     expect(calculateRequiredPerformance(3, 2, 0).stars).toBe(1);
     expect(calculateRequiredPerformance(3, 1, 0).stars).toBe(0);
-    expect(calculateRequiredPerformance(3, 3, 2).stars).toBe(1);
+    expect(calculateRequiredPerformance(3, 3, 2).stars).toBe(0);
   });
 
   it("retains historical level ratings and credits only rating improvements", () => {
@@ -120,6 +120,7 @@ describe("isolated economy rules", () => {
     expect(state.loginCycleDay).toBe(1);
     expect(state.coins).toBe(70);
     expect(claimDailyLogin(state, "2026-12-04").reason).toBe("already-claimed");
+    expect(claimDailyLogin(state, "2026-12-02").reason).toBe("already-claimed");
   });
 
   it("awards daily missions once per mission and date", () => {
@@ -129,6 +130,10 @@ describe("isolated economy rules", () => {
     expect(claimDailyMission(first.state, "2026-12-01", "find-five", "easy").reason).toBe("already-claimed");
     expect(claimDailyMission(first.state, "2026-12-01", "complete-two", "medium").state.coins).toBe(50);
     expect(ECONOMY_RULES.dailyMissionCoins.hard).toBe(40);
+    let capped = first.state;
+    capped = claimDailyMission(capped, "2026-12-01", "complete-two", "medium").state;
+    capped = claimDailyMission(capped, "2026-12-01", "mistake-free", "hard").state;
+    expect(claimDailyMission(capped, "2026-12-01", "extra", "easy").reason).toBe("limit-reached");
   });
 
   it("awards daily challenge coins and independent streak milestones once", () => {
