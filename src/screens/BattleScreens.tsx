@@ -4,9 +4,9 @@ import { BATTLE_TURN_OPTIONS, type BattleOutcome, type BattleTurnSeconds } from 
 import { COMPUTER_PROFILES, type ComputerDifficulty } from "../features/battle/computer";
 
 const DIFFICULTY_NOTES: Record<ComputerDifficulty, string> = {
-  easy: "Starts with short words and searches a little.",
-  medium: "Looks for the required words first.",
-  hard: "Searches deeper and plays faster.",
+  easy: "Mercury · 3-letter wheels · a gentle opponent.",
+  medium: "Venus · 4-letter wheels · a little more capable.",
+  hard: "Earth or Mars · 5–6 letter wheels · the strongest opponent.",
 };
 
 const TURN_NOTES: Record<BattleTurnSeconds, string> = {
