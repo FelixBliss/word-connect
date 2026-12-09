@@ -23,9 +23,9 @@ function lastSevenDays(completed: string[], today: string) {
   });
 }
 import { createGame, submitTilePath, updateTilePath, type GameState } from "./game/engine";
-import { createPuzzle } from "./features/puzzle/generator";
-import { closeBattleTurn, createBattle, DEFAULT_BATTLE_REQUIRED_COUNT, submitBattleWord, turnMilliseconds, type BattleState, type BattleTurnSeconds } from "./features/battle/battle";
-import { advanceComputerTurnSearch, COMPUTER_PROFILES, COMPUTER_SEARCH_BATCH_SIZE, createComputerTurnPlan, createComputerTurnSearch, type ComputerDifficulty } from "./features/battle/computer";
+import { createCampaignPuzzle, createPuzzle } from "./features/puzzle/generator";
+import { closeBattleTurn, createBattle, submitBattleWord, turnMilliseconds, type BattleState, type BattleTurnSeconds } from "./features/battle/battle";
+import { advanceComputerTurnSearch, COMPUTER_PROFILES, createComputerTurnPlan, createComputerTurnSearch, getComputerCampaignLevel, type ComputerDifficulty } from "./features/battle/computer";
 import { BattleResult, BattleSetupScreen } from "./screens/BattleScreens";
 import { buildCrosswordLayout } from "./features/board/crossword";
 import { vocabulary } from "./features/vocabulary/catalog";
@@ -78,27 +78,11 @@ function createSoloPuzzle(options: Parameters<typeof createPuzzle>[0]) {
   throw lastError instanceof Error ? lastError : new Error("Unable to generate a valid solo puzzle.");
 }
 
-// Word Battle always uses an even required-word count. Retry on nearby seeds if generation fails.
-function battlePuzzle(seed: number) {
-  let lastError: unknown;
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const attemptSeed = (seed + attempt * 7919) >>> 0;
-    try {
-      return createPuzzle({
-        register: registers[Math.floor(attemptSeed / 7) % registers.length],
-        difficulty: difficulties[Math.floor(attemptSeed / 13) % difficulties.length],
-        requiredCount: DEFAULT_BATTLE_REQUIRED_COUNT,
-        seed: attemptSeed,
-      });
-    } catch (error) {
-      lastError = error;
-    }
-  }
-  throw lastError instanceof Error ? lastError : new Error("Unable to generate a battle puzzle.");
-}
-
 function puzzleFor(config: GameConfig, level: number) {
-  if (config.mode === "computer") return battlePuzzle((Math.random() * 0x7fffffff) >>> 0);
+  if (config.mode === "computer") {
+    const selectedLevel = getComputerCampaignLevel(config.battle?.difficulty ?? "medium", Math.random);
+    return createCampaignPuzzle(selectedLevel);
+  }
   if (config.mode === "daily") {
     const date = new Date().toISOString().slice(0, 10);
     const seed = hashSeed("word-connect-daily-" + date);
@@ -109,14 +93,8 @@ function puzzleFor(config: GameConfig, level: number) {
       seed,
     });
   }
-  const spec = levelSpec(level);
-  return createPuzzle({
-    register: spec.register,
-    difficulty: spec.difficulty,
-    wheelSize: spec.wheelSize,
-    allowedLengths: spec.allowedLengths,
-    seed: (level * 104729 + 20261206) >>> 0,
-  });
+  // Campaign and Timer intentionally reuse the same deterministic 80-level puzzle.
+  return createCampaignPuzzle(level);
 }
 
 function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missionCompleted, streak, foundWords, credits, badges, completedDaily, openLevelsOnMount, initialLevelMode }: { initialLevelMode: "campaign" | "timer"; openLevelsOnMount: boolean; completedDaily: string[]; credits: number; badges: { id: string; title: string; description: string; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; streak: number; foundWords: FoundWordEntry[] }) {
@@ -294,6 +272,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const battleConfig = config.mode === "computer" ? config.battle ?? null : null;
   const battleTurnMs = battleConfig ? turnMilliseconds(battleConfig.turnSeconds) : 0;
   const [battle, setBattle] = useState<BattleState | null>(() => battleConfig ? createBattle(puzzle, battleConfig.turnSeconds) : null);
+  const computerMatchSeedRef = useRef((Math.random() * 0xffffffff) >>> 0);
   const battleRef = useRef(battle);
   const playerTurnStartRef = useRef(window.performance.now());
   const computerTurnStartRef = useRef(0);
@@ -337,7 +316,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   useEffect(() => {
     if (!battleConfig || battlePhase !== "computer-turn") return;
     // Search only puzzle data, in small slices that yield to rendering between batches.
-    const search = createComputerTurnSearch(puzzle, battleConfig.difficulty, battleConfig.turnSeconds);
+    const search = createComputerTurnSearch(puzzle, battleConfig.difficulty, battleConfig.turnSeconds, computerMatchSeedRef.current);
     const timers: number[] = [];
     let searchTimer = 0;
     let cancelled = false;
@@ -356,7 +335,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       const elapsed = window.performance.now() - computerTurnStartRef.current;
       if (elapsed >= turnMilliseconds(battleConfig.turnSeconds)) return;
 
-      const complete = advanceComputerTurnSearch(search, COMPUTER_SEARCH_BATCH_SIZE, elapsed);
+      const complete = advanceComputerTurnSearch(search, 1, elapsed);
       if (!complete) {
         searchTimer = window.setTimeout(searchSlice, 0);
         return;
