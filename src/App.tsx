@@ -23,6 +23,7 @@ function lastSevenDays(completed: string[], today: string) {
 }
 import { createGame, submitTilePath, updateTilePath, type GameState } from "./game/engine";
 import { createCampaignPuzzle, createPuzzle } from "./features/puzzle/generator";
+import { shuffleTiles } from "./features/puzzle/shuffle";
 import { closeBattleTurn, createBattle, submitBattleWord, turnMilliseconds, type BattleState, type BattleTurnSeconds } from "./features/battle/battle";
 import { advanceComputerTurnSearch, COMPUTER_PROFILES, createComputerTurnPlan, createComputerTurnSearch, getComputerCampaignLevel, type ComputerDifficulty } from "./features/battle/computer";
 import { BattleResult, BattleSetupScreen } from "./screens/BattleScreens";
@@ -504,7 +505,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     };
   }, []);
   const shuffle = () => {
-    setGame((current) => ({ ...current, tiles: [...current.tiles].sort(() => Math.random() - 0.5) }));
+    setGame((current) => ({ ...current, tiles: shuffleTiles(current.tiles) }));
     playSfx("shuffle");
     setMessage("Wheel shuffled. Find another connection.");
   };
