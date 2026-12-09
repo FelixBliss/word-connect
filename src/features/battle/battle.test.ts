@@ -117,6 +117,7 @@ describe("campaign-backed computer opponent", () => {
     }
   });
   it("keeps computer wins below 20% against a simulated average player at every difficulty", () => {
+    const observed: string[] = [];
     for (const difficulty of ["easy", "medium", "hard"] as const) {
       let computerWins = 0;
       for (let seed = 1; seed <= 1200; seed++) {
@@ -130,8 +131,11 @@ describe("campaign-backed computer opponent", () => {
         const playerScore = sixAnswerPuzzle.requiredWords.reduce((score, word) => score + (random() < 0.5 ? word.length * 10 : 0), 0);
         if (computerScore > playerScore) computerWins++;
       }
-      expect(computerWins / 1200, difficulty).toBeLessThan(0.2);
+      const winRate = computerWins / 1200;
+      observed.push(`${difficulty}: ${(winRate * 100).toFixed(1)}%`);
+      expect(winRate, difficulty).toBeLessThan(0.2);
     }
+    console.info("Computer win rates vs 50%-completion benchmark (1,200 matches each): " + observed.join(", "));
   });
   it("feeds its submissions through the same battle scoring rules", () => {
     const plan = planComputerTurn(puzzle, "medium", 15, 777);
