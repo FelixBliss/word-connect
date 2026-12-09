@@ -576,3 +576,30 @@
 .wordmark-home{width:min(100%,340px);height:auto;margin:0 auto;filter:drop-shadow(0 3px 0 #2b1d55) drop-shadow(0 0 16px #b59cff55)}
 .wordmark-game{height:30px;width:auto}
 .wordmark-game{filter:drop-shadow(0 2px 0 #2b1d55) drop-shadow(0 0 10px #b59cff66)}
+
+
+/* Keep the live connected word centred directly above the wheel itself. */
+.app-shell .wheel-section {
+  gap: 8px;
+}
+.app-shell .word-preview-top {
+  position: relative;
+  inset: auto;
+  flex: 0 0 42px;
+  width: 100%;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.app-shell .word-preview-top strong {
+  min-height: 0;
+  margin: 0;
+  line-height: 1;
+}
+.app-shell .wheel-row {
+  flex: 0 0 auto;
+}
+.app-shell .wheel-wrap {
+  margin: 0 auto;
+}

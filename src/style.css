@@ -1001,7 +1001,6 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
   max-width: 550px;
   min-width: 0;
   overflow: hidden !important;
-  grid-template-columns: repeat(var(--board-columns), minmax(0, 1fr));
 }
 .app-shell .crossword-cell {
   width: 100%;
@@ -1411,6 +1410,7 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 }
 /* Keep progress visible in the upper edge of the answer allocation. */
 .app-shell .game-layout > .progress-card {
+  pointer-events: none;
   position: absolute;
   z-index: 4;
   inset: 0 0 auto;
@@ -1560,4 +1560,39 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
   transform: none !important;
   align-self: stretch;
   justify-self: stretch;
+}
+
+
+/* Arena proportions: 0.3 header, 5 answer-board, 1.5 wheel. */
+.app-shell {
+  grid-template-rows: minmax(calc(38px + env(safe-area-inset-top) + 4px), 0.3fr) minmax(0, 6.5fr);
+}
+.app-shell > .game-layout {
+  grid-template-rows: minmax(0, 5fr) minmax(0, 1.5fr);
+}
+/* Preserve the original square crossword tile dimensions.
+   Wide boards remain fully reachable through horizontal scrolling; taller boards
+   can also scroll vertically without compressing tiles or changing junctions. */
+.app-shell .crossword-panel .crossword-stage {
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+  justify-content: flex-start;
+  align-items: flex-start;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.app-shell .crossword-panel .crossword-board {
+  width: max-content !important;
+  max-width: none !important;
+  min-width: max-content !important;
+  grid-template-columns: none !important;
+  grid-auto-columns: clamp(48px, 13vw, 62px) !important;
+}
+.app-shell .crossword-panel .crossword-cell {
+  width: clamp(48px, 13vw, 62px) !important;
+  min-width: clamp(48px, 13vw, 62px) !important;
+  height: clamp(48px, 13vw, 62px) !important;
+  min-height: clamp(48px, 13vw, 62px) !important;
+  aspect-ratio: 1 / 1;
+  font-size: clamp(19px, 5vw, 24px);
 }
