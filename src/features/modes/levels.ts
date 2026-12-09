@@ -20,8 +20,8 @@ export type LevelSpec = {
   wheelSize: 3 | 4 | 5 | 6;
   /** The chapter ceiling applies to required answers and bonus words alike. */
   allowedLengths: number[];
-  /** Timer mode retains its existing fixed three-answer format. */
-  requiredCount: 3;
+  /** Exact required answer count for this campaign level; Timer mode remains at three. */
+  requiredCount: 2 | 3 | 4 | 5 | 6;
 };
 
 export function levelSpec(level: number): LevelSpec {
@@ -34,7 +34,11 @@ export function levelSpec(level: number): LevelSpec {
     length: chapter.wheelSize,
     wheelSize: chapter.wheelSize,
     allowedLengths: Array.from({ length: chapter.wheelSize - 2 }, (_, index) => index + 3),
-    requiredCount: 3,
+    requiredCount: chapterIndex === 0
+      ? ([3, 6, 9, 12, 15, 18].includes((n - 1) % 20 + 1) ? 3 : 2)
+      : chapterIndex === 1 ? (n <= 30 ? 3 : 4)
+      : chapterIndex === 2 ? (n <= 45 ? 3 : n <= 52 ? 4 : 5)
+      : (n <= 65 ? 3 : n <= 70 ? 4 : n <= 75 ? 5 : 6),
   };
 }
 

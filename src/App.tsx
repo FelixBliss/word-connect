@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 import { ModesScreen } from "./screens/ModesScreen";
 import { LevelsScreen } from "./screens/LevelsScreen";
 import { FoundWordsScreen, type FoundWordEntry } from "./screens/FoundWordsScreen";
-import { levelSpec } from "./features/modes/levels";
+import { CAMPAIGN_LEVELS, levelSpec } from "./features/modes/levels";
 import { missionDone, missionFor, progressFrom } from "./features/daily/missions";
 import { changeCredits, HINT_COST, hintsAvailable, wordCredits, wrongPenalty, WRONG_RUN } from "./features/credits/credits";
 import { BADGES, unlockBadges } from "./features/badges/badges";
@@ -80,7 +80,7 @@ function puzzleFor(config: GameConfig, level: number) {
       register: spec.register,
       difficulty: spec.difficulty,
       targetLength: spec.length,
-      requiredCount: spec.requiredCount,
+      requiredCount: 3,
       seed: Math.floor(Math.random() * 1000000000),
     });
   }
@@ -100,14 +100,15 @@ function puzzleFor(config: GameConfig, level: number) {
     difficulty: spec.difficulty,
     wheelSize: spec.wheelSize,
     allowedLengths: spec.allowedLengths,
+    requiredCount: spec.requiredCount,
     seed: (level * 104729 + 20261206) >>> 0,
     campaignLevel: level,
   });
 }
 
-function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missionCompleted, streak, foundWords, credits, badges, completedDaily, entering }: { entering: boolean; completedDaily: string[]; credits: number; badges: { id: string; title: string; description: string; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; streak: number; foundWords: FoundWordEntry[] }) {
+function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missionCompleted, streak, foundWords, credits, badges, completedDaily, entering, initialPanel }: { entering: boolean; initialPanel: HomePanel; completedDaily: string[]; credits: number; badges: { id: string; title: string; description: string; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; streak: number; foundWords: FoundWordEntry[] }) {
   const todaysMission = missionFor(todayUtc());
-  const [panel, setPanel] = useState<HomePanel>(null);
+  const [panel, setPanel] = useState<HomePanel>(initialPanel);
   const [heroSelection, setHeroSelection] = useState<number[]>([]);
   const heroSelectionRef = useRef<number[]>([]);
   const letters = ["C", "O", "N", "N", "E", "C", "T"];
@@ -226,10 +227,10 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
 
 const positions = (count: number) => Array.from({ length: count }, (_, index) => {
   const angle = (Math.PI * 2 * index) / count - Math.PI / 2;
-  return { left: (50 + Math.cos(angle) * 40) + "%", top: (50 + Math.sin(angle) * 40) + "%" };
+  return { left: (50 + Math.cos(angle) * 32) + "%", top: (50 + Math.sin(angle) * 32) + "%" };
 });
 
-function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, credits, onCredits, onLevelComplete, onDailyComplete, onWordFound }: { credits: number; onCredits: (delta: number) => void; onAbandon: () => void; onTimerComplete: () => void; onWordFound: (word: string) => void; config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number, baseScore: number) => void; onDailyComplete: (score: number, missionComplete: boolean) => void }) {
+function GameScreen({ config, level, onHome, onBackToLevels, onAbandon, onTimerComplete, credits, onCredits, onLevelComplete, onDailyComplete, onWordFound }: { credits: number; onCredits: (delta: number) => void; onAbandon: () => void; onTimerComplete: () => void; onWordFound: (word: string) => void; config: GameConfig; level: number; onHome: () => void; onBackToLevels: () => void; onLevelComplete: (score: number, baseScore: number) => void; onDailyComplete: (score: number, missionComplete: boolean) => void }) {
   const [puzzle] = useState(() => puzzleFor(config, level));
   const [game, setGame] = useState<GameState>(() => createGame(puzzle));
   const gameRef = useRef(game);
@@ -240,7 +241,8 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, credits
   const [lastFound, setLastFound] = useState("");
   const [hintCount, setHintCount] = useState(0);
   const [wrongRun, setWrongRun] = useState(0);
-  const leaveGame = () => { if (!game.completed) onAbandon(); onHome(); };
+  const leaveGame = () => { if (!game.completed) onAbandon(); onBackToLevels(); };
+  const leaveToHome = () => { if (!game.completed) onAbandon(); onHome(); };
   // Timer mode: 15 seconds per required word, and the clock stops when the puzzle is complete or lost.
   const timerTotal = config.mode === "timer" ? timeBudget(puzzle.requiredWords.length) : 0;
   const [timeLeft, setTimeLeft] = useState(timerTotal);
@@ -449,8 +451,8 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, credits
   return (
     <main className="app-shell">
       <header className="topbar">
-        <button className="back-home" onClick={leaveGame} aria-label="Back to home"><BackIcon /></button>
-        <a className="brand" href="/" onClick={(event) => { event.preventDefault(); leaveGame(); }}><Wordmark variant="game" /></a>
+        <button className="back-home" onClick={leaveGame} aria-label="Back to levels"><BackIcon /></button>
+        <a className="brand" href="/" onClick={(event) => { event.preventDefault(); leaveToHome(); }}><Wordmark variant="game" /></a>
         <div className="top-pill"><span className="live-dot" /> {config.mode === "daily" ? "DAILY PLAY" : config.mode === "computer" ? "VS COMPUTER" : config.mode === "timer" ? "TIMER MODE" : "WORD ADVENTURE"}</div>
       </header>
       <section className="game-layout" aria-label={config.mode + " " + game.puzzle.register.toUpperCase() + " " + game.puzzle.difficulty.toUpperCase()}>
@@ -465,7 +467,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, credits
           <div className="section-heading">{config.mode === "timer" && <span className={"timer-chip" + (timeLeft <= 10 ? " low" : "")} aria-label={`Time left ${formatTime(timeLeft)}`}>{formatTime(timeLeft)}</span>}<span className="board-count">{game.foundRequired.length}/{game.puzzle.requiredWords.length} words</span><span className="bonus-chip" aria-label={"Bonus words found: " + game.foundBonus.length}><GemIcon />{game.foundBonus.length}</span><button className="info-icon-button" type="button" aria-label="Game information" aria-expanded={boardInfoOpen} onClick={() => setBoardInfoOpen((open) => !open)}><InfoIcon /></button></div>
           {boardInfoOpen && <p className="board-info">Find every connected word. Extra valid words earn bonus points.</p>}
           {crossword ? <div className="crossword-stage" aria-label="Interconnected word board. Shared letters are single junction tiles.">
-            <div className="crossword-board" style={{ gridTemplateColumns: `repeat(${crossword.width}, minmax(0, clamp(16px, 4.4vw, 26px)))` }}>
+            <div className="crossword-board" style={{ gridTemplateColumns: `repeat(${crossword.width}, clamp(48px, 13vw, 62px))` }}>
               {crossword.cells.map((cell) => {
                 const revealed = cell.wordIds.some((word) => game.foundRequired.includes(word));
                 const junction = cell.wordIds.length > 1;
@@ -486,16 +488,14 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, credits
           {game.foundBonus.length > 0 && <div className="bonus-row"><span>✦ BONUS WORDS</span>{game.foundBonus.map((word) => <b key={word}>{word}</b>)}</div>}
         </section>
         <section className="wheel-section">
+          <div className="word-preview word-preview-top" aria-live="polite"><strong>{currentWord || lastFound || " "}</strong></div>
           <div className="wheel-row">
             <div className="side-dock side-left" role="group" aria-label="Hint and shuffle">
               <button className="dock-btn dock-hint" onClick={revealHint} disabled={game.completed || computerLost || credits < HINT_COST} aria-label={`Hint, costs ${HINT_COST} credits`}><HintIcon /><span className="dock-badge" aria-hidden="true">{hintsAvailable(credits)}</span><span className="dock-label">Hint</span></button>
               <button className="dock-btn dock-shuffle" onClick={shuffle} disabled={game.completed || computerLost} aria-label="Shuffle letters"><ShuffleIcon /><span className="dock-label">Shuffle</span></button>
             </div>
           <div className="wheel-wrap" ref={wheelRef}>
-            <svg className="wheel-gutter" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" className="gutter-glow" /><circle cx="50" cy="50" r="40" className="gutter-track" /></svg>
-            <div className="wheel-ring" aria-hidden="true" />
             <svg className="wheel-connect-path" viewBox="0 0 100 100" aria-hidden="true"><polyline points={selectedPath} fill="none" stroke="#ffd477" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            <div className="word-preview" aria-live="polite"><strong>{currentWord || lastFound || " "}</strong></div>
             {game.tiles.map((tile, index) => {
               const pos = wheelPositions[index];
               const active = selected.includes(tile.id);
@@ -553,6 +553,7 @@ function MusicToggle() {
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
+  const [returnToLevels, setReturnToLevels] = useState(false);
   // Set when the splash hands over, so the home menu morphs into place once.
   const [homeEntering, setHomeEntering] = useState(false);
   useEffect(() => {
@@ -567,6 +568,7 @@ export default function App() {
   };
   const completeTimer = () => {
     setSave((current) => ({ ...current, winRun: current.winRun + 1 }));
+    setReturnToLevels(false);
     setConfig(null);
   };
   const completeDaily = (score: number, missionComplete: boolean) => {
@@ -576,6 +578,7 @@ export default function App() {
     if ((result.awarded && result.bonus > 0) || result.missionAwarded) playSfx("bonus");
     persistSave(result.save);
     setSave(result.save);
+    setReturnToLevels(false);
     setConfig(null);
   };
   const completeLevel = (score: number, baseScore: number) => {
@@ -585,8 +588,12 @@ export default function App() {
     persistSave(next);
     setSave(next);
     // Replays return to the map; a new level continues straight into the next one.
-    if (config?.mode === "campaign" && config.level === undefined) setConfig({ mode: "campaign" });
-    else setConfig(null);
+    if (config?.mode === "campaign" && playedLevel < CAMPAIGN_LEVELS) {
+      setConfig({ mode: "campaign", level: playedLevel + 1 });
+    } else {
+      setReturnToLevels(true);
+      setConfig(null);
+    }
   };
   useEffect(() => { persistSave(save); }, [save]);
   // Badges unlock automatically during play. Newly earned ones show a short banner.
@@ -611,7 +618,7 @@ export default function App() {
     return { spelling: entry?.spelling ?? word, definition: meanings[0] ?? "Meaning not yet available in the offline dictionary.", meanings, example: entry?.example ?? "" };
   });
   if (showSplash) return <ConnectSplash onComplete={() => { setShowSplash(false); setHomeEntering(true); }} />;
-  if (!config) return <>{toastEl}<HomeScreen entering={homeEntering} completedDaily={save.completedDaily} credits={save.credits} badges={badgeStatus} missionCompleted={save.missionDates.includes(todayUtc())} foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))}  /></>;
+  if (!config) return <>{toastEl}<HomeScreen initialPanel={returnToLevels ? "levels" : null} entering={homeEntering} completedDaily={save.completedDaily} credits={save.credits} badges={badgeStatus} missionCompleted={save.missionDates.includes(todayUtc())} foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))}  /></>;
   const activeLevel = config.mode === "campaign" || config.mode === "timer" ? (config.level ?? save.campaignLevel) : 1;
-  return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel} config={config} level={activeLevel} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onHome={() => setConfig(null)} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}  /></>;
+  return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel} config={config} level={activeLevel} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onBackToLevels={() => { setReturnToLevels(config.mode === "campaign"); setConfig(null); }} onHome={() => { setReturnToLevels(false); setConfig(null); }} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}  /></>;
 }

@@ -70,14 +70,16 @@
 .chapter-copy h3{margin:0;color:#fff;font-size:26px;line-height:1;font-weight:950;letter-spacing:-.7px}
 .chapter-copy strong{font-size:11px;color:#ffe3a0;font-weight:850}
 .chapter-copy p{margin:2px 0 0;color:#b8b4d6;font-size:9px;line-height:1.4}
-.level-map{position:relative;width:100%;max-width:500px;height:600px;flex:none;margin:0 auto;isolation:isolate;border-radius:24px;background:radial-gradient(ellipse at 50% 10%,#5042a51c 0%,transparent 45%),radial-gradient(ellipse at 25% 55%,#3e72b51a 0%,transparent 42%),radial-gradient(ellipse at 78% 84%,#7543a51a 0%,transparent 40%)}
+.level-map-scroll{position:relative;width:100%;max-width:500px;max-height:min(64vh,580px);min-height:360px;overflow-x:hidden;overflow-y:auto;margin:0 auto;border-radius:24px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8d7ed8 transparent}
+.level-map-scroll:focus-visible{outline:2px solid #ffe3a0;outline-offset:3px}
+.level-map{position:relative;width:100%;max-width:500px;height:1360px;flex:none;margin:0 auto;isolation:isolate;border-radius:24px;background:radial-gradient(ellipse at 50% 10%,#5042a51c 0%,transparent 45%),radial-gradient(ellipse at 25% 55%,#3e72b51a 0%,transparent 42%),radial-gradient(ellipse at 78% 84%,#7543a51a 0%,transparent 40%)}
 .level-map::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background-image:radial-gradient(1px 1px at 13% 8%,#ffffff9c 50%,transparent 100%),radial-gradient(1px 1px at 78% 17%,#d7c9ffb0 50%,transparent 100%),radial-gradient(1px 1px at 31% 29%,#ffffff80 50%,transparent 100%),radial-gradient(1px 1px at 88% 43%,#ffffff90 50%,transparent 100%),radial-gradient(1px 1px at 8% 62%,#c4c8ff9c 50%,transparent 100%),radial-gradient(1px 1px at 69% 73%,#ffffffa0 50%,transparent 100%),radial-gradient(1px 1px at 42% 91%,#ffffff80 50%,transparent 100%)}
 .level-route{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:0}
 .level-route-shadow,.level-route-line,.level-route-glow{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .level-route-shadow{stroke:#05091dcc;stroke-width:24}
 .level-route-line{stroke:#9b8cff70;stroke-width:12;stroke-dasharray:2 2}
 .level-route-glow{stroke:#b8aaff55;stroke-width:3;filter:drop-shadow(0 0 5px #9e8aff)}
-.level-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:0}
+.level-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(10,minmax(0,1fr));gap:0}
 .level-stop{position:relative;z-index:1;width:100%;height:100%;display:grid;place-items:center}
 .level-node{position:relative;width:clamp(46px,12vw,58px);aspect-ratio:1;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid #a99dff70;background:radial-gradient(circle at 30% 22%,#6257a8 0%,#302c68 48%,#171b43 100%);color:#f8f4ff;font:900 14px Manrope,sans-serif;cursor:pointer;box-shadow:0 5px 12px #020617aa,inset 0 2px 7px #ffffff35;transition:transform .16s,filter .16s}
 .level-node::before{content:"";position:absolute;inset:-7px;border:1px solid #b9aaff55;border-radius:50%;transform:rotate(-24deg) scaleX(1.3);pointer-events:none}
@@ -93,8 +95,8 @@
 .level-node:focus-visible{outline:2px solid #ffe3a0;outline-offset:6px}
 .level-stars{position:absolute;z-index:2;top:calc(50% - 34px);left:calc(50% + 13px);white-space:nowrap;color:#ffd76b;font-size:11px;letter-spacing:-1.5px;line-height:1;text-shadow:0 0 8px #ffc75e,0 1px 3px #080d20;pointer-events:none}
 @keyframes current-level-pulse{0%,100%{box-shadow:0 0 0 2px #ffc75e44,0 0 12px #ffc75e55}50%{box-shadow:0 0 0 6px #ffc75e22,0 0 25px #ffc75eaa}}
-@media(max-width:380px){.chapter-world{gap:10px;padding:11px}.chapter-copy h3{font-size:23px}.level-map{height:560px}.level-node{width:44px}}
-@media(max-height:680px){.levels{gap:9px}.level-map{height:540px}}
+@media(max-width:380px){.chapter-world{gap:10px;padding:11px}.chapter-copy h3{font-size:23px}.level-map-scroll{max-height:62vh;min-height:340px}.level-node{width:44px}}
+@media(max-height:680px){.levels{gap:9px}.level-map-scroll{max-height:60vh;min-height:320px}}
 @media(prefers-reduced-motion:reduce){.level-node{animation:none!important;transition:none!important}}
 
 /* Found words list */
@@ -150,7 +152,7 @@
   .mode-tile { min-height: 64px; padding: 8px; }
   .coming-soon { gap: 3px; }
   .levels-summary { font-size: 11px; }
-  .levels .level-map { max-height: none; }
+  .levels .level-map-scroll { max-height: 60vh; min-height: 320px; }
   .medal-grid { gap: 8px 10px; margin-top: 8px; }
   .medal { transform: scale(.78); transform-origin: center top; margin-bottom: -18px; }
   .medal-item { gap: 2px; }
@@ -159,3 +161,10 @@
   .rewards-totals span { padding: 7px 4px; }
   .rewards-totals b { font-size: 15px; }
 }
+
+
+/* Inner-planet chapter art for the four initial campaign worlds. */
+.planet-mercury{background:radial-gradient(ellipse at 28% 22%,#f5e2bf 0%,#b5a18b 28%,#766c65 62%,#34374c 100%)}
+.planet-earth{background:radial-gradient(ellipse at 28% 22%,#a9e6ff 0%,#397bb0 34%,#225b65 60%,#172d50 100%)}
+.planet-node-mercury.is-available{background:radial-gradient(circle at 30% 22%,#e6d0b2,#8b7d73 58%,#3c4055)}
+.planet-node-earth.is-available{background:radial-gradient(circle at 30% 22%,#a8e5ed,#327a9b 58%,#1d365a)}

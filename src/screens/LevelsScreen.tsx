@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./modes.css";
 import { CAMPAIGN_LEVELS, levelState } from "../features/modes/levels";
 import { ModeIcon } from "../components/ModeIcon";
@@ -13,10 +13,10 @@ export type LevelsScreenProps = {
 
 type Point = { x: number; y: number };
 const CHAPTERS = [
-  { name: "Venus", title: "The Cloud Kingdom", subtitle: "Levels 01–20 · Three-letter wheels", theme: "venus", wheel: "3 TILES" },
-  { name: "Mars", title: "The Red Frontier", subtitle: "Levels 21–40 · Four-letter wheels", theme: "mars", wheel: "4 TILES" },
-  { name: "Jupiter", title: "The Giant Storms", subtitle: "Levels 41–60 · Five-letter wheels", theme: "jupiter", wheel: "5 TILES" },
-  { name: "Saturn", title: "The Ring Worlds", subtitle: "Levels 61–80 · Six-letter wheels", theme: "saturn", wheel: "6 TILES" },
+  { name: "Mercury", title: "The Swift Frontier", subtitle: "Levels 01–20 · Three-letter wheels", theme: "mercury", wheel: "3 TILES" },
+  { name: "Venus", title: "The Cloud Kingdom", subtitle: "Levels 21–40 · Four-letter wheels", theme: "venus", wheel: "4 TILES" },
+  { name: "Earth", title: "The Living World", subtitle: "Levels 41–60 · Five-letter wheels", theme: "earth", wheel: "5 TILES" },
+  { name: "Mars", title: "The Red Frontier", subtitle: "Levels 61–80 · Six-letter wheels", theme: "mars", wheel: "6 TILES" },
 ] as const;
 
 function smoothRoute(points: Point[]): string {
@@ -37,26 +37,40 @@ function smoothRoute(points: Point[]): string {
 export function LevelsScreen({ current, starsByLevel, onBack, onPlay }: LevelsScreenProps) {
   const finished = current > CAMPAIGN_LEVELS;
   const [chapterIndex, setChapterIndex] = useState(Math.min(3, Math.max(0, Math.floor((Math.min(current, CAMPAIGN_LEVELS) - 1) / 20))));
+  const mapScrollRef = useRef<HTMLDivElement>(null);
   const chapter = CHAPTERS[chapterIndex];
   const firstLevel = chapterIndex * 20 + 1;
   const levels = Array.from({ length: 20 }, (_, index) => {
     const level = firstLevel + index;
-    const row = Math.floor(index / 4);
-    const offset = index % 4;
-    const column = row % 2 === 0 ? offset : 3 - offset;
+    const row = Math.floor(index / 2);
+    const offset = index % 2;
+    const column = row % 2 === 0 ? offset : 1 - offset;
     const stars = starsByLevel[String(level)] ?? 0;
     const state = level < current || stars > 0 ? "done" : levelState(level, current);
     return { level, row, column, state, stars };
   });
-  const points = levels.map(({ row, column }) => ({ x: 62 + column * 125, y: 60 + row * 120 }));
+  const points = levels.map(({ row, column }) => ({
+    x: (column === 0 ? 112 : 388) + (row % 3 === 1 ? (column === 0 ? 18 : -18) : row % 3 === 2 ? (column === 0 ? -12 : 12) : 0),
+    y: 65 + row * 130,
+  }));
   const path = smoothRoute(points);
+  const focusLevel = current >= firstLevel && current < firstLevel + 20 ? current : firstLevel;
+
+  useEffect(() => {
+    const container = mapScrollRef.current;
+    const target = container?.querySelector<HTMLElement>(`[data-level="${focusLevel}"]`);
+    if (!container || !target) return;
+    const containerBox = container.getBoundingClientRect();
+    const targetBox = target.getBoundingClientRect();
+    container.scrollTop += targetBox.top - containerBox.top - container.clientHeight * 0.38;
+  }, [chapterIndex, focusLevel]);
 
   return (
     <section className={"modes levels chapter-" + chapter.theme} aria-labelledby="levels-title">
       <CosmosStars />
       <header className="modes-header">
         <button type="button" className="modes-back" aria-label="Back to modes" onClick={onBack}><ModeIcon id="back" size={23} /></button>
-        <div><span className="modes-kicker">SOLO CAMPAIGN · FOUR WORLDS</span><h2 id="levels-title">Cosmic journey</h2></div>
+        <div><span className="modes-kicker">SOLO CAMPAIGN · INNER PLANETS</span><h2 id="levels-title">Cosmic journey</h2></div>
       </header>
       <p className="levels-summary">{finished ? "All 80 campaign levels completed" : "Campaign progress · Level " + Math.min(current, CAMPAIGN_LEVELS) + " of " + CAMPAIGN_LEVELS}</p>
       <div className="chapter-switcher" role="group" aria-label="Choose a planet chapter">
@@ -81,8 +95,9 @@ export function LevelsScreen({ current, starsByLevel, onBack, onPlay }: LevelsSc
         </div>
       </section>
       <p className="levels-test-note">Explore this world. All levels are open for testing; campaign progress is saved separately.</p>
+      <div className="level-map-scroll" ref={mapScrollRef} role="region" aria-label="Scroll through the planetary level route" tabIndex={0}>
       <div className="level-map" aria-label={chapter.name + " planetary route, levels " + firstLevel + " to " + (firstLevel + 19)}>
-        <svg className="level-route" viewBox="0 0 500 600" preserveAspectRatio="none" aria-hidden="true">
+        <svg className="level-route" viewBox="0 0 500 1360" preserveAspectRatio="none" aria-hidden="true">
           <path className="level-route-shadow" d={path} />
           <path className="level-route-line" d={path} />
           <path className="level-route-glow" d={path} />
@@ -91,7 +106,7 @@ export function LevelsScreen({ current, starsByLevel, onBack, onPlay }: LevelsSc
           {levels.map(({ level, row, column, state, stars }) => {
             const label = state === "done" ? "completed; replay any time" : state === "current" ? "current campaign level" : "unlocked for testing";
             return (
-              <div className="level-stop" key={level} style={{ gridColumn: column + 1, gridRow: row + 1 }}>
+              <div className="level-stop" key={level} style={{ gridColumn: column + 1, gridRow: row + 1 }} data-level={level}>
                 <button type="button" className={"level-node is-" + state + " planet-node-" + chapter.theme} aria-label={"Level " + level + ", " + label} onClick={() => onPlay(level)}>
                   <strong>{level}</strong>
                 </button>
@@ -100,6 +115,7 @@ export function LevelsScreen({ current, starsByLevel, onBack, onPlay }: LevelsSc
             );
           })}
         </div>
+      </div>
       </div>
     </section>
   );

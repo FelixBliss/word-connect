@@ -7,19 +7,25 @@ describe("80-level campaign chapters", () => {
   it("contains four 20-level chapters with exact wheel sizes and answer ceilings", () => {
     expect(CAMPAIGN_LEVELS).toBe(80);
     const chapters = [
-      { level: 1, difficulty: "Beginner", wheelSize: 3, allowedLengths: [3] },
-      { level: 20, difficulty: "Beginner", wheelSize: 3, allowedLengths: [3] },
-      { level: 21, difficulty: "Intermediate", wheelSize: 4, allowedLengths: [3, 4] },
-      { level: 40, difficulty: "Intermediate", wheelSize: 4, allowedLengths: [3, 4] },
-      { level: 41, difficulty: "Advanced", wheelSize: 5, allowedLengths: [3, 4, 5] },
-      { level: 60, difficulty: "Advanced", wheelSize: 5, allowedLengths: [3, 4, 5] },
-      { level: 61, difficulty: "Expert", wheelSize: 6, allowedLengths: [3, 4, 5, 6] },
-      { level: 80, difficulty: "Expert", wheelSize: 6, allowedLengths: [3, 4, 5, 6] },
+      { level: 1, difficulty: "Beginner", wheelSize: 3, allowedLengths: [3], requiredCount: 2 },
+      { level: 20, difficulty: "Beginner", wheelSize: 3, allowedLengths: [3], requiredCount: 2 },
+      { level: 21, difficulty: "Intermediate", wheelSize: 4, allowedLengths: [3, 4], requiredCount: 3 },
+      { level: 40, difficulty: "Intermediate", wheelSize: 4, allowedLengths: [3, 4], requiredCount: 4 },
+      { level: 41, difficulty: "Advanced", wheelSize: 5, allowedLengths: [3, 4, 5], requiredCount: 3 },
+      { level: 60, difficulty: "Advanced", wheelSize: 5, allowedLengths: [3, 4, 5], requiredCount: 5 },
+      { level: 61, difficulty: "Expert", wheelSize: 6, allowedLengths: [3, 4, 5, 6], requiredCount: 3 },
+      { level: 80, difficulty: "Expert", wheelSize: 6, allowedLengths: [3, 4, 5, 6], requiredCount: 6 },
     ];
     for (const expected of chapters) {
       const { level, ...spec } = expected;
       expect(levelSpec(level)).toMatchObject(spec);
     }
+  });
+
+  it("uses the agreed required-answer ranges within each planet chapter", () => {
+    const checkpoints = [1, 5, 6, 20, 21, 25, 26, 30, 31, 40, 41, 45, 46, 52, 53, 60, 61, 65, 66, 70, 71, 75, 76, 80];
+    expect(checkpoints.map((level) => levelSpec(level).requiredCount))
+      .toEqual([2, 2, 3, 2, 3, 3, 3, 3, 4, 4, 3, 3, 4, 4, 5, 5, 3, 3, 4, 4, 5, 5, 6, 6]);
   });
 
   it("never drops in chapter difficulty or wheel size as levels advance", () => {
