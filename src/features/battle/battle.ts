@@ -37,13 +37,9 @@ export function turnMilliseconds(seconds: BattleTurnSeconds): number {
   return seconds * 1000;
 }
 
-export function isEvenRequiredCount(count: number): boolean {
-  return Number.isInteger(count) && count >= 2 && count % 2 === 0;
-}
-
 export function createBattle(puzzle: PuzzleDefinition, turnSeconds: BattleTurnSeconds): BattleState {
-  if (!isEvenRequiredCount(puzzle.requiredWords.length)) {
-    throw new Error("Word Battle requires an even number of required words.");
+  if (!Number.isInteger(puzzle.requiredWords.length) || puzzle.requiredWords.length < 2) {
+    throw new Error("Word Battle requires at least two required answers.");
   }
   const empty = (): SideProgress => ({ foundRequired: [], foundBonus: [], score: 0 });
   return {
