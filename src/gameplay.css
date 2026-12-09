@@ -1,0 +1,336 @@
+/*
+ * Arena gameplay layout. One fixed-height screen: header, progress bar,
+ * square answer board, then the letter wheel with its controls around it.
+ * Nothing in the play area scrolls. Loaded last; every rule is scoped to .arena-play.
+ */
+
+.app-shell.arena-play {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 520px;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  margin: 0 auto;
+  padding: max(8px, env(safe-area-inset-top)) 14px max(10px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+
+/* Header: back | settings | level | coins */
+.app-shell.arena-play .arena-topbar {
+  flex: 0 0 auto;
+  height: 44px;
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 40px 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.app-shell.arena-play .back-home,
+.app-shell.arena-play .arena-settings {
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid #4b3d7c;
+  background: linear-gradient(180deg, #252052, #171538);
+  color: #e9e2ff;
+  box-shadow: 0 3px 0 #0b0a22;
+  cursor: pointer;
+}
+.app-shell.arena-play .arena-settings svg { display: block; }
+.app-shell.arena-play .back-home svg { display: block; }
+.app-shell.arena-play .arena-title {
+  margin: 0;
+  min-width: 0;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 900 14px/1 Manrope, sans-serif;
+  letter-spacing: 2.2px;
+  color: #f1ecff;
+  text-shadow: 0 0 14px #a978ff88;
+}
+.app-shell.arena-play .coin-pill {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  min-width: 64px;
+  box-sizing: border-box;
+  padding: 0 12px 0 9px;
+  border-radius: 16px;
+  border: 1px solid #8a6d2e;
+  background: linear-gradient(180deg, #2c2447, #1d1733);
+  color: #ffe3a0;
+  font: 900 14px/1 Manrope, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.app-shell.arena-play .coin-pill .coin-icon { flex: 0 0 auto; }
+
+/* Column of play */
+.app-shell.arena-play .game-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Progress bar (stars are intentionally not shown yet) */
+.app-shell.arena-play .progress-card {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+  padding: 9px 12px;
+  border-radius: 14px;
+}
+.app-shell.arena-play .progress-copy { flex: 0 0 auto; }
+.app-shell.arena-play .progress-copy strong { font-size: 15px; }
+.app-shell.arena-play .progress-track { flex: 1 1 auto; height: 8px; margin: 0; }
+.app-shell.arena-play .computer-race { margin-top: 0; }
+
+/* Answer board fills the space between progress and wheel */
+.app-shell.arena-play .word-panel.crossword-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 10px 12px 8px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.app-shell.arena-play .section-heading {
+  flex: 0 0 auto;
+  height: 26px;
+  min-height: 26px;
+  margin: 0 0 4px;
+}
+.app-shell.arena-play .board-count { margin-right: auto; }
+.app-shell.arena-play .bonus-chip {
+  height: 22px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  font: 900 10px/1 Manrope, sans-serif;
+  letter-spacing: 1.4px;
+  color: #cfe9ff;
+  border-radius: 8px;
+  border: 1px solid #4b6a8a;
+  background: #15243f;
+}
+.app-shell.arena-play .bonus-chip svg { display: none; }
+.app-shell.arena-play .crossword-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  margin: 0;
+  background: none;
+  border-radius: 0;
+}
+.app-shell.arena-play .crossword-board {
+  --cell: min(
+    calc(100cqw / (var(--cols) + (var(--cols) - 1) * 0.1)),
+    calc(100cqh / (var(--rows) + (var(--rows) - 1) * 0.1)),
+    64px
+  );
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--cell));
+  grid-template-rows: repeat(var(--rows), var(--cell));
+  gap: calc(var(--cell) * 0.1);
+  margin: 0;
+}
+/* Square answer tiles */
+.app-shell.arena-play .crossword-cell {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  font-size: calc(var(--cell) * 0.46);
+  border-radius: calc(var(--cell) * 0.16);
+}
+.app-shell.arena-play .discovered-word-list,
+.app-shell.arena-play .bonus-row { display: none; }
+
+/* Wheel section: wheel in the middle, controls in the corners */
+.app-shell.arena-play .wheel-section {
+  flex: 0 0 auto;
+  position: relative;
+  margin: 0;
+  padding: 10px 8px 8px;
+  border-radius: 22px;
+  overflow: visible;
+}
+.app-shell.arena-play .wheel-row {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 0 60px;
+}
+.app-shell.arena-play .side-dock {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 54px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0;
+}
+.app-shell.arena-play .side-left { left: 0; }
+.app-shell.arena-play .side-right { right: 0; }
+.app-shell.arena-play .dock-btn {
+  width: 50px;
+  height: 50px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid #5d4c94;
+  background: linear-gradient(180deg, #2b2663, #1a1840);
+  color: #efe9ff;
+  box-shadow: 0 3px 0 #0b0a24, 0 6px 12px #03041a77;
+}
+.app-shell.arena-play .dock-btn:disabled { opacity: .4; }
+.app-shell.arena-play .dock-label {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 4px;
+  white-space: nowrap;
+  font: 800 9px/1 Manrope, sans-serif;
+  letter-spacing: 1.2px;
+  color: #cdc4ea;
+}
+.app-shell.arena-play .dock-btn { position: relative; }
+.app-shell.arena-play .dock-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+}
+
+/* The wheel: a recessed gem channel with glossy letter gems */
+.app-shell.arena-play .wheel-wrap {
+  position: relative;
+  width: min(100%, 36dvh, 320px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  container-type: inline-size;
+  touch-action: none;
+  user-select: none;
+}
+.app-shell.arena-play .wheel-gutter circle { fill: none; }
+.app-shell.arena-play .wheel-gutter .gutter-glow { stroke: #8d74ff40; stroke-width: 24; }
+.app-shell.arena-play .wheel-gutter .gutter-track { stroke: #0d0f2a; stroke-width: 19; }
+.app-shell.arena-play .wheel-ring {
+  inset: 12%;
+  border: 2px solid #6b5ccf;
+  background: radial-gradient(circle at 50% 40%, #2d2a6b 0%, #1a1c4a 62%, #111533 100%);
+  box-shadow: inset 0 10px 26px #000c, 0 0 0 5px #1a1647, 0 0 26px #7a5cff66;
+}
+.app-shell.arena-play .wheel-ring::before,
+.app-shell.arena-play .wheel-ring::after { display: none; }
+.app-shell.arena-play .wheel-connect-path polyline { stroke: #ffe39a; stroke-width: 2.4; filter: drop-shadow(0 0 4px #ffd477aa); }
+.app-shell.arena-play .word-preview { inset: 30%; pointer-events: none; }
+.app-shell.arena-play .word-preview strong {
+  font-size: clamp(14px, 4.4cqw, 20px);
+  color: #fff3cc;
+  text-shadow: 0 0 14px #ffd47755;
+}
+
+/* Letter gems */
+.app-shell.arena-play .letter-tile {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 21cqw;
+  height: auto;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #fff6d6;
+  background: radial-gradient(circle at 34% 26%, #fffbea 0%, #ffe08a 36%, #f0a93a 78%, #c9801f 100%);
+  color: #2a1a05;
+  font: 900 9.5cqw/1 Manrope, sans-serif;
+  box-shadow: 0 4px 0 #8a5818, 0 10px 18px #03061aa6, inset 0 -3px 0 #b8741a66;
+  cursor: pointer;
+}
+.app-shell.arena-play .letter-tile.active {
+  color: #04202e;
+  border-color: #dffbff;
+  background: radial-gradient(circle at 34% 26%, #e8ffff 0%, #7ff0ff 40%, #2fb8ec 80%, #1c7fc4 100%);
+  box-shadow: 0 4px 0 #125d8a, 0 0 22px #5ff2ff99, inset 0 -3px 0 #1a6fa066;
+}
+
+/* Status line and meaning overlay */
+.app-shell.arena-play .feedback {
+  display: block;
+  min-height: 22px;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-size: 12px;
+  line-height: 22px;
+  border: 0;
+  background: none;
+  color: #cbbfe9;
+}
+.app-shell.arena-play .feedback.success { color: #ffe3a0; }
+.app-shell.arena-play .hint-message {
+  margin: 0;
+  font-size: 12px;
+  text-align: center;
+}
+.app-shell.arena-play .word-learning {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 6;
+  margin: 0;
+  max-height: 70%;
+  overflow: hidden;
+  box-shadow: 0 12px 30px #050818cc;
+}
+
+/* End-of-puzzle sheet floats over the play area and never pushes the layout */
+.app-shell.arena-play .complete-banner {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  z-index: 30;
+  margin: 0;
+}
+
+/* Settings sheet opened from the arena header (same markup and styles as the home one) */
+.app-shell.arena-play .arena-settings-backdrop { position: fixed; z-index: 1100; }

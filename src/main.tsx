@@ -4,6 +4,7 @@ import App from "./App";
 import "./style.css";
 import "./touch.css";
 import "./arena.css";
+import "./gameplay.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode><App /></React.StrictMode>,

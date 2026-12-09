@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { ModesScreen } from "./screens/ModesScreen";
 import { LevelsScreen } from "./screens/LevelsScreen";
 import { FoundWordsScreen, type FoundWordEntry } from "./screens/FoundWordsScreen";
@@ -30,12 +30,12 @@ import { buildVocabularyIndex } from "./features/vocabulary/normalize";
 import { getWordDefinitions } from "./features/vocabulary/definitions";
 import { hintClue } from "./features/hints/clue";
 import type { Difficulty, VocabularyRegister } from "./features/vocabulary/types";
-import { BackIcon, DefinitionIcon, GemIcon, HintIcon, InfoIcon, RestartIcon, ShuffleIcon, StarIcon } from "./components/GameIcons";
+import { BackIcon, DefinitionIcon, HintIcon, RestartIcon, ShuffleIcon } from "./components/GameIcons";
 import { Confetti } from "./components/Confetti";
 import { CosmosStars } from "./components/CosmosStars";
 import { playSfx, setSfxEnabled, sfxEnabled } from "./audio/sfx";
 import { musicEnabled, setMusicEnabled, startMusic } from "./audio/music";
-import { currentStreak, recordFoundWords, starTargets, parseSave, recordDailyCompletion, recordLevelCompletion, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
+import { currentStreak, recordFoundWords, parseSave, recordDailyCompletion, recordLevelCompletion, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
 
 type PlayMode = "campaign" | "daily" | "computer" | "timer";
 type GameConfig = { mode: PlayMode; level?: number; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5 | 6; requiredCount?: 3 | 4 | 5 | 6 | 7 };
@@ -258,7 +258,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, credits
   const [computerLost, setComputerLost] = useState(false);
   const computerLostRef = useRef(false);
   computerLostRef.current = computerLost;
-  const [boardInfoOpen, setBoardInfoOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [meaningOpen, setMeaningOpen] = useState(false);
   const wheelRef = useRef<HTMLDivElement>(null);
   const activePointerId = useRef<number | null>(null);
@@ -438,25 +438,24 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, credits
   const foundEntry = lastFound ? { spelling: curatedFoundEntry?.spelling ?? lastFound, definition: foundMeanings[0] ?? "Meaning not yet available in the offline dictionary.", meanings: foundMeanings, example: curatedFoundEntry?.example ?? "" } : undefined;
 
   return (
-    <main className="app-shell">
-      <header className="topbar">
+    <main className="app-shell arena-play">
+      <header className="topbar arena-topbar">
         <button className="back-home" onClick={leaveGame} aria-label="Back to home"><BackIcon /></button>
-        <a className="brand" href="/" onClick={(event) => { event.preventDefault(); leaveGame(); }}><Wordmark variant="game" /></a>
-        <div className="top-pill"><span className="live-dot" /> {config.mode === "daily" ? "DAILY PLAY" : config.mode === "computer" ? "VS COMPUTER" : config.mode === "timer" ? "TIMER MODE" : "WORD ADVENTURE"}</div>
+        <button className="arena-settings" onClick={() => setSettingsOpen(true)} aria-label="Settings" aria-haspopup="dialog"><GearIcon /></button>
+        <h1 className="arena-title">{config.mode === "campaign" ? `LEVEL ${level}` : config.mode === "daily" ? "DAILY" : config.mode === "computer" ? "VS COMPUTER" : config.mode === "timer" ? "TIMER" : "WORD ADVENTURE"}</h1>
+        <div className="coin-pill" aria-label={`${credits} coins`}><CoinIcon /><span>{credits}</span></div>
       </header>
       <section className="game-layout" aria-label={config.mode + " " + game.puzzle.register.toUpperCase() + " " + game.puzzle.difficulty.toUpperCase()}>
         
         <section className="progress-card" aria-label="Puzzle progress">
           <div className="progress-copy"><strong>{game.foundRequired.length}<i>/</i>{game.puzzle.requiredWords.length}</strong></div>
           <div className="progress-track"><span style={{ width: percent + "%" }} /></div>
-          <div className="progress-bottom"><span className="score"><StarIcon className="score-star" /> {game.score}</span>{config.mode === "campaign" && (() => { const base = game.puzzle.requiredWords.reduce((sum, word) => sum + word.length * 10, 0); const t = starTargets(base); return <span className="star-target">{game.score >= t.three ? "3 stars reached" : game.score >= t.two ? `3★ at ${t.three} pts` : `2★ at ${t.two} pts`}</span>; })()}</div>
           {config.mode === "computer" && <div className="computer-race" aria-label={`Computer progress: ${computerFound} of ${game.puzzle.requiredWords.length} words`}><span>YOU {game.foundRequired.length}/{game.puzzle.requiredWords.length}</span><span>CPU {computerFound}/{game.puzzle.requiredWords.length}</span></div>}
         </section>
         <section className="word-panel crossword-panel">
-          <div className="section-heading">{config.mode === "timer" && <span className={"timer-chip" + (timeLeft <= 10 ? " low" : "")} aria-label={`Time left ${formatTime(timeLeft)}`}>{formatTime(timeLeft)}</span>}<span className="board-count">{game.foundRequired.length}/{game.puzzle.requiredWords.length} words</span><span className="bonus-chip" aria-label={"Bonus words found: " + game.foundBonus.length}><GemIcon />{game.foundBonus.length}</span><button className="info-icon-button" type="button" aria-label="Game information" aria-expanded={boardInfoOpen} onClick={() => setBoardInfoOpen((open) => !open)}><InfoIcon /></button></div>
-          {boardInfoOpen && <p className="board-info">Find every connected word. Extra valid words earn bonus points.</p>}
+          <div className="section-heading">{config.mode === "timer" && <span className={"timer-chip" + (timeLeft <= 10 ? " low" : "")} aria-label={`Time left ${formatTime(timeLeft)}`}>{formatTime(timeLeft)}</span>}<span className="board-count">{game.foundRequired.length}/{game.puzzle.requiredWords.length} words</span><span className="bonus-chip" aria-label={"Bonus words found: " + game.foundBonus.length}>Bonus {game.foundBonus.length}</span></div>
           {crossword ? <div className="crossword-stage" aria-label="Interconnected word board. Shared letters are single junction tiles.">
-            <div className="crossword-board" style={{ gridTemplateColumns: `repeat(${crossword.width}, minmax(0, 1fr))` }}>
+            <div className="crossword-board" style={{ "--cols": crossword.width, "--rows": crossword.height } as CSSProperties}>
               {crossword.cells.map((cell) => {
                 const revealed = cell.wordIds.some((word) => game.foundRequired.includes(word));
                 const junction = cell.wordIds.length > 1;
@@ -516,9 +515,21 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, credits
           {config.mode === "timer" ? <button onClick={onTimerComplete}>Done <span>→</span></button> : config.mode === "daily" ? <button onClick={() => onDailyComplete(game.score, missionDone(missionFor(todayUtc()), progressFrom(game.foundBonus)))}>Finish <span>→</span></button> : <button onClick={() => onLevelComplete(game.score, game.puzzle.requiredWords.reduce((sum, word) => sum + word.length * 10, 0))}>{config.mode === "campaign" ? "Next level" : config.mode === "computer" ? "Finish" : config.mode === "endless" ? "Next round" : "Play again"} <span>→</span></button>}
         </div>}
       </section>
-      
+      {settingsOpen && <div className="home-modal-backdrop arena-settings-backdrop" role="presentation" onClick={() => setSettingsOpen(false)}>
+        <section className="home-modal" role="dialog" aria-modal="true" aria-labelledby="arena-settings-title" onClick={(event) => event.stopPropagation()}>
+          <button className="modal-close" onClick={() => setSettingsOpen(false)} aria-label="Close">×</button>
+          <span className="modal-spark">✦</span>
+          <h2 id="arena-settings-title">Game settings</h2>
+          <div className="setting-line"><span><b>Sound effects</b><small>Tones for connecting, finding words and completing puzzles.</small></span><SoundToggle /></div>
+          <div className="setting-line"><span><b>Music</b><small>A soft loop that plays during games.</small></span><MusicToggle /></div>
+        </section>
+      </div>}
     </main>
   );
+}
+
+function CoinIcon() {
+  return <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" className="coin-icon"><circle cx="12" cy="12" r="9.2" fill="#ffd477" stroke="#b47a1f" strokeWidth="1.6" /><circle cx="12" cy="12" r="5.4" fill="none" stroke="#b47a1f" strokeWidth="1.4" /></svg>;
 }
 
 function Switch({ on, label, onToggle }: { on: boolean; label: string; onToggle: (next: boolean) => void }) {
@@ -598,4 +609,8 @@ export default function App() {
   if (!config) return <>{toastEl}<HomeScreen entering={homeEntering} completedDaily={save.completedDaily} credits={save.credits} badges={badgeStatus} missionCompleted={save.missionDates.includes(todayUtc())} foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))}  /></>;
   const activeLevel = config.mode === "campaign" || config.mode === "timer" ? (config.level ?? save.campaignLevel) : 1;
   return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel} config={config} level={activeLevel} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onHome={() => setConfig(null)} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}  /></>;
+}
+
+function GearIcon() {
+  return <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3.2" /><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.4-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 3.5h-4l-.4 2.6a7.6 7.6 0 0 0-2.6 1.5l-2.4-1-2 3.4 2 1.5a7.6 7.6 0 0 0 0 3l-2 1.5 2 3.4 2.4-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.4z" /></svg>;
 }

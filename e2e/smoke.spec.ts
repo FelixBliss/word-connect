@@ -79,16 +79,16 @@ test("opens representative levels from all three early chapters for testing", as
   await expect(page.locator(".letter-tile")).toHaveCount(5);
 });
 
-test("shows board guidance only when its info icon is tapped", async ({ page }) => {
+test("arena header opens the same sound settings as home and the board has no info icon", async ({ page }) => {
   await page.goto("/");
   await openCampaign(page);
-  const details = page.getByText(/Find every connected word\. Extra valid words earn bonus points/);
-  await expect(details).toHaveCount(0);
-  const info = page.getByRole("button", { name: "Game information" });
-  await info.click();
-  await expect(details).toBeVisible();
-  await info.click();
-  await expect(details).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Game information" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.locator(".home-modal")).toBeVisible();
+  await expect(page.getByText("Sound effects")).toBeVisible();
+  await expect(page.getByText("Music")).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.locator(".home-modal")).toHaveCount(0);
 });
 
 test("letter-wheel drag submits a word and updates live feedback", async ({ page }) => {
@@ -129,7 +129,7 @@ test("lets the player backtrack before release and does not score mid-drag", asy
   await expect(page.locator(".letter-tile.active")).toHaveCount(2);
   await page.mouse.move(centers[3].x, centers[3].y, { steps: 3 });
   await expect(page.locator(".letter-tile.active")).toHaveCount(3);
-  await expect(page.locator(".score")).toContainText("0");
+  await expect(page.locator(".progress-copy strong")).toContainText("0");
   await page.mouse.up();
   await expect(page.locator(".feedback")).not.toHaveText("Keep connecting letters. Release to submit.");
 });
@@ -309,7 +309,7 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
   await page.goto("/");
   await openModes(page);
   await page.getByRole("button", { name: /^timer/i }).click();
-  await expect(page.locator(".top-pill")).toContainText("TIMER");
+  await expect(page.locator(".arena-title")).toContainText("TIMER");
   await expect(page.locator(".timer-chip")).toBeVisible();
   await expect(page.getByRole("alert")).toContainText("TIME'S UP", { timeout: 10000 });
   await expect(page.getByRole("button", { name: "TRY AGAIN" })).toBeVisible();
@@ -408,4 +408,51 @@ test("long crossword layouts fit the arena without horizontal or vertical scroll
   expect(metrics.stageScrollWidth).toBeLessThanOrEqual(metrics.stageClientWidth);
   expect(metrics.documentWidth).toBeLessThanOrEqual(metrics.viewportWidth);
   expect(metrics.documentHeight).toBeLessThanOrEqual(metrics.viewportHeight);
+});
+
+test("arena fits one phone screen with no page scroll and nothing clipped", async ({ page }) => {
+  const viewports = [
+    { name: "320x568", width: 320, height: 568 },
+    { name: "375x667", width: 375, height: 667 },
+    { name: "412x915", width: 412, height: 915 },
+  ];
+  for (const viewport of viewports) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.goto("/");
+    await openCampaign(page);
+    await expect(page.locator(".game-layout")).toBeVisible();
+    const report = await page.evaluate(() => {
+      const box = (selector: string) => {
+        const element = document.querySelector(selector);
+        if (!element) return null;
+        const rect = element.getBoundingClientRect();
+        return { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
+      };
+      const stage = box(".crossword-stage");
+      const cells = [...document.querySelectorAll(".crossword-cell")].map((cell) => cell.getBoundingClientRect());
+      const cellsInside = !!stage && cells.every((rect) => rect.left >= stage.left - 0.5 && rect.right <= stage.right + 0.5 && rect.top >= stage.top - 0.5 && rect.bottom <= stage.bottom + 0.5);
+      return {
+        noScroll: document.documentElement.scrollHeight <= window.innerHeight + 1,
+        header: box(".arena-topbar"),
+        coins: box(".coin-pill"),
+        progress: box(".progress-card"),
+        stage,
+        wheel: box(".wheel-wrap"),
+        cellCount: cells.length,
+        cellsInside,
+        viewportHeight: window.innerHeight,
+        viewportWidth: window.innerWidth,
+      };
+    });
+    const insideViewport = (item: { top: number; bottom: number; left: number; right: number } | null) =>
+      !!item && item.top >= 0 && item.bottom <= report.viewportHeight && item.left >= 0 && item.right <= report.viewportWidth;
+    expect(report.noScroll, `${viewport.name} should not scroll`).toBe(true);
+    expect(insideViewport(report.header), `${viewport.name} header in view`).toBe(true);
+    expect(insideViewport(report.coins), `${viewport.name} coins in view`).toBe(true);
+    expect(insideViewport(report.progress), `${viewport.name} progress in view`).toBe(true);
+    expect(insideViewport(report.stage), `${viewport.name} board in view`).toBe(true);
+    expect(insideViewport(report.wheel), `${viewport.name} wheel in view`).toBe(true);
+    expect(report.cellCount, `${viewport.name} board has cells`).toBeGreaterThan(0);
+    expect(report.cellsInside, `${viewport.name} every board cell is inside the board area`).toBe(true);
+  }
 });
