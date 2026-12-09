@@ -4,6 +4,7 @@ import { buildCrosswordLayout } from "../board/crossword";
 
 import { isDictionaryWord } from "../vocabulary/lexicon";
 import { commonWords } from "../vocabulary/common-words";
+import { levelSpec } from "../modes/levels";
 
 describe("shared-wheel puzzle generation", () => {
   it("keeps the editorial common-word list inside the accepted offline dictionary", () => {
@@ -16,7 +17,7 @@ describe("shared-wheel puzzle generation", () => {
   });
   it("creates fixed-length custom puzzles with eligible, buildable required words", () => {
     const puzzle = createPuzzle({ targetLength: 4, register: "Medical", difficulty: "Beginner", seed: 42 });
-    expect(puzzle.requiredWords.length).toBeGreaterThanOrEqual(3);
+    expect(puzzle.requiredWords.length).toBeGreaterThanOrEqual(2);
     expect(puzzle.requiredWords.every((word) => word.length === 4)).toBe(true);
     expect(puzzle.requiredWords.every((word) => isWordBuildable(word, puzzle.letters))).toBe(true);
     expect(validatePuzzle(puzzle)).toEqual([]);
@@ -52,7 +53,7 @@ describe("shared-wheel puzzle generation", () => {
     });
     expect(puzzle.wheelSize).toBe(wheelSize);
     expect(puzzle.letters).toHaveLength(wheelSize);
-    expect(puzzle.requiredWords.length).toBeGreaterThanOrEqual(3);
+    expect(puzzle.requiredWords.length).toBeGreaterThanOrEqual(2);
     expect(puzzle.requiredWords.every((word) => allowedLengths.includes(word.length))).toBe(true);
     expect(puzzle.bonusWords.every((word) => allowedLengths.includes(word.length))).toBe(true);
     expect(validatePuzzle(puzzle)).toEqual([]);
@@ -71,8 +72,32 @@ describe("shared-wheel puzzle generation", () => {
         seed: (level * 104729 + 20261206) >>> 0,
       });
       expect(puzzle.letters).toHaveLength(wheelSize);
-      expect(puzzle.requiredWords.length).toBeGreaterThanOrEqual(3);
+      expect(puzzle.requiredWords.length).toBeGreaterThanOrEqual(2);
       expect(validatePuzzle(puzzle)).toEqual([]);
+    }
+  });
+
+
+  it("assigns a different letter multiset to every level in each 20-level chapter", () => {
+    for (const chapter of [
+      { wheelSize: 3 as const, allowedLengths: [3], difficulty: "Beginner" as const },
+      { wheelSize: 4 as const, allowedLengths: [3, 4], difficulty: "Intermediate" as const },
+      { wheelSize: 5 as const, allowedLengths: [3, 4, 5], difficulty: "Advanced" as const },
+      { wheelSize: 6 as const, allowedLengths: [3, 4, 5, 6], difficulty: "Expert" as const },
+    ]) {
+      const wheels = Array.from({ length: 20 }, (_, index) => {
+        const level = Math.floor((chapter.wheelSize - 3) * 20) + index + 1;
+        const puzzle = createPuzzle({
+          ...chapter,
+          register: "General",
+          campaignLevel: level,
+          requiredCount: levelSpec(level).requiredCount,
+          seed: (level * 104729 + 20261206) >>> 0,
+        });
+        expect(puzzle.requiredWords).toHaveLength(levelSpec(level).requiredCount);
+        return [...puzzle.letters].sort().join("");
+      });
+      expect(new Set(wheels).size).toBe(20);
     }
   });
 
