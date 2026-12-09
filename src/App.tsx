@@ -552,7 +552,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           <div className="progress-copy"><strong>{shownProgress.foundRequired.length}<i>/</i>{game.puzzle.requiredWords.length}</strong></div>
           <div className="progress-track"><span style={{ width: percent + "%" }} /></div>
           {battle && <div className="battle-score" aria-label={`You ${game.score} points, computer ${battle.sides.computer.score} points`}><span>YOU {game.score}</span><span className={"battle-turn" + (battle.phase === "computer-turn" ? " computer" : "")} role="timer" aria-label={battle.phase === "finished" ? "Match over" : `${battle.phase === "computer-turn" ? "Computer" : "Your"} time left ${battleSeconds} seconds`}>{battle.phase === "finished" ? "FULL TIME" : (battle.phase === "computer-turn" ? "COMPUTER" : "YOUR TURN") + " · " + battleSeconds + "s"}</span><span>CPU {battle.sides.computer.score}</span></div>}
-          {battle?.phase === "computer-turn" && <div className="battle-thinking" role="status"><i /><i /><i />Computer is searching</div>}
+          {battle?.phase === "computer-turn" && <div className="battle-thinking" role="status"><i /><i /><i />Computer is thinking</div>}
         </section>
         <section className="word-panel crossword-panel">
           <div className="section-heading">{config.mode === "timer" && <span className={"timer-chip" + (timeLeft <= 10 ? " low" : "")} aria-label={`Time left ${formatTime(timeLeft)}`}>{formatTime(timeLeft)}</span>}<span className="board-count">{game.foundRequired.length}/{game.puzzle.requiredWords.length} words</span><span className="bonus-chip" aria-label={"Bonus words found: " + game.foundBonus.length}>Bonus {game.foundBonus.length}</span></div>
