@@ -40,8 +40,6 @@ import { currentStreak, recordFoundWords, parseSave, recordDailyCompletion, reco
 type PlayMode = "campaign" | "daily" | "computer" | "timer";
 type GameConfig = { mode: PlayMode; level?: number; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5 | 6; requiredCount?: 3 | 4 | 5 | 6 | 7 };
 type HomePanel = "modes" | "levels" | "words" | "daily" | "rewards" | "settings" | null;
-const registers: VocabularyRegister[] = ["General", "Medical", "School", "Market"];
-const difficulties: Difficulty[] = ["Beginner", "Intermediate", "Advanced", "Expert"];
 const wordIndex = buildVocabularyIndex(vocabulary);
 
 function loadSave(): SaveData {
@@ -60,28 +58,21 @@ function hashSeed(value: string): number {
   return hash >>> 0;
 }
 
-function createSoloPuzzle(options: Parameters<typeof createPuzzle>[0]) {
-  const requestedCount = Math.max(3, Math.min(options.requiredCount ?? 3, 7));
-  let lastError: unknown;
-  for (let count = requestedCount; count >= 3; count--) {
-    try {
-      return createPuzzle({ ...options, requiredCount: count });
-    } catch (error) {
-      lastError = error;
-    }
-  }
-  throw lastError instanceof Error ? lastError : new Error("Unable to generate a valid solo puzzle.");
-}
-
 function puzzleFor(config: GameConfig, level: number) {
   if (config.mode === "daily") {
     const date = new Date().toISOString().slice(0, 10);
     const seed = hashSeed("word-connect-daily-" + date);
-    return createSoloPuzzle({
-      register: registers[Math.floor(seed / 7) % registers.length],
-      difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
-      requiredCount: 3 + (seed % 5),
-      seed,
+    // Daily uses the proven wheel-first campaign generator. The previous
+    // register/difficulty combinatorial search could exhaust its search budget
+    // on a valid-looking category and freeze the game before it opened.
+    const dailyLevel = (seed % 80) + 1;
+    const spec = levelSpec(dailyLevel);
+    return createPuzzle({
+      register: spec.register,
+      difficulty: spec.difficulty,
+      wheelSize: spec.wheelSize,
+      allowedLengths: spec.allowedLengths,
+      seed: (seed ^ (dailyLevel * 104729)) >>> 0,
     });
   }
   const spec = levelSpec(level);
