@@ -22,7 +22,7 @@ function hasValidCrosswordLayout(words: string[]): boolean {
   return valid;
 }
 
-type CampaignWheelCandidate = { wheel: string[]; requiredWords: string[] };
+type CampaignWheelCandidate = { wheel: string[]; requiredWords: string[]; supportedCounts?: number[] };
 const campaignWheelCandidatesCache = new Map<string, CampaignWheelCandidate[]>();
 const campaignRequiredWordsCache = new Map<string, string[] | null>();
 let campaignPlanCache: Map<number, CampaignWheelCandidate> | undefined;
@@ -105,22 +105,11 @@ function getCampaignWheelCandidates(wheelSize: number, allowedLengths: number[],
       || b.requiredWords.length - a.requiredWords.length
       || a.wheel.join("").localeCompare(b.wheel.join("")));
 
-  // Assign a different prevalidated wheel to every level. Process lower answer
-  // counts first and choose the least capable matching wheel, reserving stronger
-  // combinations for later levels that need more answers.
-  const remaining = [...qualified];
-  const assigned: Array<CampaignWheelCandidate | undefined> = Array(requiredCounts.length);
-  const positions = requiredCounts.map((count, index) => ({ count, index }))
-    .sort((a, b) => a.count - b.count || a.index - b.index);
-  for (const position of positions) {
-    const candidateIndex = remaining.findIndex((candidate) => candidate.supportedCounts.includes(position.count));
-    if (candidateIndex < 0) {
-      throw new Error(`Not enough unique ${wheelSize}-tile wheels support ${position.count} curated answers for campaign level ${position.index + 1}.`);
-    }
-    const [candidate] = remaining.splice(candidateIndex, 1);
-    assigned[position.index] = { wheel: candidate.wheel, requiredWords: candidate.requiredWords };
-  }
-  const valid = assigned.filter((candidate): candidate is CampaignWheelCandidate => Boolean(candidate));
+  const valid: CampaignWheelCandidate[] = qualified.map(({ wheel, requiredWords, supportedCounts }) => ({
+    wheel,
+    requiredWords,
+    supportedCounts,
+  }));
   campaignWheelCandidatesCache.set(cacheKey, valid);
   return valid;
 }
@@ -132,15 +121,37 @@ function getCampaignPlan(): Map<number, CampaignWheelCandidate> {
   for (let chapterStart = 1; chapterStart <= 80; chapterStart += 20) {
     const first = levelSpec(chapterStart);
     const counts = Array.from({ length: 20 }, (_, index) => levelSpec(chapterStart + index).requiredCount);
-    const candidates = getCampaignWheelCandidates(first.wheelSize, first.allowedLengths, counts);
+    const remaining = [...getCampaignWheelCandidates(first.wheelSize, first.allowedLengths, counts)];
     for (let index = 0; index < 20; index++) {
       const level = chapterStart + index;
-      const candidate = candidates[index];
-      if (!candidate) throw new Error(`Campaign wheel assignment missing for level ${level}.`);
-      const requiredWords = selectCampaignRequiredWords(candidate.wheel, candidate.requiredWords, counts[index], usedWords);
-      if (!requiredWords) throw new Error(`No valid diverse answer set found for campaign level ${level}.`);
+      const count = counts[index];
+      const eligible = remaining.filter((candidate) => candidate.supportedCounts?.includes(count))
+        .sort((a, b) => {
+          const freshA = a.requiredWords.filter((word) => !usedWords.has(word)).length;
+          const freshB = b.requiredWords.filter((word) => !usedWords.has(word)).length;
+          const overlapA = a.requiredWords.filter((word) => usedWords.has(word)).length;
+          const overlapB = b.requiredWords.filter((word) => usedWords.has(word)).length;
+          return freshB - freshA || overlapA - overlapB
+            || a.requiredWords.length - b.requiredWords.length
+            || a.wheel.join("").localeCompare(b.wheel.join(""));
+        });
+      let chosen: CampaignWheelCandidate | undefined;
+      let requiredWords: string[] | undefined;
+      for (const candidate of eligible.slice(0, 40)) {
+        const selected = selectCampaignRequiredWords(candidate.wheel, candidate.requiredWords, count, usedWords);
+        if (selected) {
+          chosen = candidate;
+          requiredWords = selected;
+          break;
+        }
+      }
+      if (!chosen || !requiredWords) {
+        throw new Error(`No valid diverse wheel and answer set found for campaign level ${level}.`);
+      }
       for (const word of requiredWords) usedWords.add(word);
-      plan.set(level, { wheel: candidate.wheel, requiredWords });
+      plan.set(level, { wheel: chosen.wheel, requiredWords });
+      const indexToRemove = remaining.indexOf(chosen);
+      if (indexToRemove >= 0) remaining.splice(indexToRemove, 1);
     }
   }
   campaignPlanCache = plan;
