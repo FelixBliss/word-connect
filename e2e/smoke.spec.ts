@@ -386,7 +386,7 @@ test("Timer reuses the exact same deterministic puzzle as the selected Solo leve
   const timerRequiredCount = Number((await page.locator(".progress-copy strong").innerText()).split("/")[1]);
   expect(timerLetters).toEqual(soloLetters);
   expect(timerRequiredCount).toBe(soloRequiredCount);
-  await expect(page.locator(".timer-chip")).toContainText(String(soloRequiredCount * 15));
+  await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", `Time left 0:${String(soloRequiredCount * 15).padStart(2, "0")}`);
 });
 
 test("long crossword layouts fit the arena without horizontal or vertical scrolling", async ({ page }) => {
