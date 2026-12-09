@@ -418,8 +418,7 @@
 .app-shell .info-icon-button,
 .app-shell .meaning-toggle { display: grid; place-items: center; }
 
-.app-shell .interaction-note,
-.app-shell .feedback { display: none !important; }
+.app-shell .interaction-note { display: none !important; }
 .app-shell .hint-message {
   width: min(100%,360px);
   margin: 1px 0 0;
