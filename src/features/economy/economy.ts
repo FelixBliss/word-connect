@@ -23,6 +23,7 @@ export const ECONOMY_RULES = {
   boosterCoinCost: 10_000,
   dailyLoginCoins: [20, 30, 40, 50, 60, 80, 120],
   dailyMissionCoins: { easy: 20, medium: 30, hard: 40 },
+  dailyMissionMaxPerDay: 3,
   dailyChallengeCoins: 100,
   challengeStreakCoins: { 3: 50, 7: 150, 14: 350, 30: 750 },
 } as const;
@@ -47,6 +48,7 @@ export type EconomyState = {
   firstLaunchGrantClaimed: boolean;
   claimedRewardIds: string[];
   loginLastClaimDate: string;
+  loginClaimedDates: string[];
   loginCycleDay: number;
   dailyChallengeLastDate: string;
   dailyChallengeStreak: number;
@@ -90,6 +92,7 @@ export function createInitialEconomyState(): EconomyState {
     firstLaunchGrantClaimed: false,
     claimedRewardIds: [],
     loginLastClaimDate: "",
+    loginClaimedDates: [],
     loginCycleDay: 0,
     dailyChallengeLastDate: "",
     dailyChallengeStreak: 0,
@@ -307,6 +310,12 @@ export function claimDailyMission(
   return { ok: true, state: { ...granted, claimedRewardIds: [...granted.claimedRewardIds, id] } };
 }
 
+function isValidUtcDate(date: string): boolean {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return false;
+  const parsed = new Date(`${date}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
+}
+
 function previousUtcDate(date: string): string {
   const value = new Date(`${date}T00:00:00.000Z`);
   value.setUTCDate(value.getUTCDate() - 1);
@@ -325,7 +334,12 @@ export function claimDailyLogin(state: EconomyState, date: string): EconomyResul
   const granted = addCoins(state, reward);
   return {
     ok: true,
-    state: { ...granted, loginLastClaimDate: date, loginCycleDay: nextDay },
+    state: {
+      ...granted,
+      loginLastClaimDate: date,
+      loginClaimedDates: [...granted.loginClaimedDates, date],
+      loginCycleDay: nextDay,
+    },
   };
 }
 
