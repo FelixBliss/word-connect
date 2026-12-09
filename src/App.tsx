@@ -561,7 +561,7 @@ export default function App() {
   const [timerRemaining, setTimerRemaining] = useState<number | undefined>(undefined);
   const startGame = (next: GameConfig) => {
     setReturnToLevels(false);
-    setTimerRemaining(next.mode === "timer" ? undefined : undefined);
+    setTimerRemaining(undefined);
     setConfig(next);
   };
   const completeTimer = (remainingSeconds: number, score: number, baseScore: number) => {
