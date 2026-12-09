@@ -104,9 +104,9 @@ function puzzleFor(config: GameConfig, level: number) {
   });
 }
 
-function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missionCompleted, streak, foundWords, credits, badges, completedDaily, entering }: { entering: boolean; completedDaily: string[]; credits: number; badges: { id: string; title: string; description: string; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; streak: number; foundWords: FoundWordEntry[] }) {
+function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missionCompleted, streak, foundWords, credits, badges, completedDaily, entering, openLevelsOnMount }: { openLevelsOnMount: boolean; entering: boolean; completedDaily: string[]; credits: number; badges: { id: string; title: string; description: string; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; streak: number; foundWords: FoundWordEntry[] }) {
   const todaysMission = missionFor(todayUtc());
-  const [panel, setPanel] = useState<HomePanel>(null);
+  const [panel, setPanel] = useState<HomePanel>(openLevelsOnMount ? "levels" : null);
   const [heroSelection, setHeroSelection] = useState<number[]>([]);
   const heroSelectionRef = useRef<number[]>([]);
   const letters = ["C", "O", "N", "N", "E", "C", "T"];
@@ -557,7 +557,9 @@ export default function App() {
   }, [homeEntering]);
   const [save, setSave] = useState<SaveData>(loadSave);
   const [config, setConfig] = useState<GameConfig | null>(null);
+  const [returnToLevels, setReturnToLevels] = useState(false);
   const startGame = (next: GameConfig) => {
+    setReturnToLevels(false);
     setConfig(next);
   };
   const completeTimer = () => {
@@ -579,9 +581,14 @@ export default function App() {
     const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore), winRun: save.winRun + 1 };
     persistSave(next);
     setSave(next);
-    // Replays return to the map; a new level continues straight into the next one.
-    if (config?.mode === "campaign" && config.level === undefined) setConfig({ mode: "campaign" });
-    else setConfig(null);
+    // Every campaign win advances from the level actually played, including replays
+    // and levels explicitly selected from the map.
+    if (config?.mode === "campaign" && playedLevel < 80) {
+      setConfig({ mode: "campaign", level: playedLevel + 1 });
+    } else {
+      setReturnToLevels(true);
+      setConfig(null);
+    }
   };
   useEffect(() => { persistSave(save); }, [save]);
   // Badges unlock automatically during play. Newly earned ones show a short banner.
@@ -606,9 +613,9 @@ export default function App() {
     return { spelling: entry?.spelling ?? word, definition: meanings[0] ?? "Meaning not yet available in the offline dictionary.", meanings, example: entry?.example ?? "" };
   });
   if (showSplash) return <ConnectSplash onComplete={() => { setShowSplash(false); setHomeEntering(true); }} />;
-  if (!config) return <>{toastEl}<HomeScreen entering={homeEntering} completedDaily={save.completedDaily} credits={save.credits} badges={badgeStatus} missionCompleted={save.missionDates.includes(todayUtc())} foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))}  /></>;
+  if (!config) return <>{toastEl}<HomeScreen entering={homeEntering} completedDaily={save.completedDaily} credits={save.credits} badges={badgeStatus} missionCompleted={save.missionDates.includes(todayUtc())} foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} openLevelsOnMount={returnToLevels}  /></>;
   const activeLevel = config.mode === "campaign" || config.mode === "timer" ? (config.level ?? save.campaignLevel) : 1;
-  return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel} config={config} level={activeLevel} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onHome={() => setConfig(null)} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}  /></>;
+  return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel} config={config} level={activeLevel} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onHome={() => { setReturnToLevels(config.mode === "campaign"); setConfig(null); }} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}  /></>;
 }
 
 function GearIcon() {
