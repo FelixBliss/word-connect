@@ -48,6 +48,42 @@ function canBuildFromPuzzle(word: string, letters: string[]): boolean {
   return true;
 }
 
+export type WordClassification =
+  | { status: "required"; word: string; score: number; completed: boolean }
+  | { status: "bonus"; word: string; score: number; completed: false }
+  | { status: "duplicate"; word: string }
+  | { status: "not-found"; word: string };
+
+/**
+ * Shared word rules for the player and the computer opponent.
+ * `word` must already be normalized. Pure: does not mutate anything.
+ */
+export function classifyWord(
+  puzzle: PuzzleDefinition,
+  word: string,
+  found: { required: readonly string[]; bonus: readonly string[] },
+): WordClassification {
+  if (found.required.includes(word) || found.bonus.includes(word)) {
+    return { status: "duplicate", word };
+  }
+
+  if (puzzle.requiredWords.includes(word)) {
+    const completed = puzzle.requiredWords.every((answer) => answer === word || found.required.includes(answer));
+    return { status: "required", word, score: word.length * 10, completed };
+  }
+
+  const allowedLengths = getAllowedPuzzleLengths(puzzle);
+  const isEligibleBonus = allowedLengths.includes(word.length) &&
+    isDictionaryWord(word) &&
+    canBuildFromPuzzle(word, puzzle.letters);
+
+  if (isEligibleBonus) {
+    return { status: "bonus", word, score: word.length * 5, completed: false };
+  }
+
+  return { status: "not-found", word };
+}
+
 export function submitTilePath(state: GameState, tileIds: string[]): { state: GameState; result: SubmissionResult } {
   const word = tileIds.map((id) => state.tiles.find((tile) => tile.id === id)?.letter ?? "").join("");
   const uniqueIds = new Set(tileIds);
@@ -57,26 +93,21 @@ export function submitTilePath(state: GameState, tileIds: string[]): { state: Ga
   }
 
   const normalized = normalizeWord(word);
-  if (state.foundRequired.includes(normalized) || state.foundBonus.includes(normalized)) {
-    return { state, result: { status: "duplicate", word: normalized } };
+  const classification = classifyWord(state.puzzle, normalized, { required: state.foundRequired, bonus: state.foundBonus });
+
+  switch (classification.status) {
+    case "duplicate":
+      return { state, result: classification };
+    case "required": {
+      const foundRequired = [...state.foundRequired, normalized];
+      const nextState = { ...state, foundRequired, score: state.score + classification.score, completed: classification.completed };
+      return { state: nextState, result: classification };
+    }
+    case "bonus": {
+      const nextState = { ...state, foundBonus: [...state.foundBonus, normalized], score: state.score + classification.score };
+      return { state: nextState, result: classification };
+    }
+    case "not-found":
+      return { state, result: classification };
   }
-
-  if (state.puzzle.requiredWords.includes(normalized)) {
-    const foundRequired = [...state.foundRequired, normalized];
-    const completed = state.puzzle.requiredWords.every((answer) => foundRequired.includes(answer));
-    const nextState = { ...state, foundRequired, score: state.score + normalized.length * 10, completed };
-    return { state: nextState, result: { status: "required", word: normalized, score: normalized.length * 10, completed } };
-  }
-
-  const allowedLengths = getAllowedPuzzleLengths(state.puzzle);
-  const isEligibleBonus = allowedLengths.includes(normalized.length) &&
-    isDictionaryWord(normalized) &&
-    canBuildFromPuzzle(normalized, state.puzzle.letters);
-
-  if (isEligibleBonus) {
-    const nextState = { ...state, foundBonus: [...state.foundBonus, normalized], score: state.score + normalized.length * 5 };
-    return { state: nextState, result: { status: "bonus", word: normalized, score: normalized.length * 5, completed: false } };
-  }
-
-  return { state, result: { status: "not-found", word: normalized } };
 }
