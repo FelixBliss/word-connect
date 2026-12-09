@@ -340,7 +340,7 @@
 .app-shell.arena-play .victory-overlay {
   position: absolute;
   inset: 0;
-  z-index: 40;
+  z-index: 35;
   display: grid;
   place-items: center;
   overflow: hidden;
