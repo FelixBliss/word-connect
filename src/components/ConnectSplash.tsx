@@ -46,16 +46,12 @@ export function ConnectSplash({ onComplete }: { onComplete: () => void }) {
     return () => window.cancelAnimationFrame(frame);
   }, [reduced]);
 
-  const frame = reduced ? { draw: 1, ring: 1, reveal: 1, exit: 0 } : splashFrame(elapsed);
+  const frame = reduced ? { draw: 1, ring: 1, reveal: 1 } : splashFrame(elapsed);
   const revealed = revealedCount(frame.draw, fractions, letters.length);
   const hand = pointAtFraction(route, frame.draw);
 
   return (
-    <main
-      className="connect-splash"
-      aria-label="WordKonet is connecting letters"
-      style={{ opacity: 1 - frame.exit, transform: `scale(${1 + frame.exit * 0.04})` }}
-    >
+    <main className="connect-splash" aria-label="WordKonet is connecting letters">
       <CosmosStars />
       <div className="splash-wheel" aria-hidden="true">
         <svg className="splash-route" viewBox="0 0 100 100">
