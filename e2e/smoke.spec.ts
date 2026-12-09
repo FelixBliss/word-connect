@@ -329,6 +329,21 @@ test("opens and completes a turn-based computer battle while friend mode stays u
 });
 
 
+test("Timer reuses the exact same campaign question as Solo", async ({ page }) => {
+  await page.goto("/");
+  await openCampaign(page);
+  await page.getByRole("button", { name: /^Level 21,/i }).click();
+  const soloPuzzleId = await page.locator(".game-layout").getAttribute("data-puzzle-id");
+  expect(soloPuzzleId).toBe("campaign-21");
+
+  await page.locator(".back-home").click();
+  await page.getByRole("button", { name: "Back to modes" }).click();
+  await page.getByRole("button", { name: /^Timer/i }).click();
+  await page.getByRole("button", { name: /^Level 21,/i }).click();
+  await expect(page.locator(".arena-title")).toContainText("TIMER");
+  await expect(page.locator(".game-layout")).toHaveAttribute("data-puzzle-id", soloPuzzleId!);
+});
+
 test("timer mode reaches the time-up state and offers retry and exit", async ({ page }) => {
   // Accelerate only one-second intervals so the 45–105 second game clock can be tested quickly.
   await page.addInitScript(() => {
