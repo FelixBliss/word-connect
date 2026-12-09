@@ -292,15 +292,26 @@ test("keeps the complete game arena inside a phone viewport without scrolling", 
 });
 
 
-test("keeps computer and friend modes unavailable until their full gameplay loops are ready", async ({ page }) => {
+test("opens the playable turn-based computer battle while friend mode stays unavailable", async ({ page }) => {
   await page.goto("/");
   await openModes(page);
 
-  const computer = page.getByRole("button", { name: /play with computer, coming soon/i });
+  const computer = page.getByRole("button", { name: /play with computer/i });
   await expect(computer).toBeVisible();
-  await expect(computer).toBeDisabled();
-  await expect(computer.locator(".soon-ribbon")).toHaveText("COMING SOON");
-  await expect(computer).toContainText("Turn-based opponent in development");
+  await expect(computer).toBeEnabled();
+  await computer.click();
+
+  await expect(page.getByRole("heading", { name: "Choose your opponent" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /easy/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /medium/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /hard/i })).toBeVisible();
+  await page.getByRole("button", { name: /easy/i }).click();
+  await page.getByRole("button", { name: /10 seconds/i }).click();
+  await page.getByRole("button", { name: "START MATCH" }).click();
+
+  await expect(page.locator(".arena-title")).toContainText("VS COMPUTER");
+  await expect(page.locator(".battle-turn")).toContainText("YOUR TURN");
+  await expect(page.locator(".battle-turn")).toContainText("10s");
 
   const friend = page.getByRole("button", { name: /play with friend, coming soon/i });
   await expect(friend).toBeVisible();
