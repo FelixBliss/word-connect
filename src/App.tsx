@@ -467,7 +467,7 @@ function GameScreen({ config, level, onHome, onBackToLevels, onAbandon, onTimerC
           <div className="section-heading">{config.mode === "timer" && <span className={"timer-chip" + (timeLeft <= 10 ? " low" : "")} aria-label={`Time left ${formatTime(timeLeft)}`}>{formatTime(timeLeft)}</span>}<span className="board-count">{game.foundRequired.length}/{game.puzzle.requiredWords.length} words</span><span className="bonus-chip" aria-label={"Bonus words found: " + game.foundBonus.length}><GemIcon />{game.foundBonus.length}</span><button className="info-icon-button" type="button" aria-label="Game information" aria-expanded={boardInfoOpen} onClick={() => setBoardInfoOpen((open) => !open)}><InfoIcon /></button></div>
           {boardInfoOpen && <p className="board-info">Find every connected word. Extra valid words earn bonus points.</p>}
           {crossword ? <div className="crossword-stage" aria-label="Interconnected word board. Shared letters are single junction tiles.">
-            <div className="crossword-board" style={{ gridTemplateColumns: `repeat(${crossword.width}, minmax(0, clamp(48px, 13vw, 62px)))` }}>
+            <div className="crossword-board" style={{ gridTemplateColumns: `repeat(${crossword.width}, minmax(0, 1fr))` }}>
               {crossword.cells.map((cell) => {
                 const revealed = cell.wordIds.some((word) => game.foundRequired.includes(word));
                 const junction = cell.wordIds.length > 1;
