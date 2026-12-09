@@ -74,16 +74,6 @@ function createSoloPuzzle(options: Parameters<typeof createPuzzle>[0]) {
 }
 
 function puzzleFor(config: GameConfig, level: number) {
-  if (config.mode === "timer") {
-    const spec = levelSpec(level);
-    return createSoloPuzzle({
-      register: spec.register,
-      difficulty: spec.difficulty,
-      targetLength: spec.length,
-      requiredCount: spec.requiredCount,
-      seed: Math.floor(Math.random() * 1000000000),
-    });
-  }
   if (config.mode === "daily") {
     const date = new Date().toISOString().slice(0, 10);
     const seed = hashSeed("word-connect-daily-" + date);
