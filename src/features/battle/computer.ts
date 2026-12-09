@@ -118,6 +118,9 @@ export function createComputerTurnSearch(
       groups.push(makeCursor(getDictionaryWordsByLength(length), random));
     }
   } else {
+    // Easy still gets a fair chance to score required answers, but prioritizes
+    // shorter required words before scanning short-to-long bonus candidates.
+    groups.push(makeCursor([...puzzle.requiredWords].sort((a, b) => a.length - b.length), random));
     for (const length of [...lengths].sort((a, b) => a - b)) {
       groups.push(makeCursor(getDictionaryWordsByLength(length), random));
     }
