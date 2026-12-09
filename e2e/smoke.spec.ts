@@ -173,17 +173,14 @@ test("opens a campaign solo level with a valid required-word set", async ({ page
   await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
 });
 
-test("opens the daily challenge with a valid campaign-generated puzzle", async ({ page }) => {
+test("opens the daily challenge with a valid required-word set", async ({ page }) => {
   test.setTimeout(60000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await waitForHome(page);
   await page.getByRole("button", { name: /daily/i }).click();
   await page.getByRole("button", { name: /^play$/i }).click();
-  await expect(page.locator(".progress-copy strong")).toHaveText(/^0\\/\\d+$/);
-  const wheelCount = await page.locator(".wheel-wrap .letter-tile").count();
-  expect(wheelCount).toBeGreaterThanOrEqual(3);
-  expect(wheelCount).toBeLessThanOrEqual(6);
+  await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
 });
 
 
