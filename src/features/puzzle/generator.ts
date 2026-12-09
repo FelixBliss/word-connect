@@ -25,42 +25,62 @@ function hasValidCrosswordLayout(words: string[]): boolean {
 type CampaignWheelCandidate = { wheel: string[]; requiredWords: string[] };
 const campaignWheelCandidatesCache = new Map<string, CampaignWheelCandidate[]>();
 const campaignRequiredWordsCache = new Map<string, string[] | null>();
+let campaignPlanCache: Map<number, CampaignWheelCandidate> | undefined;
 
 
-function selectCampaignRequiredWords(wheel: string[], candidates: string[], count: number): string[] | undefined {
+function selectCampaignRequiredWords(
+  wheel: string[],
+  candidates: string[],
+  count: number,
+  previouslyUsed: ReadonlySet<string> = new Set(),
+): string[] | undefined {
   const target = Math.max(2, Math.min(count, 7));
   const cacheKey = wheel.join("") + ":" + target;
-  if (campaignRequiredWordsCache.has(cacheKey)) {
+  const useCache = previouslyUsed.size === 0;
+  if (useCache && campaignRequiredWordsCache.has(cacheKey)) {
     const cached = campaignRequiredWordsCache.get(cacheKey);
     return cached ? [...cached] : undefined;
   }
   if (candidates.length < target) {
-    campaignRequiredWordsCache.set(cacheKey, null);
+    if (useCache) campaignRequiredWordsCache.set(cacheKey, null);
     return undefined;
   }
   const wheelCounts = new Map<string, number>();
   for (const letter of wheel) wheelCounts.set(letter, (wheelCounts.get(letter) ?? 0) + 1);
+  const freshFirst = [...candidates].sort((a, b) =>
+    Number(previouslyUsed.has(a)) - Number(previouslyUsed.has(b)) || a.localeCompare(b));
   const selected: string[] = [];
   let visited = 0;
-  const search = (start: number): string[] | undefined => {
-    if (++visited > 30000) return undefined;
-    if (selected.length === target) {
-      const coversEveryTile = [...wheelCounts].every(([letter, needed]) =>
-        selected.some((word) => [...word].filter((value) => value === letter).length >= needed));
-      if (!coversEveryTile || !hasConnectedWordNetwork(selected) || !hasValidCrosswordLayout(selected)) return undefined;
-      return [...selected];
-    }
-    const remaining = target - selected.length;
-    for (let index = start; index <= candidates.length - remaining; index++) {
-      selected.push(candidates[index]);
-      const found = search(index + 1);
-      if (found) return found;
-      selected.pop();
-    }
-    return undefined;
+  const search = (orderedCandidates: string[]): string[] | undefined => {
+    const visit = (start: number): string[] | undefined => {
+      if (++visited > 30000) return undefined;
+      if (selected.length === target) {
+        const coversEveryTile = [...wheelCounts].every(([letter, needed]) =>
+          selected.some((word) => [...word].filter((value) => value === letter).length >= needed));
+        if (!coversEveryTile || !hasConnectedWordNetwork(selected) || !hasValidCrosswordLayout(selected)) return undefined;
+        return [...selected];
+      }
+      const remaining = target - selected.length;
+      for (let index = start; index <= orderedCandidates.length - remaining; index++) {
+        selected.push(orderedCandidates[index]);
+        const found = visit(index + 1);
+        if (found) return found;
+        selected.pop();
+      }
+      return undefined;
+    };
+    return visit(0);
   };
-  const result = search(0);
-  campaignRequiredWordsCache.set(cacheKey, result ? [...result] : null);
+
+  let result = search(freshFirst);
+  // If the fresh-word-first search cannot form a valid board within its budget,
+  // retry the original lexical order so a valid level is never lost to the heuristic.
+  if (!result && previouslyUsed.size > 0) {
+    selected.length = 0;
+    visited = 0;
+    result = search([...candidates].sort());
+  }
+  if (useCache) campaignRequiredWordsCache.set(cacheKey, result ? [...result] : null);
   return result;
 }
 
@@ -103,6 +123,28 @@ function getCampaignWheelCandidates(wheelSize: number, allowedLengths: number[],
   const valid = assigned.filter((candidate): candidate is CampaignWheelCandidate => Boolean(candidate));
   campaignWheelCandidatesCache.set(cacheKey, valid);
   return valid;
+}
+
+function getCampaignPlan(): Map<number, CampaignWheelCandidate> {
+  if (campaignPlanCache) return campaignPlanCache;
+  const plan = new Map<number, CampaignWheelCandidate>();
+  const usedWords = new Set<string>();
+  for (let chapterStart = 1; chapterStart <= 80; chapterStart += 20) {
+    const first = levelSpec(chapterStart);
+    const counts = Array.from({ length: 20 }, (_, index) => levelSpec(chapterStart + index).requiredCount);
+    const candidates = getCampaignWheelCandidates(first.wheelSize, first.allowedLengths, counts);
+    for (let index = 0; index < 20; index++) {
+      const level = chapterStart + index;
+      const candidate = candidates[index];
+      if (!candidate) throw new Error(`Campaign wheel assignment missing for level ${level}.`);
+      const requiredWords = selectCampaignRequiredWords(candidate.wheel, candidate.requiredWords, counts[index], usedWords);
+      if (!requiredWords) throw new Error(`No valid diverse answer set found for campaign level ${level}.`);
+      for (const word of requiredWords) usedWords.add(word);
+      plan.set(level, { wheel: candidate.wheel, requiredWords });
+    }
+  }
+  campaignPlanCache = plan;
+  return plan;
 }
 
 function randomFactory(seed: number): () => number {
@@ -178,11 +220,8 @@ export function createPuzzle(options: {
     let wheelCandidates: CampaignWheelCandidate[];
     let candidate: CampaignWheelCandidate | undefined;
     if (options.campaignLevel !== undefined) {
-      const chapterStart = Math.floor((Math.max(1, Math.floor(options.campaignLevel)) - 1) / 20) * 20 + 1;
-      const chapterCounts = Array.from({ length: 20 }, (_, index) => levelSpec(chapterStart + index).requiredCount);
-      wheelCandidates = getCampaignWheelCandidates(options.wheelSize, allowedLengths, chapterCounts);
-      const chapterPosition = (Math.max(1, Math.floor(options.campaignLevel)) - 1) % 20;
-      candidate = wheelCandidates[chapterPosition];
+      const campaignLevel = Math.min(80, Math.max(1, Math.floor(options.campaignLevel)));
+      candidate = getCampaignPlan().get(campaignLevel);
     } else {
       wheelCandidates = getCampaignWheelCandidates(options.wheelSize, allowedLengths, [requestedCount]);
       candidate = seededShuffle(wheelCandidates, randomFactory(options.seed)).find((item) =>
@@ -193,7 +232,9 @@ export function createPuzzle(options: {
     }
 
     const { wheel } = candidate;
-    const requiredWords = selectCampaignRequiredWords(wheel, candidate.requiredWords, options.requiredCount ?? 3)!;
+    const requiredWords = options.campaignLevel !== undefined
+      ? [...candidate.requiredWords]
+      : selectCampaignRequiredWords(wheel, candidate.requiredWords, options.requiredCount ?? 3)!;
     const bonusWords = analyzeShuffle(wheel, allowedLengths).words
       .filter((word) => !requiredWords.includes(word) && !commonWords.has(word));
     return {
