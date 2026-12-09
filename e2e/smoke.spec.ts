@@ -76,7 +76,7 @@ test("opens representative levels from all three early chapters for testing", as
 
   await page.getByRole("button", { name: /back to home/i }).click();
   await openSpecificLevel(page, 24);
-  await expect(page.locator(".letter-tile")).toHaveCount(4);
+  await expect(page.locator(".wheel-wrap .letter-tile")).toHaveCount(4);
 
   await page.getByRole("button", { name: /back to home/i }).click();
   await openSpecificLevel(page, 41);
@@ -172,6 +172,7 @@ test("opens every solo mode with a valid required-word set", async ({ page }) =>
   await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
 
   await page.getByRole("button", { name: /back to home/i }).click();
+  await page.getByRole("button", { name: /back to modes/i }).click();
   await page.getByRole("button", { name: /daily/i }).click();
   await page.getByRole("button", { name: /^play$/i }).click();
   await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
