@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   ECONOMY_RULES,
   activateBooster,
+  awardReplayCoins,
+  awardWordCoins,
   beginEconomySession,
   buyBooster,
   buyCosmetic,
@@ -35,17 +37,22 @@ describe("isolated economy rules", () => {
     expect(wordCoinValue("bonus")).toBe(5);
   });
 
-  it("pays replay earnings only after successful completion", () => {
+  it("credits accepted words and pays replay earnings only after successful completion", () => {
+    let state = awardWordCoins(createInitialEconomyState(), "required");
+    state = awardWordCoins(state, "bonus");
+    expect(state.coins).toBe(15);
     expect(replayCoinReward(100, false)).toBe(0);
     expect(replayCoinReward(100, true)).toBe(10);
+    expect(awardReplayCoins(state, 100, false).coins).toBe(15);
+    expect(awardReplayCoins(state, 100, true).coins).toBe(25);
   });
 
   it("rates only required-word performance and applies wrong-answer penalties", () => {
     expect(calculateRequiredPerformance(3, 3, 0).stars).toBe(3);
-    expect(calculateRequiredPerformance(3, 3, 1).stars).toBe(2);
-    expect(calculateRequiredPerformance(3, 2, 0).stars).toBe(2);
-    expect(calculateRequiredPerformance(3, 1, 0).stars).toBe(1);
-    expect(calculateRequiredPerformance(3, 1, 2).stars).toBe(0);
+    expect(calculateRequiredPerformance(5, 5, 1).stars).toBe(2);
+    expect(calculateRequiredPerformance(3, 2, 0).stars).toBe(1);
+    expect(calculateRequiredPerformance(3, 1, 0).stars).toBe(0);
+    expect(calculateRequiredPerformance(3, 3, 2).stars).toBe(1);
   });
 
   it("retains historical level ratings and credits only rating improvements", () => {
