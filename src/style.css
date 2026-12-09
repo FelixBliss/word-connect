@@ -1570,26 +1570,29 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 .app-shell > .game-layout {
   grid-template-rows: minmax(0, 5fr) minmax(0, 1.5fr);
 }
-/* Keep the complete connected crossword visible across the viewport width.
-   Its topology and junctions stay intact; tile tracks shrink evenly instead
-   of being clipped or forcing horizontal scrolling. Taller boards scroll vertically. */
+/* Preserve the original square crossword tile dimensions.
+   Wide boards remain fully reachable through horizontal scrolling; taller boards
+   can also scroll vertically without compressing tiles or changing junctions. */
 .app-shell .crossword-panel .crossword-stage {
-  overflow-x: hidden !important;
+  overflow-x: auto !important;
   overflow-y: auto !important;
-  justify-content: stretch;
+  justify-content: flex-start;
   align-items: flex-start;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 .app-shell .crossword-panel .crossword-board {
-  width: 100% !important;
-  max-width: 100% !important;
-  min-width: 0 !important;
-  grid-template-columns: repeat(var(--board-columns), minmax(0, 1fr));
+  width: max-content !important;
+  max-width: none !important;
+  min-width: max-content !important;
+  grid-template-columns: none !important;
+  grid-auto-columns: clamp(48px, 13vw, 62px) !important;
 }
 .app-shell .crossword-panel .crossword-cell {
-  width: 100% !important;
-  min-width: 0 !important;
-  height: auto !important;
-  min-height: 0 !important;
+  width: clamp(48px, 13vw, 62px) !important;
+  min-width: clamp(48px, 13vw, 62px) !important;
+  height: clamp(48px, 13vw, 62px) !important;
+  min-height: clamp(48px, 13vw, 62px) !important;
   aspect-ratio: 1 / 1;
-  font-size: clamp(10px, 3.4vw, 22px);
+  font-size: clamp(19px, 5vw, 24px);
 }
