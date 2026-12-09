@@ -59,7 +59,7 @@ export type EconomyState = {
 export type EconomyResult = {
   ok: boolean;
   state: EconomyState;
-  reason?: "invalid-amount" | "insufficient-coins" | "already-claimed" | "limit-reached" | "already-owned" | "not-inventory" | "already-purchased-this-session" | "not-verified";
+  reason?: "invalid-amount" | "insufficient-coins" | "insufficient-stars" | "already-claimed" | "limit-reached" | "already-owned" | "not-inventory" | "already-purchased-this-session" | "not-verified";
 };
 
 export type PerformanceResult = {
@@ -135,10 +135,20 @@ export function wordCoinValue(kind: "required" | "bonus"): number {
   return kind === "required" ? ECONOMY_RULES.requiredWordCoins : ECONOMY_RULES.bonusWordCoins;
 }
 
+/** Credits one accepted word; duplicate detection remains the puzzle engine's responsibility. */
+export function awardWordCoins(state: EconomyState, kind: "required" | "bonus"): EconomyState {
+  return addCoins(state, wordCoinValue(kind));
+}
+
 /** Replay earnings are credited only after a successful replay completion. */
 export function replayCoinReward(eligibleCoins: number, replayCompleted: boolean): number {
   if (!replayCompleted) return 0;
   return Math.floor((integer(eligibleCoins) * ECONOMY_RULES.replayRewardPercent) / 100);
+}
+
+/** Replay rewards enter the wallet only after the caller confirms successful completion. */
+export function awardReplayCoins(state: EconomyState, eligibleCoins: number, replayCompleted: boolean): EconomyState {
+  return addCoins(state, replayCoinReward(eligibleCoins, replayCompleted));
 }
 
 /**
@@ -220,7 +230,7 @@ export function buyStars(state: EconomyState, count: number): EconomyResult {
 
 export function spendStars(state: EconomyState, count: number): EconomyResult {
   if (!Number.isInteger(count) || count < 1) return { ok: false, state, reason: "invalid-amount" };
-  if (state.spendableStars < count) return { ok: false, state, reason: "insufficient-coins" };
+  if (state.spendableStars < count) return { ok: false, state, reason: "insufficient-stars" };
   return { ok: true, state: { ...state, spendableStars: state.spendableStars - count } };
 }
 
