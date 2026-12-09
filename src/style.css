@@ -1562,3 +1562,35 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
   align-self: stretch;
   justify-self: stretch;
 }
+
+
+/* Arena proportions: 0.3 header, 5 answer-board, 1.5 wheel. */
+.app-shell {
+  grid-template-rows: minmax(calc(38px + env(safe-area-inset-top) + 4px), 0.3fr) minmax(0, 6.5fr);
+}
+.app-shell > .game-layout {
+  grid-template-rows: minmax(0, 5fr) minmax(0, 1.5fr);
+}
+/* Keep the complete connected crossword visible across the viewport width.
+   Its topology and junctions stay intact; tile tracks shrink evenly instead
+   of being clipped or forcing horizontal scrolling. Taller boards scroll vertically. */
+.app-shell .crossword-panel .crossword-stage {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  justify-content: stretch;
+  align-items: flex-start;
+}
+.app-shell .crossword-panel .crossword-board {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  grid-template-columns: repeat(var(--board-columns), minmax(0, 1fr));
+}
+.app-shell .crossword-panel .crossword-cell {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: 1 / 1;
+  font-size: clamp(10px, 3.4vw, 22px);
+}
