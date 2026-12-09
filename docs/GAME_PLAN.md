@@ -113,7 +113,7 @@ The product must feel like a finished mobile game, not a generic educational app
 - The computer must not read the player's submitted/discovered words, player event stream or private turn state while choosing its own words.
 - The computer has no extra time, hints, extra letters or privileged scoring. It does not receive the player's answers as clues.
 - The opponent intentionally finds only a limited subset of required answers. It must not reveal or submit the full answer list automatically. Use human-like thinking delays, varied selection and occasional missed answers without pretending to run an unrestricted dictionary search.
-- Easy, Medium and Hard differ in answer-noticing probability, submission pace and the Campaign chapter pool, not in scoring or validation rules.
+- Easy, Medium and Hard differ in answer-noticing probability, submission pace and the Campaign chapter pool, not in scoring or validation rules. Initial answer-noticing probabilities are 25% (Easy), 35% (Medium) and 45% (Hard), with a strict cap that prevents the computer from finding every required answer.
 - Initial balance target: the computer should lose to a reasonably active player in the large majority of matches. Automated simulations should keep computer wins below 20% against a benchmark player who finds approximately half the required answers; real-player win rates must then be measured and calibrated from playtests.
 - Do not claim that the computer can never win. Keep it beatable and avoid making it appear omniscient or unfair.
 - Player and computer are independent attempts against the same puzzle. A word found by the player remains eligible for the computer to find during its separate turn, and vice versa; each side's score is calculated independently.
