@@ -292,7 +292,7 @@ test("keeps the complete game arena inside a phone viewport without scrolling", 
 });
 
 
-test("opens the playable turn-based computer battle while friend mode stays unavailable", async ({ page }) => {
+test("opens and completes a turn-based computer battle while friend mode stays unavailable", async ({ page }) => {
   await page.goto("/");
   await openModes(page);
 
@@ -302,16 +302,22 @@ test("opens the playable turn-based computer battle while friend mode stays unav
   await computer.click();
 
   await expect(page.getByRole("heading", { name: "Choose your opponent" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /easy/i })).toBeVisible();
-  await expect(page.getByRole("button", { name: /medium/i })).toBeVisible();
-  await expect(page.getByRole("button", { name: /hard/i })).toBeVisible();
-  await page.getByRole("button", { name: /easy/i }).click();
-  await page.getByRole("button", { name: /10 seconds/i }).click();
+  const difficultyChoices = page.getByRole("radio", { name: /^(easy|medium|hard)/i });
+  await expect(difficultyChoices).toHaveCount(3);
+  await page.getByRole("radio", { name: /^easy/i }).click();
+  await page.getByRole("radio", { name: /^10 seconds/i }).click();
   await page.getByRole("button", { name: "START MATCH" }).click();
 
   await expect(page.locator(".arena-title")).toContainText("VS COMPUTER");
   await expect(page.locator(".battle-turn")).toContainText("YOUR TURN");
   await expect(page.locator(".battle-turn")).toContainText("10s");
+
+  // Let the player's turn expire; the computer must then take its own turn and finish the match.
+  await expect(page.locator(".battle-turn")).toContainText("COMPUTER", { timeout: 15000 });
+  await expect(page.locator(".battle-thinking")).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "MATCH COMPLETE" })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole("button", { name: "REMATCH" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "BACK TO HOME" })).toBeVisible();
 
   const friend = page.getByRole("button", { name: /play with friend, coming soon/i });
   await expect(friend).toBeVisible();
