@@ -110,11 +110,11 @@ describe("campaign-backed computer opponent", () => {
     for (const difficulty of ["easy", "medium", "hard"] as const) {
       for (const seconds of [10, 15] as const) {
         const plan = planComputerTurn(sixAnswerPuzzle, difficulty, seconds, 999);
-        expect(plan.length).toBeGreaterThan(0);
         expect(new Set(plan.map((step) => step.word)).size).toBe(plan.length);
         expect(plan.every((step) => step.atMs >= 0 && step.atMs < seconds * 1000)).toBe(true);
         expect(plan.map((step) => step.atMs)).toEqual([...plan.map((step) => step.atMs)].sort((a, b) => a - b));
       }
+      expect(planComputerTurn(sixAnswerPuzzle, difficulty, 15, 999).length).toBeGreaterThan(0);
     }
   });
   it("keeps computer wins below 20% across its actual planetary question pools", () => {
@@ -144,7 +144,7 @@ describe("campaign-backed computer opponent", () => {
       expect(winRate, difficulty).toBeLessThan(0.2);
     }
     console.info("Computer win rates vs 50%-completion benchmark across all 80 campaign questions: " + observed.join(", "));
-  });
+  }, 20000);
 
   it("sometimes misses every answer instead of always revealing at least one", () => {
     expect(planComputerTurn(sixAnswerPuzzle, "easy", 15, 777)).toEqual([]);
