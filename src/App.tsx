@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerE
 import { ModesScreen } from "./screens/ModesScreen";
 import { LevelsScreen } from "./screens/LevelsScreen";
 import { FoundWordsScreen, type FoundWordEntry } from "./screens/FoundWordsScreen";
-import { levelSpec } from "./features/modes/levels";
 import { missionDone, missionFor, progressFrom } from "./features/daily/missions";
 import { changeCredits, HINT_COST, hintsAvailable, wordCredits, wrongPenalty, WRONG_RUN } from "./features/credits/credits";
 import { BADGES, unlockBadges } from "./features/badges/badges";
@@ -23,7 +22,8 @@ function lastSevenDays(completed: string[], today: string) {
   });
 }
 import { createGame, submitTilePath, updateTilePath, type GameState } from "./game/engine";
-import { createPuzzle } from "./features/puzzle/generator";
+import { createCampaignPuzzle, createPuzzle } from "./features/puzzle/generator";
+import { shuffleTiles } from "./features/puzzle/shuffle";
 import { buildCrosswordLayout } from "./features/board/crossword";
 import { vocabulary } from "./features/vocabulary/catalog";
 import { buildVocabularyIndex } from "./features/vocabulary/normalize";
@@ -85,14 +85,7 @@ function puzzleFor(config: GameConfig, level: number) {
       seed,
     });
   }
-  const spec = levelSpec(level);
-  return createPuzzle({
-    register: spec.register,
-    difficulty: spec.difficulty,
-    wheelSize: spec.wheelSize,
-    allowedLengths: spec.allowedLengths,
-    seed: (level * 104729 + 20261206) >>> 0,
-  });
+  return createCampaignPuzzle(level);
 }
 
 function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missionCompleted, streak, foundWords, credits, badges, completedDaily, openLevelsOnMount, initialLevelMode }: { initialLevelMode: "campaign" | "timer"; openLevelsOnMount: boolean; completedDaily: string[]; credits: number; badges: { id: string; title: string; description: string; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; streak: number; foundWords: FoundWordEntry[] }) {
@@ -416,7 +409,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     };
   }, []);
   const shuffle = () => {
-    setGame((current) => ({ ...current, tiles: [...current.tiles].sort(() => Math.random() - 0.5) }));
+    setGame((current) => ({ ...current, tiles: shuffleTiles(current.tiles) }));
     playSfx("shuffle");
     setMessage("Wheel shuffled. Find another connection.");
   };
