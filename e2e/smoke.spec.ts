@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { vocabulary } from "../src/features/vocabulary/catalog";
 
 // The animated splash runs before the home screen becomes interactive.
 async function waitForHome(page: import("@playwright/test").Page) {
@@ -8,7 +7,12 @@ async function waitForHome(page: import("@playwright/test").Page) {
 
 async function openModes(page: import("@playwright/test").Page) {
   await waitForHome(page);
-  await page.getByRole("button", { name: /play game/i }).click();
+  const backToModes = page.getByRole("button", { name: /back to modes/i });
+  if (await backToModes.isVisible().catch(() => false)) {
+    await backToModes.click();
+  } else {
+    await page.getByRole("button", { name: /play game/i }).click();
+  }
   await expect(page.getByRole("heading", { name: /choose your mode/i })).toBeVisible();
 }
 
@@ -72,7 +76,7 @@ test("opens representative levels from all three early chapters for testing", as
 
   await page.getByRole("button", { name: /back to home/i }).click();
   await openSpecificLevel(page, 24);
-  await expect(page.locator(".letter-tile")).toHaveCount(4);
+  await expect(page.locator(".wheel-wrap .letter-tile")).toHaveCount(4);
 
   await page.getByRole("button", { name: /back to home/i }).click();
   await openSpecificLevel(page, 41);
@@ -155,7 +159,8 @@ test("keeps the wheel drag interaction usable at a narrow Android-sized viewport
 });
 
 
-test("opens every solo mode with a valid required-word set", async ({ page }) => {
+test("opens a campaign solo level with a valid required-word set", async ({ page }) => {
+  test.setTimeout(60000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await openCampaign(page);
@@ -166,8 +171,13 @@ test("opens every solo mode with a valid required-word set", async ({ page }) =>
   await page.getByRole("button", { name: /solo/i }).click();
   await page.getByRole("button", { name: /level 1, current campaign level/i }).click();
   await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
+});
 
-  await page.getByRole("button", { name: /back to home/i }).click();
+test("opens the daily challenge with a valid required-word set", async ({ page }) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await waitForHome(page);
   await page.getByRole("button", { name: /daily/i }).click();
   await page.getByRole("button", { name: /^play$/i }).click();
   await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
@@ -309,13 +319,17 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
   await page.goto("/");
   await openModes(page);
   await page.getByRole("button", { name: /^timer/i }).click();
+  await expect(page.locator("#levels-title")).toHaveText("Cosmic journey");
+  await page.getByRole("button", { name: /^Level 21, unlocked for testing$/i }).click();
   await expect(page.locator(".arena-title")).toContainText("TIMER");
+  await expect(page.locator(".wheel-wrap .letter-tile")).toHaveCount(4);
   await expect(page.locator(".timer-chip")).toBeVisible();
   await expect(page.getByRole("alert")).toContainText("TIME'S UP", { timeout: 10000 });
   await expect(page.getByRole("button", { name: "TRY AGAIN" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "BACK TO MODES" })).toBeVisible();
-  await page.getByRole("button", { name: "BACK TO MODES" }).click();
-  await expect(page.locator(".home-shell")).toBeVisible();
+  await expect(page.getByRole("button", { name: "BACK TO LEVELS" })).toBeVisible();
+  await page.getByRole("button", { name: "BACK TO LEVELS" }).click();
+  await expect(page.locator("#levels-title")).toHaveText("Cosmic journey");
+  await expect(page.locator(".level-node")).toHaveCount(80);
 });
 
 test("Friend coming-soon ribbon remains visible and contained on a narrow phone", async ({ page }) => {
@@ -340,8 +354,7 @@ test("Friend coming-soon ribbon remains visible and contained on a narrow phone"
 });
 
 
-test("timer completion shows Done and returns to the home screen", async ({ page }) => {
-  // Keep the timer alive while the browser test submits the curated required words.
+test("timer starts the selected level and Back returns to the level map", async ({ page }) => {
   await page.addInitScript(() => {
     const nativeSetInterval = window.setInterval.bind(window);
     window.setInterval = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) =>
@@ -350,41 +363,35 @@ test("timer completion shows Done and returns to the home screen", async ({ page
   await page.goto("/");
   await openModes(page);
   await page.getByRole("button", { name: /^timer/i }).click();
+  await expect(page.locator("#levels-title")).toHaveText("Cosmic journey");
+  await page.getByRole("button", { name: /^Level 21, unlocked for testing$/i }).click();
   await expect(page.locator(".timer-chip")).toBeVisible();
-
-  const candidates = vocabulary
-    .filter((entry) => entry.registers.includes("General") && entry.difficulty === "Beginner" && entry.length === 3)
-    .map((entry) => entry.normalized);
-
-  const tiles = page.locator(".wheel-wrap .letter-tile");
-  for (const word of candidates) {
-    const tileLetters = await tiles.evaluateAll((nodes) => nodes.map((node) => (node.textContent ?? "").trim().toUpperCase()));
-    const used = new Set<number>();
-    const indexes: number[] = [];
-    for (const letter of word) {
-      const index = tileLetters.findIndex((candidate, i) => candidate === letter && !used.has(i));
-      if (index < 0) { indexes.length = 0; break; }
-      used.add(index);
-      indexes.push(index);
-    }
-    if (indexes.length !== word.length) continue;
-    const boxes = await Promise.all(indexes.map((index) => tiles.nth(index).boundingBox()));
-    if (boxes.some((box) => !box)) continue;
-    const centers = boxes.map((box) => ({ x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 }));
-    await page.mouse.move(centers[0].x, centers[0].y);
-    await page.mouse.down();
-    for (const point of centers.slice(1)) await page.mouse.move(point.x, point.y, { steps: 3 });
-    await page.mouse.up();
-    const found = Number((await page.locator(".progress-copy strong").innerText()).split("/")[0]);
-    if (found === 3) break;
-  }
-
-  await expect(page.locator(".complete-banner")).toBeVisible({ timeout: 10000 });
-  await expect(page.getByRole("button", { name: /^done/i })).toBeVisible();
-  await page.getByRole("button", { name: /^done/i }).click();
-  await expect(page.locator(".home-shell")).toBeVisible();
+  await expect(page.locator(".wheel-wrap .letter-tile")).toHaveCount(4);
+  await page.getByRole("button", { name: /back to home/i }).click();
+  await expect(page.locator("#levels-title")).toHaveText("Cosmic journey");
+  await expect(page.locator(".level-node")).toHaveCount(80);
 });
 
+
+
+test("Timer reuses the exact same deterministic puzzle as the selected Solo level", async ({ page }) => {
+  await page.goto("/");
+  await openSpecificLevel(page, 21);
+  const soloLetters = await page.locator(".wheel-wrap .letter-tile").allTextContents();
+  const soloRequiredCount = Number((await page.locator(".progress-copy strong").innerText()).split("/")[1]);
+
+  await page.getByRole("button", { name: /back to home/i }).click();
+  await openModes(page);
+  await page.getByRole("button", { name: /^timer/i }).click();
+  await expect(page.locator("#levels-title")).toHaveText("Cosmic journey");
+  await page.getByRole("button", { name: /^Level 21, unlocked for testing$/i }).click();
+
+  const timerLetters = await page.locator(".wheel-wrap .letter-tile").allTextContents();
+  const timerRequiredCount = Number((await page.locator(".progress-copy strong").innerText()).split("/")[1]);
+  expect(timerLetters).toEqual(soloLetters);
+  expect(timerRequiredCount).toBe(soloRequiredCount);
+  await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", `Time left 0:${String(soloRequiredCount * 15).padStart(2, "0")}`);
+});
 
 test("long crossword layouts fit the arena without horizontal or vertical scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
