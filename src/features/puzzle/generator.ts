@@ -122,16 +122,20 @@ function getCampaignPlan(): Map<number, CampaignWheelCandidate> {
     const first = levelSpec(chapterStart);
     const counts = Array.from({ length: 20 }, (_, index) => levelSpec(chapterStart + index).requiredCount);
     const remaining = [...getCampaignWheelCandidates(first.wheelSize, first.allowedLengths, counts)];
-    for (let index = 0; index < 20; index++) {
-      const level = chapterStart + index;
-      const count = counts[index];
+    const positions = counts.map((count, index) => ({ count, index }))
+      .sort((a, b) => a.count - b.count || a.index - b.index);
+    for (const position of positions) {
+      const level = chapterStart + position.index;
+      const count = position.count;
       const eligible = remaining.filter((candidate) => candidate.supportedCounts?.includes(count))
         .sort((a, b) => {
+          const capabilityA = a.supportedCounts?.length ?? 0;
+          const capabilityB = b.supportedCounts?.length ?? 0;
           const freshA = a.requiredWords.filter((word) => !usedWords.has(word)).length;
           const freshB = b.requiredWords.filter((word) => !usedWords.has(word)).length;
           const overlapA = a.requiredWords.filter((word) => usedWords.has(word)).length;
           const overlapB = b.requiredWords.filter((word) => usedWords.has(word)).length;
-          return freshB - freshA || overlapA - overlapB
+          return capabilityA - capabilityB || freshB - freshA || overlapA - overlapB
             || a.requiredWords.length - b.requiredWords.length
             || a.wheel.join("").localeCompare(b.wheel.join(""));
         });
