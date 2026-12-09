@@ -7,7 +7,7 @@ export const SPLASH_WORD = "CONNECT";
 const DRAW_START_MS = 300;
 const DRAW_END_MS = 3900;
 const REVEAL_START_MS = 3900;
-const EXIT_START_MS = 4550;
+const REVEAL_END_MS = 4550;
 
 export type Point = { x: number; y: number };
 
@@ -18,8 +18,6 @@ export type SplashFrame = {
   ring: number;
   /** Share of the final "CONNECT" reveal at the centre, 0 to 1. The hand has finished by then. */
   reveal: number;
-  /** Fade-out progress for the final exit, 0 to 1. */
-  exit: number;
 };
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
@@ -30,9 +28,8 @@ function easeInOut(t: number): number {
 
 export function splashFrame(elapsedMs: number): SplashFrame {
   const draw = easeInOut(clamp01((elapsedMs - DRAW_START_MS) / (DRAW_END_MS - DRAW_START_MS)));
-  const reveal = clamp01((elapsedMs - REVEAL_START_MS) / (EXIT_START_MS - REVEAL_START_MS));
-  const exit = clamp01((elapsedMs - EXIT_START_MS) / (SPLASH_MS - EXIT_START_MS));
-  return { draw, ring: draw, reveal, exit };
+  const reveal = clamp01((elapsedMs - REVEAL_START_MS) / (REVEAL_END_MS - REVEAL_START_MS));
+  return { draw, ring: draw, reveal };
 }
 
 /** Each vertex's share of the total route length, from 0 at the first point to 1 at the last. */

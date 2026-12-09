@@ -39,7 +39,6 @@ test("plays the animated Connect splash before opening the home screen", async (
   await expect(page.locator(".splash-center")).toContainText("C", { timeout: 4000 });
   await expect(page.locator(".home-shell")).toBeVisible({ timeout: 9000 });
   await expect(page.locator(".connect-splash")).toHaveCount(0);
-  await expect(page.locator(".home-enter")).toHaveCount(1);
 });
 
 test("opens the real Word Connect campaign from the home screen", async ({ page }) => {

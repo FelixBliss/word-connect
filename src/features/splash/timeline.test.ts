@@ -10,17 +10,15 @@ const square = [
 ];
 
 describe("splash timeline", () => {
-  it("runs the hand from nothing to a full route, then exits within five seconds", () => {
+  it("runs the hand from nothing to a full route, then holds the finished word", () => {
     expect(splashFrame(0).draw).toBe(0);
     expect(splashFrame(3900).draw).toBe(1);
-    expect(splashFrame(SPLASH_MS).exit).toBe(1);
-    expect(splashFrame(1000).exit).toBe(0);
+    expect(splashFrame(SPLASH_MS).reveal).toBe(1);
   });
 
-  it("holds the full word at the centre before the exit", () => {
+  it("reveals the full word at the centre before the splash hands over", () => {
     expect(splashFrame(3900).reveal).toBe(0);
     expect(splashFrame(4550).reveal).toBe(1);
-    expect(splashFrame(4300).exit).toBe(0);
     expect(splashFrame(4300).reveal > 0 && splashFrame(4300).reveal < 1).toBe(true);
   });
 
