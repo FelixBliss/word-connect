@@ -103,7 +103,7 @@ The product must feel like a finished mobile game, not a generic educational app
 3. At zero, immediately lock player input and finalize the player's turn. Do not accept late submissions.
 4. Transition to the computer turn only after the player turn is closed.
 5. Start a fresh countdown for the computer with the same duration.
-6. The computer searches for and submits its own words during its turn. Show a visible, restrained thinking/search state so it feels like an opponent considering moves, not an instant answer reveal.
+6. The computer selects a limited subset from the same Campaign question's required answers and submits them during its turn. Show a visible, restrained thinking state so it feels like an opponent considering moves, not an instant answer reveal.
 7. At zero, stop the computer, reject late submissions and finalize the match.
 8. Show both word lists, word counts, scores and the match result.
 
