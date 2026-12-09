@@ -159,7 +159,7 @@ test("keeps the wheel drag interaction usable at a narrow Android-sized viewport
 });
 
 
-test("opens every solo mode with a valid required-word set", async ({ page }) => {
+test("opens a campaign solo level with a valid required-word set", async ({ page }) => {
   test.setTimeout(60000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -171,9 +171,13 @@ test("opens every solo mode with a valid required-word set", async ({ page }) =>
   await page.getByRole("button", { name: /solo/i }).click();
   await page.getByRole("button", { name: /level 1, current campaign level/i }).click();
   await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
+});
 
-  await page.getByRole("button", { name: /back to home/i }).click();
-  await page.getByRole("button", { name: /back to modes/i }).click();
+test("opens the daily challenge with a valid required-word set", async ({ page }) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await waitForHome(page);
   await page.getByRole("button", { name: /daily/i }).click();
   await page.getByRole("button", { name: /^play$/i }).click();
   await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
