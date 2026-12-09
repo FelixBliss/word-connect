@@ -125,8 +125,8 @@ export function advanceComputerTurnSearch(
   const accuracy = search.profile.answerAccuracy;
   const maximum = Math.max(1, Math.floor(candidates.length * accuracy));
   const noticed = candidates.filter(() => search.random() < accuracy).slice(0, maximum);
-  // The computer should visibly participate, but should not solve the entire puzzle.
-  search.selectedWords = noticed.length ? noticed : candidates.slice(0, 1);
+  // Empty turns are allowed: the opponent should occasionally miss every answer.
+  search.selectedWords = noticed;
   search.done = true;
   return true;
 }
