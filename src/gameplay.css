@@ -336,267 +336,168 @@
 .app-shell.arena-play .arena-settings-backdrop { position: fixed; z-index: 1100; }
 
 
-/* Transparent cosmic victory moment: the game world stays visible behind the celebration. */
-.app-shell.arena-play .victory-overlay {
-  position: absolute;
+/* Victory moment: opaque cosmic scrim, a slow light burst behind a bobbing gold trophy, stars, one stats row. */
+.app-shell.arena-play .victory {
+  position: fixed;
   inset: 0;
-  z-index: 35;
+  z-index: 39;
   display: grid;
   place-items: center;
+  padding: 16px;
+  box-sizing: border-box;
   overflow: hidden;
-  padding: 16px 18px max(18px, env(safe-area-inset-bottom));
-  background: radial-gradient(ellipse at 50% 42%, #30245f88 0%, #17143b66 48%, #090b2066 100%);
-  -webkit-backdrop-filter: blur(1.5px);
-  backdrop-filter: blur(1.5px);
-  animation: victory-fade-in .38s ease-out both;
+  animation: victory-in .4s ease-out both;
 }
-.app-shell.arena-play .victory-glow {
+.app-shell.arena-play .victory-backdrop {
   position: absolute;
-  width: min(78vw, 430px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle, #ffd66c32 0%, #a879ff18 42%, transparent 70%);
-  filter: blur(10px);
-  pointer-events: none;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 28%, #3b2f80 0%, #1a1649 42%, #080b22 100%);
 }
- .app-shell.arena-play .victory-overlay::before {
+.app-shell.arena-play .victory-backdrop::after {
   content: "";
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  opacity: .36;
-  background-image: radial-gradient(circle at 14% 22%, #fff 0 1px, transparent 1.6px), radial-gradient(circle at 82% 18%, #ffe6a0 0 1px, transparent 1.7px), radial-gradient(circle at 76% 76%, #c6b5ff 0 1px, transparent 1.7px), radial-gradient(circle at 22% 78%, #fff 0 1px, transparent 1.7px);
-  background-size: 173px 151px, 211px 187px, 193px 173px, 227px 199px;
+  background: radial-gradient(circle, #ffffffb3 1px, transparent 1.6px) 0 0 / 24px 24px;
+  opacity: .14;
 }
-.app-shell.arena-play .victory-content {
+.app-shell.arena-play .victory-rays {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  width: 160vmax;
+  height: 160vmax;
+  margin: -80vmax 0 0 -80vmax;
+  background: repeating-conic-gradient(from 0deg, #ffd47a1f 0 6deg, transparent 6deg 18deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 46%);
+  mask-image: radial-gradient(circle, #000 0%, transparent 46%);
+  animation: victory-spin 32s linear infinite;
+}
+.app-shell.arena-play .victory-body {
   position: relative;
   z-index: 1;
+  width: min(100%, 340px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: min(100%, 390px);
-  max-height: 100%;
-  overflow: auto;
   text-align: center;
-  animation: victory-rise .55s cubic-bezier(.2,.8,.2,1) both;
+  gap: 8px;
 }
 .app-shell.arena-play .victory-kicker {
-  color: #c9b8ff;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 3px;
-  text-shadow: 0 0 16px #a88aff99;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid #6d5bd0;
+  background: #1b1647b3;
+  color: #cfc2ff;
+  font: 900 10.5px/1 Manrope, sans-serif;
+  letter-spacing: 2.4px;
 }
-.app-shell.arena-play .victory-trophy-wrap {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: clamp(146px, 28vh, 210px);
-  height: clamp(146px, 28vh, 210px);
-  margin: -5px 0 -2px;
-}
-.app-shell.arena-play .victory-orbit {
-  position: absolute;
-  inset: 8%;
-  border: 1px solid #f8d98c35;
-  border-radius: 50%;
-  box-shadow: 0 0 26px #ffd66c14, inset 0 0 25px #ffd66c0c;
-  animation: orbit-turn 18s linear infinite;
-}
-.app-shell.arena-play .victory-orbit::before,
-.app-shell.arena-play .victory-orbit::after {
-  content: "";
-  position: absolute;
-  inset: 11%;
-  border: 1px dashed #c4a9ff35;
-  border-radius: 50%;
-}
-.app-shell.arena-play .victory-orbit::after {
-  inset: 22%;
-  border-style: solid;
-  border-color: #ffe4a022;
-}
-.app-shell.arena-play .victory-orbit i {
-  position: absolute;
-  color: #ffe7a0;
-  font-style: normal;
-  font-size: 17px;
-  text-shadow: 0 0 13px #ffd15b;
-}
-.app-shell.arena-play .victory-orbit i:nth-child(1) { top: 5%; left: 19%; }
-.app-shell.arena-play .victory-orbit i:nth-child(2) { right: 3%; top: 53%; color: #c8b6ff; }
-.app-shell.arena-play .victory-orbit i:nth-child(3) { bottom: 3%; left: 28%; font-size: 12px; }
 .app-shell.arena-play .victory-trophy {
-  position: relative;
-  z-index: 1;
-  width: 88%;
-  height: 88%;
-  filter: drop-shadow(0 12px 18px #0009) drop-shadow(0 0 22px #ffc85c66);
-  animation: trophy-arrive .8s cubic-bezier(.16,1.25,.35,1) both;
+  width: min(40vw, 140px, 20dvh);
+  height: auto;
+  margin: 4px 0 0;
+  filter: drop-shadow(0 14px 24px #ffb84d5c);
+  animation: victory-pop .7s cubic-bezier(.2, 1.5, .4, 1) .05s both, victory-bob 2.8s ease-in-out .8s infinite;
 }
-.app-shell.arena-play .victory-trophy svg { width: 100%; height: 100%; overflow: visible; }
-.app-shell.arena-play .victory-content h2 {
+.app-shell.arena-play .victory-title {
+  margin: 2px 0 0;
+  font: 900 clamp(28px, 8.4vw, 38px)/1.05 Manrope, sans-serif;
+  color: #ffd66b;
+  text-shadow: 0 3px 0 #6b3c0a, 0 0 22px #ffb84d66;
+}
+.app-shell.arena-play .victory-note {
   margin: 0;
-  color: #fff4d0;
-  font-size: clamp(25px, 5vw, 34px);
-  line-height: 1.12;
-  font-weight: 950;
-  letter-spacing: -.7px;
-  text-shadow: 0 3px 0 #71421b, 0 0 24px #ffd66c66;
-}
- .app-shell.arena-play .victory-rating-label {
-  margin-top: 7px;
-  color: #a99bcf;
-  font-size: 8px;
-  font-weight: 900;
-  letter-spacing: 2px;
+  font-size: 13px;
+  color: #d6cdf5;
 }
 .app-shell.arena-play .victory-stars {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 13px;
-  margin: 10px 0 13px;
+  gap: 10px;
+  margin: 4px 0 2px;
 }
-.app-shell.arena-play .victory-stars span {
-  color: #716b89;
-  font-size: clamp(34px, 7vw, 43px);
-  line-height: 1;
-  opacity: .55;
-  transform: scale(.82);
-  filter: drop-shadow(0 2px 2px #0008);
+.app-shell.arena-play .victory-star {
+  width: 44px;
+  height: 44px;
+  fill: #262050;
+  stroke: #4d4390;
+  stroke-width: 1;
+  animation: victory-star-pop .5s cubic-bezier(.2, 1.6, .4, 1) both;
 }
-.app-shell.arena-play .victory-stars span.earned {
-  color: #ffd35d;
-  opacity: 1;
-  transform: scale(1);
-  text-shadow: 0 0 15px #ffca4e99;
-  animation: star-pop .45s cubic-bezier(.2,1.5,.4,1) both;
+.app-shell.arena-play .victory-star.lit {
+  fill: #ffc94d;
+  stroke: #fff1b0;
+  stroke-width: 1.2;
+  filter: drop-shadow(0 0 8px #ffd47aaa);
 }
-.app-shell.arena-play .victory-stars span:nth-child(2) { animation-delay: .12s; }
-.app-shell.arena-play .victory-stars span:nth-child(3) { animation-delay: .24s; }
-.app-shell.arena-play .victory-rewards {
-  display: flex;
-  justify-content: center;
-  gap: clamp(22px, 8vw, 42px);
+.app-shell.arena-play .victory-stats {
   width: 100%;
-  margin: 0 0 6px;
-}
-.app-shell.arena-play .victory-reward {
   display: grid;
-  grid-template-columns: 30px auto;
-  grid-template-rows: auto auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 12px 8px;
+  box-sizing: border-box;
+  border-radius: 18px;
+  border: 1px solid #4a3f8a;
+  background: linear-gradient(180deg, #221c52e6, #151238e6);
+}
+.app-shell.arena-play .victory-stats strong {
+  display: flex;
   align-items: center;
-  column-gap: 8px;
-  text-align: left;
-}
-.app-shell.arena-play .victory-reward-icon {
-  grid-row: 1 / 3;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid #ffe08b88;
-  border-radius: 50%;
-  background: linear-gradient(145deg, #fff0ad, #d99027);
-  color: #633c0e;
-  font-size: 19px;
-  box-shadow: 0 0 15px #ffca4e44;
-}
-.app-shell.arena-play .victory-reward-icon svg {
-  width: 23px;
-  height: 23px;
-  filter: drop-shadow(0 1px 1px #8c581d66);
-}
-.app-shell.arena-play .victory-reward-icon.score-icon {
-  border-color: #9feaff88;
-  background: linear-gradient(145deg, #d5fbff, #51a9d7);
-  color: #103d62;
-}
-.app-shell.arena-play .victory-reward strong {
-  color: #fff;
-  font-size: 20px;
-  font-weight: 950;
-  line-height: 1.05;
+  justify-content: center;
+  gap: 6px;
+  font: 900 22px/1 Manrope, sans-serif;
+  color: #ffffff;
   font-variant-numeric: tabular-nums;
 }
-.app-shell.arena-play .victory-reward small {
-  color: #bdb4db;
-  font-size: 8px;
-  font-weight: 900;
-  letter-spacing: 1.2px;
+.app-shell.arena-play .victory-stats small {
+  display: block;
+  margin-top: 6px;
+  font: 800 9px/1 Manrope, sans-serif;
+  letter-spacing: 1.6px;
+  color: #a99ddd;
 }
-.app-shell.arena-play .victory-bonus {
-  margin: 8px 0 14px;
-  color: #c9c0e3;
-  font-size: 11px;
+.app-shell.arena-play .victory-coin {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #fff6c4, #ffc94d 55%, #b47a1f);
+  box-shadow: inset 0 0 0 2px #b47a1f55;
 }
-.app-shell.arena-play .victory-continue {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 22px;
-  width: min(100%, 280px);
-  min-height: 48px;
-  padding: 0 22px;
-  border: 1px solid #fff0ae;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #ffe69a, #e7a83d 72%, #bd741e);
-  color: #39200b;
-  font-size: 13px;
-  font-weight: 950;
-  letter-spacing: 1.3px;
-  box-shadow: 0 5px 0 #8e501a, 0 10px 25px #0008, 0 0 25px #ffd15b55;
+.app-shell.arena-play .victory-progress {
+  margin: 0;
+  font-size: 12px;
+  color: #a99ddd;
+}
+.app-shell.arena-play .victory-primary {
+  width: 100%;
+  max-width: 280px;
+  height: 52px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 16px;
+  font: 900 15px/1 Manrope, sans-serif;
+  letter-spacing: 1.8px;
+  color: #2a1703;
+  background: linear-gradient(180deg, #fff0a8, #ffc53d 55%, #e58c1c);
+  box-shadow: 0 5px 0 #8a5010, 0 12px 22px #0008;
   cursor: pointer;
 }
-.app-shell.arena-play .victory-continue:active { transform: translateY(2px); box-shadow: 0 3px 0 #8e501a, 0 6px 16px #0008; }
-@keyframes victory-fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes victory-rise { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
-@keyframes trophy-arrive { from { opacity: 0; transform: translateY(22px) scale(.55) rotate(-9deg); } to { opacity: 1; transform: none; } }
-@keyframes star-pop { from { opacity: .2; transform: scale(.35) rotate(-22deg); } to { opacity: 1; transform: scale(1); } }
-@media (max-height: 620px) {
-  .app-shell.arena-play .victory-trophy-wrap { width: 122px; height: 122px; }
-  .app-shell.arena-play .victory-trophy { width: 88%; height: 88%; }
-  .app-shell.arena-play .victory-stars { margin: 6px 0 8px; }
-  .app-shell.arena-play .victory-stars span { font-size: 30px; }
-  .app-shell.arena-play .victory-bonus { margin: 5px 0 9px; }
-  .app-shell.arena-play .victory-continue { min-height: 42px; }
+.app-shell.arena-play .victory-primary:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #8a5010;
 }
+@keyframes victory-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes victory-spin { to { transform: rotate(360deg); } }
+@keyframes victory-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes victory-pop { from { transform: scale(.4) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes victory-star-pop { from { transform: scale(0) rotate(-40deg); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .app-shell.arena-play .victory-overlay,
-  .app-shell.arena-play .victory-content,
+  .app-shell.arena-play .victory,
+  .app-shell.arena-play .victory-rays,
   .app-shell.arena-play .victory-trophy,
-  .app-shell.arena-play .victory-orbit,
-  .app-shell.arena-play .victory-stars span { animation: none !important; }
+  .app-shell.arena-play .victory-star { animation: none; }
 }
-
-/* Wide, short phones use a cinematic side-by-side victory composition. */
-@media (orientation: landscape) and (max-height: 520px) {
-  .app-shell.arena-play .victory-overlay { padding: 10px 24px; }
-  .app-shell.arena-play .victory-content {
-    width: min(100%, 720px);
-    display: grid;
-    grid-template-columns: minmax(118px, 190px) minmax(220px, 1fr);
-    grid-template-areas:
-      "trophy kicker"
-      "trophy title"
-      "trophy rating"
-      "trophy stars"
-      "trophy rewards"
-      "trophy bonus"
-      "trophy continue";
-    column-gap: clamp(18px, 4vw, 42px);
-    row-gap: 2px;
-    align-items: center;
-    justify-items: center;
-  }
-  .app-shell.arena-play .victory-kicker { grid-area: kicker; align-self: end; }
-  .app-shell.arena-play .victory-trophy-wrap { grid-area: trophy; width: min(34vh, 190px); height: min(34vh, 190px); margin: 0; }
-  .app-shell.arena-play .victory-content h2 { grid-area: title; align-self: end; }
-  .app-shell.arena-play .victory-rating-label { grid-area: rating; margin-top: 2px; }
-  .app-shell.arena-play .victory-stars { grid-area: stars; margin: 1px 0 4px; }
-  .app-shell.arena-play .victory-rewards { grid-area: rewards; margin: 0; }
-  .app-shell.arena-play .victory-bonus { grid-area: bonus; margin: 3px 0 5px; }
-  .app-shell.arena-play .victory-continue { grid-area: continue; min-height: 38px; width: min(100%, 250px); }
+/* Short phones: trim the spacing so the whole victory fits without scrolling */
+@media (max-height: 640px) {
+  .app-shell.arena-play .victory-body { gap: 6px; }
+  .app-shell.arena-play .victory-star { width: 36px; height: 36px; }
 }
-@keyframes orbit-turn { to { transform: rotate(360deg); } }

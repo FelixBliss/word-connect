@@ -32,6 +32,7 @@ import { hintClue } from "./features/hints/clue";
 import type { Difficulty, VocabularyRegister } from "./features/vocabulary/types";
 import { BackIcon, DefinitionIcon, HintIcon, RestartIcon, ShuffleIcon } from "./components/GameIcons";
 import { Confetti } from "./components/Confetti";
+import { VictoryScreen } from "./components/VictoryScreen";
 import { CosmosStars } from "./components/CosmosStars";
 import { playSfx, setSfxEnabled, sfxEnabled } from "./audio/sfx";
 import { musicEnabled, setMusicEnabled, startMusic } from "./audio/music";
@@ -527,8 +528,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         {game.completed && (() => {
           const baseScore = game.puzzle.requiredWords.reduce((sum, word) => sum + word.length * 10, 0);
           const missionComplete = config.mode === "daily" && missionDone(missionFor(todayUtc()), progressFrom(game.foundBonus));
-          const starsEarned = rateLevelPerformance(game.score, baseScore);
-          const title = starsEarned === 3 ? "Congratulations!" : starsEarned === 2 ? "Good job!" : "You can do better!";
+          const starsEarned = Math.min(3, Math.max(1, rateLevelPerformance(game.score, baseScore))) as 1 | 2 | 3;
           const victoryEyebrow = config.mode === "daily" ? "DAILY CHALLENGE COMPLETE" : config.mode === "timer" ? "TIMER LEVEL COMPLETE" : `LEVEL ${String(level).padStart(2, "0")} COMPLETE`;
           const continueLabel = config.mode === "daily" ? "COLLECT REWARDS" : config.mode === "computer" ? "FINISH" : "CONTINUE";
           const continueGame = () => {
@@ -536,45 +536,18 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
             else if (config.mode === "daily") onDailyComplete(game.score, missionComplete);
             else onLevelComplete(game.score, baseScore);
           };
-          return <div className="victory-overlay" role="dialog" aria-modal="true" aria-labelledby="victory-title">
-            <div className="victory-glow" aria-hidden="true" />
-            <div className="victory-content">
-              <span className="victory-kicker">{victoryEyebrow}</span>
-              <div className="victory-trophy-wrap">
-                <div className="victory-orbit" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i></div>
-                <div className="victory-trophy" aria-label="Golden victory trophy">
-                <svg viewBox="0 0 220 230" role="img" aria-hidden="true">
-                  <defs>
-                    <linearGradient id="trophyGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff5b8"/><stop offset=".28" stopColor="#ffd45f"/><stop offset=".62" stopColor="#d88a20"/><stop offset=".82" stopColor="#fff0a0"/><stop offset="1" stopColor="#a85c13"/></linearGradient>
-                    <linearGradient id="trophyStem" x1="0" y1="0" x2="1" y2="0"><stop stopColor="#9c5818"/><stop offset=".45" stopColor="#ffe38a"/><stop offset="1" stopColor="#b66a19"/></linearGradient>
-                    <radialGradient id="trophyShine"><stop stopColor="#fffbd7" stopOpacity=".95"/><stop offset="1" stopColor="#fffbd7" stopOpacity="0"/></radialGradient>
-                    <filter id="trophyShadow" x="-40%" y="-30%" width="180%" height="180%"><feGaussianBlur stdDeviation="5"/></filter>
-                  </defs>
-                  <ellipse cx="110" cy="207" rx="57" ry="9" fill="#000" opacity=".35" filter="url(#trophyShadow)"/>
-                  <path d="M58 33H24v25c0 34 19 51 48 54l9-17C59 89 47 76 47 57h18zM162 33h34v25c0 34-19 51-48 54l-9-17c22-6 34-19 34-38h-18z" fill="url(#trophyGold)" stroke="#fff0a2" strokeWidth="3"/>
-                  <path d="M54 24h112v52c0 44-22 71-56 71S54 120 54 76z" fill="url(#trophyGold)" stroke="#fff1a6" strokeWidth="3"/>
-                  <path d="M69 37h82v34c0 31-14 49-41 49S69 102 69 71z" fill="url(#trophyShine)" opacity=".8"/>
-                  <path d="M99 144h22v27H99z" fill="url(#trophyStem)"/>
-                  <path d="M80 169h60l14 19H66z" fill="url(#trophyGold)" stroke="#ffe7a0" strokeWidth="2"/>
-                  <path d="M65 190h90v13H65z" fill="url(#trophyStem)" stroke="#ffdf80" strokeWidth="2"/>
-                  <path d="m110 43 7 14 15 2-11 10 3 15-14-8-14 8 3-15-11-10 15-2z" fill="#fff8ce" stroke="#d38b20" strokeWidth="2"/>
-                  <path d="M68 27c10-9 25-13 42-13" fill="none" stroke="#fffbdc" strokeWidth="5" strokeLinecap="round" opacity=".8"/>
-                </svg>
-                </div>
-              </div>
-              <h2 id="victory-title">{title}</h2>
-              <div className="victory-rating-label">{config.mode === "daily" ? "RUN RATING" : "LEVEL RATING"}</div>
-              <div className="victory-stars" aria-label={`${starsEarned} out of 3 star run rating`}>
-                {[1, 2, 3].map((star) => <span key={star} className={star <= starsEarned ? "earned" : ""}>★</span>)}
-              </div>
-              <div className="victory-rewards">
-                <div className="victory-reward"><span className="victory-reward-icon"><CoinIcon /></span><strong>{displayCoins}</strong><small>COINS COLLECTED</small></div>
-                <div className="victory-reward"><span className="victory-reward-icon score-icon">↗</span><strong>{game.score}</strong><small>POINTS</small></div>
-              </div>
-              <p className="victory-bonus">{game.foundBonus.length} bonus {game.foundBonus.length === 1 ? "word" : "words"} discovered <span>·</span> {game.foundRequired.length}/{game.puzzle.requiredWords.length} required words</p>
-              <button className="victory-continue" onClick={continueGame}>{continueLabel}<span>→</span></button>
-            </div>
-          </div>;
+          return <VictoryScreen
+            kicker={victoryEyebrow}
+            stars={starsEarned}
+            ratingLabel={config.mode === "daily" ? "RUN RATING" : "LEVEL RATING"}
+            coins={displayCoins}
+            points={game.score}
+            bonusCount={game.foundBonus.length}
+            requiredFound={game.foundRequired.length}
+            requiredTotal={game.puzzle.requiredWords.length}
+            primaryLabel={continueLabel}
+            onPrimary={continueGame}
+          />;
         })()}
       </section>
       {settingsOpen && <div className="home-modal-backdrop arena-settings-backdrop" role="presentation" onClick={() => setSettingsOpen(false)}>
