@@ -566,6 +566,7 @@
   .app-shell.arena-play .victory-overlay,
   .app-shell.arena-play .victory-content,
   .app-shell.arena-play .victory-trophy,
+  .app-shell.arena-play .victory-orbit,
   .app-shell.arena-play .victory-stars span { animation: none !important; }
 }
 
