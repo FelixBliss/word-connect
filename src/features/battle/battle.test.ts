@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { starterPuzzle } from "../../data/puzzles";
+import { createCampaignPuzzle } from "../puzzle/generator";
 import { classifyWord, submitTilePath, createGame } from "../../game/engine";
 import { closeBattleTurn, createBattle, resolveBattle, submitBattleWord } from "./battle";
 import { COMPUTER_PROFILES, getComputerCampaignLevel, planComputerTurn } from "./computer";
@@ -116,26 +117,37 @@ describe("campaign-backed computer opponent", () => {
       }
     }
   });
-  it("keeps computer wins below 20% against a simulated average player at every difficulty", () => {
+  it("keeps computer wins below 20% across its actual planetary question pools", () => {
     const observed: string[] = [];
     for (const difficulty of ["easy", "medium", "hard"] as const) {
+      const [first, last] = COMPUTER_PROFILES[difficulty].campaignRange;
       let computerWins = 0;
-      for (let seed = 1; seed <= 1200; seed++) {
-        const plan = planComputerTurn(sixAnswerPuzzle, difficulty, 15, seed);
-        const computerScore = plan.reduce((score, step) => score + step.word.length * 10, 0);
-        let state = seed >>> 0;
-        const random = () => {
-          state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-          return state / 0x100000000;
-        };
-        const playerScore = sixAnswerPuzzle.requiredWords.reduce((score, word) => score + (random() < 0.5 ? word.length * 10 : 0), 0);
-        if (computerScore > playerScore) computerWins++;
+      let matches = 0;
+      for (let level = first; level <= last; level++) {
+        const campaignPuzzle = createCampaignPuzzle(level);
+        for (let sample = 1; sample <= 100; sample++) {
+          const matchSeed = level * 1000 + sample;
+          const plan = planComputerTurn(campaignPuzzle, difficulty, 15, matchSeed);
+          const computerScore = plan.reduce((score, step) => score + step.word.length * 10, 0);
+          let state = (matchSeed ^ 0x6d2b79f5) >>> 0;
+          const random = () => {
+            state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+            return state / 0x100000000;
+          };
+          const playerScore = campaignPuzzle.requiredWords.reduce((score, word) => score + (random() < 0.5 ? word.length * 10 : 0), 0);
+          if (computerScore > playerScore) computerWins++;
+          matches++;
+        }
       }
-      const winRate = computerWins / 1200;
+      const winRate = computerWins / matches;
       observed.push(`${difficulty}: ${(winRate * 100).toFixed(1)}%`);
       expect(winRate, difficulty).toBeLessThan(0.2);
     }
-    console.info("Computer win rates vs 50%-completion benchmark (1,200 matches each): " + observed.join(", "));
+    console.info("Computer win rates vs 50%-completion benchmark across all 80 campaign questions: " + observed.join(", "));
+  });
+
+  it("sometimes misses every answer instead of always revealing at least one", () => {
+    expect(planComputerTurn(sixAnswerPuzzle, "easy", 15, 777)).toEqual([]);
   });
   it("feeds its submissions through the same battle scoring rules", () => {
     const plan = planComputerTurn(puzzle, "medium", 15, 777);
