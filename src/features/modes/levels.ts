@@ -28,7 +28,7 @@ export function levelSpec(level: number): LevelSpec {
   const chapter = CHAPTERS[chapterIndex];
   const chapterPosition = (n - 1) % 20 + 1;
   const requiredCount = chapterIndex === 0
-    ? (chapterPosition <= 10 ? 2 : 3)
+    ? (chapterPosition <= 14 ? 2 : 3)
     : chapterIndex === 1 ? (n <= 30 ? 3 : 4)
     : chapterIndex === 2 ? (n <= 46 ? 3 : n <= 53 ? 4 : 5)
     : (n <= 65 ? 3 : n <= 70 ? 4 : n <= 75 ? 5 : 6);
