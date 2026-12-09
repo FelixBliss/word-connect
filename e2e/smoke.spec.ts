@@ -318,6 +318,8 @@ test("opens and completes a turn-based computer battle while friend mode stays u
   await expect(page.getByRole("alert").filter({ hasText: "MATCH COMPLETE" })).toBeVisible({ timeout: 20000 });
   await expect(page.getByRole("button", { name: "REMATCH" })).toBeVisible();
   await expect(page.getByRole("button", { name: "BACK TO HOME" })).toBeVisible();
+  const computerResult = page.locator(".battle-side").nth(1);
+  await expect(computerResult.locator(".battle-words span").first()).toBeVisible();
 
   const friend = page.getByRole("button", { name: /play with friend, coming soon/i });
   await expect(friend).toBeVisible();
