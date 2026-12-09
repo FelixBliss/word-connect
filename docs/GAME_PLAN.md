@@ -43,8 +43,9 @@ The product must feel like a finished mobile game, not a generic educational app
 - Required answers may have different lengths within the same puzzle. Required-answer count is independent of each answer's letter count. Random Play, Campaign, Endless and Daily Challenge use mixed eligible lengths (currently 3–5 letters); Custom Play may explicitly constrain answer length to 3, 4 or 5 letters.
 - Each required answer must be formable from the tile pool, respecting tile multiplicity and the puzzle's vocabulary filters.
 - **Required-word count is a separate setting from target word length.** Required-word count means how many answers the player must find; target word length means how many letters are in each answer. Never confuse these settings in generation, UI labels or tests.
-- In solo play (Campaign, Random, Custom, Endless and Daily), a level may require **3, 4, 5, 6 or 7 words**. The level/puzzle configuration selects the count; one-word puzzles are not allowed. The count may be odd or even.
-- In competitive play against AI or a friend, the puzzle must contain an **even number of required words**. The selected competitive configuration/level determines the even count; do not silently convert an odd solo puzzle into a competitive puzzle without regenerating and validating it.
+- Campaign has 80 fixed, reproducible questions in four 20-level planetary chapters. Campaign answer counts are 2–3 on Mercury, 3–4 on Venus, 3–5 on Earth and 3–6 on Mars. Campaign puzzles may therefore have odd or even counts.
+- Random, Custom, Endless and Daily retain their own approved 3–7 required-answer configurations. One-answer puzzles are not allowed.
+- Play with Computer reuses an exact Campaign question, including its answer count; do not regenerate it or force its count to be even. Both sides receive the identical puzzle.
 - Bonus discoveries are additional eligible words and do not count toward the required-word total.
 - **Approved completion rule:** a single-player puzzle completes only when every required answer has been discovered. Bonus words are optional and never block completion or campaign progression.
 - A word is never awarded twice to the same player in one puzzle attempt.
@@ -54,10 +55,15 @@ The product must feel like a finished mobile game, not a generic educational app
 
 ### 5.1 Campaign
 
-- A curated sequence of structured levels grouped into themed stages/worlds.
-- Levels introduce vocabulary and difficulty progressively.
-- Completing all required answers unlocks the next level.
-- Bonus words improve score/rewards but do not gate level completion.
+- An 80-question curated and reproducible sequence split into four 20-level planetary chapters:
+  - Mercury (levels 1–20): 3-letter wheel; 2–3 required answers.
+  - Venus (levels 21–40): 4-letter wheel; 3–4 required answers.
+  - Earth (levels 41–60): 5-letter wheel; 3–5 required answers.
+  - Mars (levels 61–80): 6-letter wheel; 3–6 required answers.
+- Every level has a stable seed, a distinct letter multiset within the full 80-question set, valid common required answers and one connected crossword board. Do not fall back to a wheel already assigned to another level.
+- Reopening a level reproduces the exact same question. Timer mode uses the exact same puzzle assigned to the corresponding Solo level.
+- Completing all required answers unlocks the next level. Bonus words improve score/rewards but do not gate level completion.
+- Preserve the approved main home screen, campaign-map presentation and gameplay arena. Campaign data and gameplay corrections must not import alternative UI redesigns from stacked PRs.
 - Persist unlocked level, completion state, stars/score and relevant local records.
 
 ### 5.2 Random Play and Custom Play
@@ -85,8 +91,9 @@ The product must feel like a finished mobile game, not a generic educational app
 **This is a turn-based match, not simultaneous play.** The player always takes the first turn; the computer takes its turn only after the player's timer expires.
 
 #### Match setup
-- Both sides receive the exact same puzzle, letter tiles, required-word set, vocabulary rules and scoring rules.
-- Battle required-word count must always be even. Start with four required words as the initial default; design the engine to support other even counts for later level/configuration tuning. Never use an odd required-word count in Player vs Computer.
+- Both sides receive the exact same question selected from the 80 Campaign puzzles, with identical letter tiles, required answers and scoring rules. The computer must not generate a separate puzzle or search the general dictionary for new questions.
+- Easy selects a random Mercury question (levels 1–20); Medium selects a random Venus question (21–40); Hard selects a random Earth or Mars question (41–80).
+- Preserve the selected Campaign question's exact required-answer count, whether odd or even. Do not pad, remove or replace answers to force an even count.
 - Initial turn duration: 15 seconds per side. Support a 10-second option as a faster match setting; both sides always receive the same configured duration.
 - The player moves first.
 
@@ -101,15 +108,14 @@ The product must feel like a finished mobile game, not a generic educational app
 8. Show both word lists, word counts, scores and the match result.
 
 #### FairPlay AI rules
-- The AI receives the same puzzle data and letter pool as the player.
-- The AI uses the same curated dictionary, eligibility filters, word validator, duplicate policy and scoring function.
-- The AI must not read the player's submitted/discovered words, player event stream or private turn state while choosing its own words.
-- The AI has no extra time, hints, extra letters or privileged scoring.
-- The AI must not submit a word it cannot form from the supplied tiles.
-- The AI search is local and bounded by its turn deadline. It should search incrementally under a defined compute budget, then submit words with plausible decision delays. It must stop immediately when time expires.
-- Difficulty changes search budget, candidate prioritization and playing style—not the allowed letters, dictionary, score rules or clock.
-- Easy, Medium and Hard are the initial AI profiles. Profiles must be calibrated from measured win rates and playtests, not arbitrary claims.
-- The AI may miss valid words because of its search limits and prioritization. Do not inject fake random mistakes solely to simulate thinking.
+- The computer receives only the selected Campaign puzzle and its own turn context. Its candidate answers come from that puzzle's curated required-answer list; it does not create questions, scan the full dictionary or use a separate vocabulary source.
+- Computer submissions pass through the same word validator, duplicate policy, tile-multiset constraints and scoring function as player submissions.
+- The computer must not read the player's submitted/discovered words, player event stream or private turn state while choosing its own words.
+- The computer has no extra time, hints, extra letters or privileged scoring. It does not receive the player's answers as clues.
+- The opponent intentionally finds only a limited subset of required answers. It must not reveal or submit the full answer list automatically. Use human-like thinking delays, varied selection and occasional missed answers without pretending to run an unrestricted dictionary search.
+- Easy, Medium and Hard differ in answer-noticing probability, submission pace and the Campaign chapter pool, not in scoring or validation rules.
+- Initial balance target: the computer should lose to a reasonably active player in the large majority of matches. Automated simulations should keep computer wins below 20% against a benchmark player who finds approximately half the required answers; real-player win rates must then be measured and calibrated from playtests.
+- Do not claim that the computer can never win. Keep it beatable and avoid making it appear omniscient or unfair.
 - Player and computer are independent attempts against the same puzzle. A word found by the player remains eligible for the computer to find during its separate turn, and vice versa; each side's score is calculated independently.
 - Match resolution uses the same score function for both sides. A tie must be displayed as a draw, not forced into a win/loss.
 
@@ -121,8 +127,8 @@ The product must feel like a finished mobile game, not a generic educational app
 - AI has no access to player discoveries or events.
 - Both sides receive identical puzzle and scoring inputs.
 - Every AI answer passes the same validator as a human answer.
-- Search is bounded and does not freeze the UI or delay the player's turn.
-- Tests cover 10- and 15-second settings, timeout boundaries, duplicate words, overlapping words between opponents, no-answer turns, ties and all difficulty profiles.
+- Computer answer selection uses only the small curated answer set for the chosen Campaign question and does not freeze the UI or delay the player's turn.
+- Tests cover 10- and 15-second settings, timeout boundaries, duplicate words, overlapping words between opponents, no-answer turns, ties, odd/even Campaign answer counts, planet-to-difficulty mapping and simulated computer win rates.
 
 ### 5.6 Future modes
 
@@ -228,7 +234,7 @@ These features are intended to distinguish the product through quality and integ
 
 ### Stage 3 — Word Battle vs Computer
 - Implement the sequential player-first, computer-second match flow.
-- Implement bounded local AI search with FairPlay constraints and difficulty profiles.
+- Implement a Campaign-backed opponent that selects from the 80 curated questions, uses a limited subset of their required answers and follows FairPlay constraints.
 - Add battle presentation, scoring, match history and local statistics.
 - Validate timeout correctness, AI isolation, same-puzzle fairness and Android performance.
 - Calibrate AI difficulty through repeatable test suites and actual playtests.
@@ -264,7 +270,7 @@ A release candidate must pass:
 - Unit tests for vocabulary normalization, filters, seeded generation, tile multiplicity, required/bonus classification, duplicates, scoring and completion.
 - Tests proving bonus words never complete a level or unlock Campaign progression.
 - Tests for reproducible seeded puzzles and deterministic UTC daily challenges.
-- Required-word-count tests: solo configurations accept 3–7 inclusive (odd or even) and reject 1; AI Battle and future Friend Battle accept even counts only and reject odd counts. Test required-word count independently from target word length.
+- Required-word-count tests: Campaign follows the planetary 2–6 answer bands; Random/Custom/Endless/Daily accept their configured 3–7 counts; Play with Computer preserves the selected Campaign question's exact count, odd or even. Test required-word count independently from target word length.
 - Mixed-length generator tests: Random Play, Campaign, Endless and Daily Challenge can select required answers of different lengths in one puzzle, every answer is buildable from the same tile multiset, and Custom Play still respects its explicitly selected length.
 - Persistence/migration tests covering app restarts and version changes.
 - Playwright end-to-end coverage for home-to-game navigation, touch/pointer wheel input, required and bonus words, invalid/duplicate submissions, hints, mode setup, Campaign unlocks, Endless advancement and Daily Challenge.
