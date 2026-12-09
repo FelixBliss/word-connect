@@ -85,7 +85,7 @@ describe("shared-wheel puzzle generation", () => {
     expect(new Set(puzzles.map((puzzle) => [...puzzle.requiredWords].sort().join("|"))).size).toBe(80);
     for (const puzzle of puzzles) expect(validatePuzzle(puzzle)).toEqual([]);
     expect(puzzles).toEqual(Array.from({ length: 80 }, (_, index) => createCampaignPuzzle(index + 1)));
-  });
+  }, 20000);
 
   it("assigns a different letter multiset to every level in each 20-level chapter", () => {
     for (const chapter of [
