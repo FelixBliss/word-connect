@@ -501,3 +501,14 @@
   .app-shell.arena-play .victory-body { gap: 6px; }
   .app-shell.arena-play .victory-star { width: 36px; height: 36px; }
 }
+/* Trophy sheen: a light band sweeps across the cup every few seconds */
+.app-shell.arena-play .trophy-sheen {
+  animation: trophy-sheen 3.6s ease-in-out 1.2s infinite;
+}
+@keyframes trophy-sheen {
+  0% { transform: translateX(0); }
+  60%, 100% { transform: translateX(230px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell.arena-play .trophy-sheen { animation: none; }
+}

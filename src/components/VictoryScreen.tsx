@@ -69,32 +69,87 @@ export const VictoryScreen = memo(function VictoryScreen({
   );
 });
 
+const CUP = "M46 42H154V90C154 132 130 152 100 152C70 152 46 132 46 90Z";
+
 function Trophy() {
   return (
-    <svg className="victory-trophy" viewBox="0 0 220 230" role="img" aria-label="Golden trophy" focusable="false">
+    <svg className="victory-trophy" viewBox="0 0 200 222" role="img" aria-label="Golden trophy with a jewel band" focusable="false">
       <defs>
-        <linearGradient id="victoryGold" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff5b8" />
-          <stop offset=".3" stopColor="#ffd45f" />
-          <stop offset=".65" stopColor="#d88a20" />
-          <stop offset=".85" stopColor="#fff0a0" />
-          <stop offset="1" stopColor="#c57a18" />
+        <linearGradient id="trophyBody" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#fff6c4" />
+          <stop offset=".22" stopColor="#ffd65c" />
+          <stop offset=".55" stopColor="#f0a52b" />
+          <stop offset=".8" stopColor="#c97a1c" />
+          <stop offset="1" stopColor="#7d4a10" />
         </linearGradient>
-        <linearGradient id="victoryStem" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#9c5818" />
-          <stop offset=".45" stopColor="#ffe38a" />
-          <stop offset="1" stopColor="#b66a19" />
+        <linearGradient id="trophyHandle" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fff2a8" />
+          <stop offset=".5" stopColor="#d89022" />
+          <stop offset="1" stopColor="#8a5212" />
         </linearGradient>
+        <linearGradient id="trophyBase" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffe68a" />
+          <stop offset=".5" stopColor="#c8831f" />
+          <stop offset="1" stopColor="#6e400d" />
+        </linearGradient>
+        <linearGradient id="trophyNeck" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#8a5212" />
+          <stop offset=".5" stopColor="#ffe38a" />
+          <stop offset="1" stopColor="#8a5212" />
+        </linearGradient>
+        <linearGradient id="trophyGem" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#e8feff" />
+          <stop offset=".45" stopColor="#5fe3ff" />
+          <stop offset="1" stopColor="#1d7fb8" />
+        </linearGradient>
+        <linearGradient id="trophySheen" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
+          <stop offset=".5" stopColor="#ffffff" stopOpacity=".85" />
+          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+        <clipPath id="trophyCupClip"><path d={CUP} /></clipPath>
+        <filter id="trophyBlur" x="-30%" y="-200%" width="160%" height="500%"><feGaussianBlur stdDeviation="4" /></filter>
       </defs>
-      <ellipse cx="110" cy="207" rx="57" ry="9" fill="#000" opacity=".35" />
-      <path d="M58 33H24v25c0 34 19 51 48 54l9-17C59 89 47 76 47 57h18zM162 33h34v25c0 34-19 51-48 54l-9-17c22-6 34-19 34-38h-18z" fill="url(#victoryGold)" stroke="#fff0a2" strokeWidth="3" />
-      <path d="M54 24h112v52c0 44-22 71-56 71S54 120 54 76z" fill="url(#victoryGold)" stroke="#fff1a6" strokeWidth="3" />
-      <path d="M69 37h82v34c0 31-14 49-41 49S69 102 69 71z" fill="#fffbd7" opacity=".28" />
-      <path d="M99 144h22v27H99z" fill="url(#victoryStem)" />
-      <path d="M80 169h60l14 19H66z" fill="url(#victoryGold)" stroke="#ffe7a0" strokeWidth="2" />
-      <path d="M65 190h90v13H65z" fill="url(#victoryStem)" stroke="#ffdf80" strokeWidth="2" />
-      <path d="m110 43 7 14 15 2-11 10 3 15-14-8-14 8 3-15-11-10 15-2z" fill="#fff8ce" stroke="#d38b20" strokeWidth="2" />
-      <path d="M68 27c10-9 25-13 42-13" fill="none" stroke="#fffbdc" strokeWidth="5" strokeLinecap="round" opacity=".8" />
+
+      <ellipse cx="100" cy="212" rx="64" ry="8" fill="#000" opacity=".4" filter="url(#trophyBlur)" />
+
+      {/* Handles: a darker under-stroke gives the loops thickness */}
+      <path d="M50 64C20 62 14 100 46 116" fill="none" stroke="#6e400d" strokeWidth="15" strokeLinecap="round" />
+      <path d="M150 64C180 62 186 100 154 116" fill="none" stroke="#6e400d" strokeWidth="15" strokeLinecap="round" />
+      <path d="M50 64C20 62 14 100 46 116" fill="none" stroke="url(#trophyHandle)" strokeWidth="11" strokeLinecap="round" />
+      <path d="M150 64C180 62 186 100 154 116" fill="none" stroke="url(#trophyHandle)" strokeWidth="11" strokeLinecap="round" />
+
+      {/* Neck, collar, base and plinth */}
+      <path d="M88 150H112L117 176H83Z" fill="url(#trophyNeck)" />
+      <rect x="76" y="172" width="48" height="9" rx="3" fill="url(#trophyBase)" stroke="#ffe7a0" strokeWidth="1.2" />
+      <path d="M58 180H142L152 200H48Z" fill="url(#trophyBase)" stroke="#ffe7a0" strokeWidth="1.4" />
+      <rect x="40" y="200" width="120" height="16" rx="4" fill="#5a350b" />
+      <rect x="40" y="200" width="120" height="6" rx="3" fill="#c8831f" opacity=".8" />
+      <rect x="76" y="203" width="48" height="9" rx="2" fill="#ffe89a" opacity=".55" />
+
+      {/* Cup body with a dark opening on top */}
+      <path d={CUP} fill="url(#trophyBody)" stroke="#fff0a0" strokeWidth="1.5" />
+      <g clipPath="url(#trophyCupClip)">
+        <rect className="trophy-sheen" x="-70" y="30" width="46" height="140" fill="url(#trophySheen)" />
+      </g>
+      <path d="M56 56C56 92 62 118 78 134" fill="none" stroke="#fffbe0" strokeWidth="4" strokeLinecap="round" opacity=".55" />
+
+      {/* Jewel band */}
+      <path d="M47.5 86H152.5V100H47.5Z" fill="#8a5212" opacity=".75" />
+      <path d="M48.5 88H151.5V98H48.5Z" fill="#c8831f" />
+      <path d="M48.5 88H151.5" stroke="#fff3b0" strokeWidth="1" opacity=".7" />
+      <circle cx="100" cy="93" r="7.5" fill="url(#trophyGem)" stroke="#e8feff" strokeWidth="1.2" />
+      <circle cx="76" cy="93" r="4.5" fill="url(#trophyGem)" stroke="#e8feff" strokeWidth=".8" />
+      <circle cx="124" cy="93" r="4.5" fill="url(#trophyGem)" stroke="#e8feff" strokeWidth=".8" />
+      <circle cx="98" cy="91" r="2" fill="#ffffff" opacity=".9" />
+
+      {/* Rim: outer lip, then the opening */}
+      <ellipse cx="100" cy="42" rx="54" ry="11" fill="#fff3b0" stroke="#b9781a" strokeWidth="2" />
+      <ellipse cx="100" cy="43" rx="45" ry="7" fill="#4a2c08" opacity=".85" />
+      <ellipse cx="100" cy="44.5" rx="45" ry="4" fill="#ffd96a" opacity=".35" />
+
+      {/* Top sparkle */}
+      <path d="M100 56l2.6 5.2 5.8.8-4.2 4 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.2-4 5.8-.8Z" fill="#fff8ce" opacity=".9" />
     </svg>
   );
 }
