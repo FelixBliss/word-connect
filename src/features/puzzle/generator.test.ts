@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createPuzzle, getPuzzleShuffleAnalysis, isWordBuildable, validatePuzzle } from "./generator";
+import { createCampaignPuzzle, createPuzzle, getPuzzleShuffleAnalysis, isWordBuildable, validatePuzzle } from "./generator";
 import { buildCrosswordLayout } from "../board/crossword";
 
 import { isDictionaryWord } from "../vocabulary/lexicon";
@@ -77,6 +77,15 @@ describe("shared-wheel puzzle generation", () => {
     }
   });
 
+
+  it("builds 80 reproducible, unique campaign questions with no repeated answer sets", () => {
+    const puzzles = Array.from({ length: 80 }, (_, index) => createCampaignPuzzle(index + 1));
+    expect(puzzles.map((puzzle) => puzzle.campaignLevel)).toEqual(Array.from({ length: 80 }, (_, index) => index + 1));
+    expect(new Set(puzzles.map((puzzle) => [...puzzle.letters].sort().join(""))).size).toBe(80);
+    expect(new Set(puzzles.map((puzzle) => [...puzzle.requiredWords].sort().join("|"))).size).toBe(80);
+    for (const puzzle of puzzles) expect(validatePuzzle(puzzle)).toEqual([]);
+    expect(puzzles).toEqual(Array.from({ length: 80 }, (_, index) => createCampaignPuzzle(index + 1)));
+  });
 
   it("assigns a different letter multiset to every level in each 20-level chapter", () => {
     for (const chapter of [
