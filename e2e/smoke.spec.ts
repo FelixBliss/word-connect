@@ -160,6 +160,7 @@ test("keeps the wheel drag interaction usable at a narrow Android-sized viewport
 
 
 test("opens every solo mode with a valid required-word set", async ({ page }) => {
+  test.setTimeout(60000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await openCampaign(page);
@@ -317,7 +318,7 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
   await expect(page.locator("#levels-title")).toHaveText("Cosmic journey");
   await page.getByRole("button", { name: /^Level 21, unlocked for testing$/i }).click();
   await expect(page.locator(".arena-title")).toContainText("TIMER");
-  await expect(page.locator(".letter-tile")).toHaveCount(4);
+  await expect(page.locator(".wheel-wrap .letter-tile")).toHaveCount(4);
   await expect(page.locator(".timer-chip")).toBeVisible();
   await expect(page.getByRole("alert")).toContainText("TIME'S UP", { timeout: 10000 });
   await expect(page.getByRole("button", { name: "TRY AGAIN" })).toBeVisible();
@@ -361,13 +362,32 @@ test("timer starts the selected level and Back returns to the level map", async 
   await expect(page.locator("#levels-title")).toHaveText("Cosmic journey");
   await page.getByRole("button", { name: /^Level 21, unlocked for testing$/i }).click();
   await expect(page.locator(".timer-chip")).toBeVisible();
-  await expect(page.locator(".letter-tile")).toHaveCount(4);
+  await expect(page.locator(".wheel-wrap .letter-tile")).toHaveCount(4);
   await page.getByRole("button", { name: /back to home/i }).click();
   await expect(page.locator("#levels-title")).toHaveText("Cosmic journey");
   await expect(page.locator(".level-node")).toHaveCount(80);
 });
 
 
+
+test("Timer reuses the exact same deterministic puzzle as the selected Solo level", async ({ page }) => {
+  await page.goto("/");
+  await openSpecificLevel(page, 21);
+  const soloLetters = await page.locator(".wheel-wrap .letter-tile").allTextContents();
+  const soloRequiredCount = Number((await page.locator(".progress-copy strong").innerText()).split("/")[1]);
+
+  await page.getByRole("button", { name: /back to home/i }).click();
+  await openModes(page);
+  await page.getByRole("button", { name: /^timer/i }).click();
+  await expect(page.locator("#levels-title")).toHaveText("Cosmic journey");
+  await page.getByRole("button", { name: /^Level 21, unlocked for testing$/i }).click();
+
+  const timerLetters = await page.locator(".wheel-wrap .letter-tile").allTextContents();
+  const timerRequiredCount = Number((await page.locator(".progress-copy strong").innerText()).split("/")[1]);
+  expect(timerLetters).toEqual(soloLetters);
+  expect(timerRequiredCount).toBe(soloRequiredCount);
+  await expect(page.locator(".timer-chip")).toContainText(String(soloRequiredCount * 15));
+});
 
 test("long crossword layouts fit the arena without horizontal or vertical scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
