@@ -420,6 +420,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     setHint("");
     setLastFound("");
     setHintCount(0);
+    setEarnedCoins(0);
     setComputerFound(0);
     setComputerLost(false);
     setTimerLost(false);
