@@ -228,6 +228,17 @@ test("supports touch-pointer drags across adjacent wheel tiles", async ({ page }
 });
 
 
+test("shuffle changes wheel order without losing or duplicating letter tiles", async ({ page }) => {
+  await page.goto("/");
+  await openCampaign(page);
+  const tiles = page.locator(".wheel-wrap .letter-tile");
+  const before = await tiles.evaluateAll((items) => items.map((item) => item.getAttribute("data-tile-id")));
+  await page.getByRole("button", { name: "Shuffle letters" }).click();
+  await expect.poll(() => tiles.evaluateAll((items) => items.map((item) => item.getAttribute("data-tile-id")))).not.toEqual(before);
+  const after = await tiles.evaluateAll((items) => items.map((item) => item.getAttribute("data-tile-id")));
+  expect([...after].sort()).toEqual([...before].sort());
+});
+
 test("ignores a second finger while the first finger controls the letter wheel", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
