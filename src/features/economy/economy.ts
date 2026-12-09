@@ -302,16 +302,21 @@ export function claimDailyMission(
   difficulty: MissionDifficulty,
 ): EconomyResult {
   const id = `daily-mission:${date}:${missionId}`;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !missionId.trim()) {
+  if (!isValidUtcDate(date) || !missionId.trim()) {
     return { ok: false, state, reason: "invalid-amount" };
   }
   if (state.claimedRewardIds.includes(id)) return { ok: false, state, reason: "already-claimed" };
+  const prefix = `daily-mission:${date}:`;
+  const claimedToday = state.claimedRewardIds.filter((claim) => claim.startsWith(prefix)).length;
+  if (claimedToday >= ECONOMY_RULES.dailyMissionMaxPerDay) {
+    return { ok: false, state, reason: "limit-reached" };
+  }
   const granted = addCoins(state, ECONOMY_RULES.dailyMissionCoins[difficulty]);
   return { ok: true, state: { ...granted, claimedRewardIds: [...granted.claimedRewardIds, id] } };
 }
 
 function isValidUtcDate(date: string): boolean {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
   const parsed = new Date(`${date}T00:00:00.000Z`);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
 }
@@ -323,10 +328,8 @@ function previousUtcDate(date: string): string {
 }
 
 export function claimDailyLogin(state: EconomyState, date: string): EconomyResult {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) {
-    return { ok: false, state, reason: "invalid-amount" };
-  }
-  if (state.loginLastClaimDate === date) return { ok: false, state, reason: "already-claimed" };
+  if (!isValidUtcDate(date)) return { ok: false, state, reason: "invalid-amount" };
+  if (state.loginClaimedDates.includes(date)) return { ok: false, state, reason: "already-claimed" };
   const nextDay = state.loginLastClaimDate === previousUtcDate(date)
     ? (state.loginCycleDay % 7) + 1
     : 1;
@@ -344,9 +347,7 @@ export function claimDailyLogin(state: EconomyState, date: string): EconomyResul
 }
 
 export function claimDailyChallenge(state: EconomyState, date: string): EconomyResult {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) {
-    return { ok: false, state, reason: "invalid-amount" };
-  }
+  if (!isValidUtcDate(date)) return { ok: false, state, reason: "invalid-amount" };
   const rewardId = `daily-challenge:${date}`;
   if (state.claimedRewardIds.includes(rewardId)) return { ok: false, state, reason: "already-claimed" };
   const streak = state.dailyChallengeLastDate === previousUtcDate(date)
