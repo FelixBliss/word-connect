@@ -16,21 +16,21 @@ export type ComputerProfile = {
 export const COMPUTER_PROFILES: Record<ComputerDifficulty, ComputerProfile> = {
   easy: {
     label: "Easy",
-    answerAccuracy: 0.2,
+    answerAccuracy: 0.25,
     campaignRange: [1, 20],
     openingMs: [1900, 2900],
     thinkMs: [2300, 3400],
   },
   medium: {
     label: "Medium",
-    answerAccuracy: 0.3,
+    answerAccuracy: 0.35,
     campaignRange: [21, 40],
     openingMs: [1550, 2450],
     thinkMs: [1900, 2900],
   },
   hard: {
     label: "Hard",
-    answerAccuracy: 0.4,
+    answerAccuracy: 0.45,
     campaignRange: [41, 80],
     openingMs: [1250, 2100],
     thinkMs: [1550, 2450],
