@@ -320,7 +320,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     const timers: number[] = [];
     let searchTimer = 0;
     let cancelled = false;
-    setMessage(COMPUTER_PROFILES[battleConfig.difficulty].label + " computer is searching for words…");
+    setMessage(COMPUTER_PROFILES[battleConfig.difficulty].label + " computer is thinking…");
 
     const closeAtDeadline = window.setTimeout(() => {
       const current = battleRef.current;
