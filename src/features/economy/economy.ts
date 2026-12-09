@@ -289,7 +289,7 @@ export function claimDailyMission(
   difficulty: MissionDifficulty,
 ): EconomyResult {
   const id = `daily-mission:${date}:${missionId}`;
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !missionId.trim()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !missionId.trim()) {
     return { ok: false, state, reason: "invalid-amount" };
   }
   if (state.claimedRewardIds.includes(id)) return { ok: false, state, reason: "already-claimed" };
@@ -304,7 +304,7 @@ function previousUtcDate(date: string): string {
 }
 
 export function claimDailyLogin(state: EconomyState, date: string): EconomyResult {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) {
     return { ok: false, state, reason: "invalid-amount" };
   }
   if (state.loginLastClaimDate === date) return { ok: false, state, reason: "already-claimed" };
@@ -320,7 +320,7 @@ export function claimDailyLogin(state: EconomyState, date: string): EconomyResul
 }
 
 export function claimDailyChallenge(state: EconomyState, date: string): EconomyResult {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) {
     return { ok: false, state, reason: "invalid-amount" };
   }
   const rewardId = `daily-challenge:${date}`;
@@ -328,7 +328,7 @@ export function claimDailyChallenge(state: EconomyState, date: string): EconomyR
   const streak = state.dailyChallengeLastDate === previousUtcDate(date)
     ? state.dailyChallengeStreak + 1
     : 1;
-  const milestone = ECONOMY_RULES.challengeStreakCoins[streak as keyof typeof ECONOMY_RULES.challengeStreakCoins] ?? 0;
+  const milestone = Object.entries(ECONOMY_RULES.challengeStreakCoins).find(([day]) => Number(day) === streak)?.[1] ?? 0;
   const granted = addCoins(state, ECONOMY_RULES.dailyChallengeCoins + milestone);
   return {
     ok: true,
