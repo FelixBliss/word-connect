@@ -1001,7 +1001,6 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
   max-width: 550px;
   min-width: 0;
   overflow: hidden !important;
-  grid-template-columns: repeat(var(--board-columns), minmax(0, 1fr));
 }
 .app-shell .crossword-cell {
   width: 100%;
