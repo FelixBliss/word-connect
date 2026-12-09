@@ -79,16 +79,16 @@ test("opens representative levels from all three early chapters for testing", as
   await expect(page.locator(".letter-tile")).toHaveCount(5);
 });
 
-test("shows board guidance only when its info icon is tapped", async ({ page }) => {
+test("arena header opens the same sound settings as home and the board has no info icon", async ({ page }) => {
   await page.goto("/");
   await openCampaign(page);
-  const details = page.getByText(/Find every connected word\. Extra valid words earn bonus points/);
-  await expect(details).toHaveCount(0);
-  const info = page.getByRole("button", { name: "Game information" });
-  await info.click();
-  await expect(details).toBeVisible();
-  await info.click();
-  await expect(details).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Game information" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.locator(".home-modal")).toBeVisible();
+  await expect(page.getByText("Sound effects")).toBeVisible();
+  await expect(page.getByText("Music")).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.locator(".home-modal")).toHaveCount(0);
 });
 
 test("letter-wheel drag submits a word and updates live feedback", async ({ page }) => {
