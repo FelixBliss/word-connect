@@ -115,12 +115,12 @@ describe("isolated economy rules", () => {
     expect(claimGameOverAdRecovery(success.state, { id: "success-2", provider: "mock", outcome: "complete", completed: true }).reason).toBe("already-used-recovery");
   });
 
-  it("uses a 25-coin Game Over recovery once per session", () => {
+  it("uses a 250-coin Game Over recovery once per session", () => {
     let state = beginEconomySession({ ...createInitialEconomyState(), coins: 1_000 }, "game-1");
     expect(payZeroStarProgression(state).state.coins).toBe(700);
     const recovery = payGameOverRecovery(state);
     expect(recovery.ok).toBe(true);
-    expect(recovery.state.coins).toBe(975);
+    expect(recovery.state.coins).toBe(750);
     expect(recovery.state.gameOverRecoveryUsed).toBe(true);
     expect(payGameOverRecovery(recovery.state).reason).toBe("already-used-recovery");
     state = beginEconomySession(recovery.state, "game-2");
