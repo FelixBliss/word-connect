@@ -62,7 +62,7 @@ export type EconomyState = {
 export type EconomyResult = {
   ok: boolean;
   state: EconomyState;
-  reason?: "invalid-amount" | "insufficient-coins" | "insufficient-stars" | "already-claimed" | "limit-reached" | "already-owned" | "not-inventory" | "already-purchased-this-session" | "not-verified";
+  reason?: "invalid-amount" | "insufficient-coins" | "insufficient-stars" | "already-claimed" | "limit-reached" | "already-owned" | "not-inventory" | "already-purchased-this-session" | "already-used-recovery" | "not-verified";
 };
 
 export type PerformanceResult = {
