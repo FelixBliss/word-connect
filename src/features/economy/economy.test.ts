@@ -11,6 +11,7 @@ import {
   calculateRequiredPerformance,
   claimChallengeReward,
   claimCoinAdReward,
+  claimGameOverAdRecovery,
   claimDailyChallenge,
   claimDailyLogin,
   claimDailyMission,
@@ -85,15 +86,17 @@ describe("isolated economy rules", () => {
     expect(buyCosmetic(first.state, "nebula").reason).toBe("already-owned");
   });
 
-  it("keeps unused boosters through session changes and consumes only on activation", () => {
+  it("expires unused boosters at session end and consumes activated boosters", () => {
     let state = beginEconomySession({ ...createInitialEconomyState(), coins: 10_000 }, "session-1");
     const bought = buyBooster(state, "automatic-required-answer");
     expect(bought.ok).toBe(true);
-    state = beginEconomySession(bought.state, "session-2");
-    expect(state.boosterInventory["automatic-required-answer"]).toBe(1);
-    const activated = activateBooster(state, "automatic-required-answer");
+    const activated = activateBooster(bought.state, "automatic-required-answer");
     expect(activated.ok).toBe(true);
     expect(activated.state.boosterInventory["automatic-required-answer"]).toBeUndefined();
+    const unused = buyBooster(state, "automatic-required-answer");
+    expect(unused.ok).toBe(true);
+    state = beginEconomySession(unused.state, "session-2");
+    expect(state.boosterInventory["automatic-required-answer"]).toBeUndefined();
   });
 
   it("limits purchase of the same booster to once per session", () => {
@@ -102,6 +105,16 @@ describe("isolated economy rules", () => {
     expect(buyBooster(state, "automatic-required-answer").reason).toBe("already-purchased-this-session");
     state = beginEconomySession(state, "session-2");
     expect(buyBooster(state, "automatic-required-answer").ok).toBe(true);
+  });
+
+  it("allows one Game Over recovery from a completed rewarded ad", () => {
+    const state = beginEconomySession(createInitialEconomyState(), "ad-recovery-session");
+    const failed = claimGameOverAdRecovery(state, { id: "failed-1", provider: "mock", outcome: "fail", completed: false });
+    expect(failed.reason).toBe("not-verified");
+    const success = claimGameOverAdRecovery(state, { id: "success-1", provider: "mock", outcome: "complete", completed: true });
+    expect(success.ok).toBe(true);
+    expect(success.state.gameOverRecoveryUsed).toBe(true);
+    expect(claimGameOverAdRecovery(success.state, { id: "success-2", provider: "mock", outcome: "complete", completed: true }).reason).toBe("already-used-recovery");
   });
 
   it("uses a 25-coin Game Over recovery once per session", () => {
