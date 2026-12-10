@@ -171,6 +171,31 @@ describe("isolated economy rules", () => {
     expect(state.dailyChallengeStreak).toBe(1);
   });
 
+  it("awards each daily challenge streak milestone once and resets after a missed day", () => {
+    let state = createInitialEconomyState();
+    for (let day = 1; day <= 30; day++) {
+      const date = new Date(Date.UTC(2026, 0, day)).toISOString().slice(0, 10);
+      state = claimDailyChallenge(state, date).state;
+    }
+    expect(state.dailyChallengeStreak).toBe(30);
+    expect(state.coins).toBe(30 * 150 + 100 + 300 + 700 + 1_500);
+    state = claimDailyChallenge(state, "2026-02-01").state;
+    expect(state.dailyChallengeStreak).toBe(1);
+    state = claimDailyChallenge(state, "2026-02-02").state;
+    state = claimDailyChallenge(state, "2026-02-03").state;
+    expect(state.coins).toBe(30 * 150 + 100 + 300 + 700 + 1_500 + 3 * 150 + 100);
+  });
+
+  it("restarts the seven-day login cycle after Day 7 without resetting the wallet", () => {
+    let state = createInitialEconomyState();
+    for (let day = 1; day <= 8; day++) {
+      const date = new Date(Date.UTC(2026, 0, day)).toISOString().slice(0, 10);
+      state = claimDailyLogin(state, date).state;
+    }
+    expect(state.loginCycleDay).toBe(1);
+    expect(state.coins).toBe(20 + 30 + 40 + 50 + 60 + 80 + 120 + 20);
+  });
+
   it("credits coin ads only from completed receipts and enforces a weekly cap", () => {
     let state = createInitialEconomyState();
     const receipt = (id: string, outcome: "complete" | "fail" | "cancel" = "complete") => ({
