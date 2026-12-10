@@ -681,7 +681,8 @@ function MusicToggle() {
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
-  const [save, setSave] = useState<SaveData>(loadSave);\n  const [economy] = useState<EconomyState>(() => loadEconomy(localStorage));
+  const [save, setSave] = useState<SaveData>(loadSave);
+  const [economy] = useState<EconomyState>(() => loadEconomy(localStorage));
   const [config, setConfig] = useState<GameConfig | null>(null);
   const [returnToLevels, setReturnToLevels] = useState(false);
   const [returnToLevelsMode, setReturnToLevelsMode] = useState<"campaign" | "timer">("campaign");
@@ -733,7 +734,8 @@ export default function App() {
       setConfig(null);
     }
   };
-  useEffect(() => { persistSave(save); }, [save]);\n  useEffect(() => { persistEconomy(localStorage, economy); }, [economy]);
+  useEffect(() => { persistSave(save); }, [save]);
+  useEffect(() => { persistEconomy(localStorage, economy); }, [economy]);
   // Badges unlock automatically during play. Newly earned ones show a short banner.
   const [badgeToast, setBadgeToast] = useState<string | null>(null);
   useEffect(() => {
