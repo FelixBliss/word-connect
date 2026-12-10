@@ -26,6 +26,20 @@ describe("economy persistence", () => {
     expect(normalized.gameOverRecoveryUsed).toBe(false);
   });
 
+
+  it("persists first-use assistance history across reloads", () => {
+    const storage = memoryStorage();
+    const state = loadEconomy(storage);
+    persistEconomy(storage, {
+      ...state,
+      firstFreeAssistanceUseClaimed: { hint: true, meaning: false, reshuffle: true },
+    });
+    const reloaded = loadEconomy(storage);
+    expect(reloaded.firstFreeAssistanceUseClaimed).toEqual({
+      hint: true, meaning: false, reshuffle: true,
+    });
+  });
+
   it("persists a complete versioned state", () => {
     const storage = memoryStorage();
     const state = loadEconomy(storage);
