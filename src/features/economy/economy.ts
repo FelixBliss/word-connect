@@ -215,7 +215,7 @@ export function recordLevelStars(
 
 export function beginEconomySession(state: EconomyState, sessionId: string): EconomyState {
   if (!sessionId.trim() || state.currentSessionId === sessionId) return state;
-  return { ...state, currentSessionId: sessionId, boosterPurchasesThisSession: [], gameOverRecoveryUsed: false };
+  return { ...state, currentSessionId: sessionId, boosterInventory: {}, boosterPurchasesThisSession: [], gameOverRecoveryUsed: false };
 }
 
 export function buyStars(state: EconomyState, count: number): EconomyResult {
@@ -287,6 +287,30 @@ export function activateBooster(state: EconomyState, boosterId: BoosterId): Econ
   if (quantity === 1) delete boosterInventory[id];
   else boosterInventory[id] = quantity - 1;
   return { ok: true, state: { ...state, boosterInventory } };
+}
+
+export type GameOverAdReceipt = {
+  id: string;
+  provider: string;
+  outcome: "complete" | "fail" | "cancel";
+  completed: boolean;
+};
+
+export function claimGameOverAdRecovery(state: EconomyState, receipt: GameOverAdReceipt): EconomyResult {
+  if (!receipt.completed || receipt.outcome !== "complete" || !receipt.id.trim()) {
+    return { ok: false, state, reason: "not-verified" };
+  }
+  if (state.gameOverRecoveryUsed) return { ok: false, state, reason: "already-used-recovery" };
+  const claimId = `game-over-ad:${receipt.provider}:${receipt.id}`;
+  if (state.claimedRewardIds.includes(claimId)) return { ok: false, state, reason: "already-claimed" };
+  return {
+    ok: true,
+    state: {
+      ...state,
+      gameOverRecoveryUsed: true,
+      claimedRewardIds: [...state.claimedRewardIds, claimId],
+    },
+  };
 }
 
 export function payZeroStarProgression(state: EconomyState): EconomyResult {
