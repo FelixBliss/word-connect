@@ -98,7 +98,7 @@ export function LevelsScreen({ current, starsByLevel, onBack, onPlay }: LevelsSc
                         <button
                           type="button"
                           className={"level-node is-" + state}
-                          aria-label={planet + ", level " + level + ", " + label}
+                          aria-label={"Level " + level + ", " + label}
                           aria-current={state === "current" ? "step" : undefined}
                           onClick={() => onPlay(level)}
                         >
