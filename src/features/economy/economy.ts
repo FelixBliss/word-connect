@@ -24,8 +24,8 @@ export const ECONOMY_RULES = {
   dailyLoginCoins: [20, 30, 40, 50, 60, 80, 120],
   dailyMissionCoins: { easy: 20, medium: 30, hard: 40 },
   dailyMissionMaxPerDay: 3,
-  dailyChallengeCoins: 100,
-  challengeStreakCoins: { 3: 50, 7: 150, 14: 350, 30: 750 },
+  dailyChallengeCoins: 150,
+  challengeStreakCoins: { 3: 100, 7: 300, 14: 700, 30: 1_500 },
 } as const;
 
 export type BoosterId = string;
@@ -154,6 +154,27 @@ export function replayCoinReward(eligibleCoins: number, replayCompleted: boolean
 /** Replay rewards enter the wallet only after the caller confirms successful completion. */
 export function awardReplayCoins(state: EconomyState, eligibleCoins: number, replayCompleted: boolean): EconomyState {
   return addCoins(state, replayCoinReward(eligibleCoins, replayCompleted));
+}
+
+/** Idempotent replay award. A replay ID may be credited only once after completion. */
+export function claimReplayCoins(
+  state: EconomyState,
+  replayId: string,
+  eligibleCoins: number,
+  replayCompleted: boolean,
+): EconomyResult {
+  const id = replayId.trim();
+  if (!replayCompleted) return { ok: true, state };
+  if (!id) return { ok: false, state, reason: "invalid-amount" };
+  const claimId = `replay:${id}`;
+  if (state.claimedRewardIds.includes(claimId)) {
+    return { ok: false, state, reason: "already-claimed" };
+  }
+  const granted = addCoins(state, replayCoinReward(eligibleCoins, true));
+  return {
+    ok: true,
+    state: { ...granted, claimedRewardIds: [...granted.claimedRewardIds, claimId] },
+  };
 }
 
 /**
