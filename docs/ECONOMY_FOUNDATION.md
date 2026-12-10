@@ -21,7 +21,7 @@ These are the latest proposed simulation values, not final product approval:
 - Booster: 10,000 coins.
 - Daily login cycle: 20, 30, 40, 50, 60, 80, 120 coins.
 - Daily missions: 20 / 30 / 40 coins for easy / medium / hard.
-- Daily challenge: 100 coins; independent challenge streak bonuses at 3 / 7 / 14 / 30 days: 50 / 150 / 350 / 750 coins.
+- Daily challenge: 150 coins (later assistant proposal; not user-approved); independent streak bonuses proposed at 3 / 7 / 14 / 30 days: 100 / 300 / 700 / 1,500 coins (not user-approved).
 
 ## Important invariants
 
@@ -58,7 +58,7 @@ The current working recovery and progression prices are **250 coins** and **300 
 | Three coin rewarded ads (500 × 3) | 1,500 / week |
 | **Total before gameplay and replay earnings** | **3,430 / week** |
 
-Without rewarded ads, the same theoretical ceiling is 1,930 coins per week. At the full ceiling, a player could pay for approximately 11 zero-star progression fees or 13 Game Over recoveries in a week. This is a potential inflation risk: the 500-coin ad reward alone is greater than either fee, and daily sources make the two fees relatively easy to recover. These figures need play-session and retention simulation before they are locked.
+Without rewarded ads, the same theoretical ceiling is 1,930 coins per week. The earlier 3,430/week estimate was incorrect because it used the older 100-coin daily challenge and lower streak proposal. With the later 150-coin challenge proposal, a first seven-day streak window could reach 3,980 coins before gameplay (400 login + 630 missions + 1,050 challenges + 400 day-3/day-7 streak milestones + 1,500 ads). A window containing the proposed 30-day milestone could be higher. These are theoretical maxima, not expected earnings, and the rewards are unapproved candidates. The 500-coin ad reward alone is twice the 250-coin recovery fee; this creates an inflation risk that requires simulation before any values are locked.
 
 ### Integration blockers found during repository review
 
@@ -72,3 +72,72 @@ Without rewarded ads, the same theoretical ceiling is 1,930 coins per week. At t
 ### Release gate
 
 Do not connect the candidate balance to the live wallet, campaign progression, hint system, stores, or ad provider until the currency relationship, star-rating contract, and reward idempotency are resolved. Preserve offline play, preserve existing saves, and keep real ad SDKs out of the development simulator.
+
+
+## Earlier economy decisions recovered — supersede conflicting assumptions above
+
+### Currency separation
+
+- **Coins, gems, and stars are separate balances.** Do not merge the existing hint-credit wallet into coins, convert existing credits, or silently replace any existing save data.
+- The existing credits system was explicitly frozen. Keep its current code and save data untouched.
+- The previously documented **30-gem hint cost** must not be overwritten by the new coin economy.
+- The economy module currently persists coins and spendable stars under its own key. It does not own or migrate the existing credits or gem balances.
+
+### Stage 1 — daily rewards
+
+User-confirmed structure:
+- Progressive daily login rewards.
+- Login progression requires consecutive calendar days; a missed day resets the login cycle to Day 1.
+- The coin wallet carries forward when the login cycle resets.
+- The seven-day login cycle restarts after Day 7.
+- A fixed daily challenge, plus coin streak rewards.
+- A scaled coin-to-star exchange is the accepted direction, but the exact conversion schedule/rate is unresolved.
+
+Later assistant-proposed values (not user-approved):
+- Login: 20 / 30 / 40 / 50 / 60 / 80 / 120 coins.
+- Daily challenge: 150 coins.
+- Challenge streak milestones: 3 / 7 / 14 / 30 consecutive days = 100 / 300 / 700 / 1,500 coins, each milestone once per streak.
+- Daily missions: 20 / 30 / 40 coins for easy / medium / hard, maximum three missions per day.
+- Coin rewarded ads: 500 coins, maximum three per week.
+
+The domain constants may model these proposals for isolated tests, but they must remain explicitly provisional until the user approves the complete balance.
+
+### Stage 2 — stars and assistance
+
+User-confirmed direction:
+- Spendable stars are used for Destiny gameplay and assistance features.
+- Stars can be exchanged when the player chooses; the exact coin-to-star conversion schedule is not finalized.
+- Hint, Meaning, and Reshuffle each have a first-ever free use per account; that history persists across levels, sessions, and app restarts.
+- Cosmetics are purchased with coins, not stars.
+
+Assistant-proposed, not final:
+- Subsequent assistance use could cost 1 star on the second use, 2 on the third, 3 on the fourth, and 4 on the fifth.
+- The exact Destiny price/progression rule is not finalized.
+- A flat 1,000-coin price per star in this foundation is only a placeholder proposal and does not implement the accepted scaled conversion.
+
+The 30-gem hint cost and first-ever-free/star-cost assistance rule have not been safely reconciled in the current repository. Do not charge a player both gems and stars for the same action, and do not change the existing hint path until the rule is reconciled.
+
+### Stage 3 — game economy
+
+User-confirmed:
+- One-time first-opening grant: 50 coins. Reopening must retain the balance and must not grant another 50.
+- Difficulty-based mistake allowance.
+- One Game Over recovery opportunity.
+- Normal offline play remains available.
+- At Game Over, the player can recover through the paid path or a completed rewarded ad; no free restart or borrowing.
+- The later 250-coin Game Over recovery and 300-coin zero-star progression values are the current working balance baseline.
+
+Assistant-proposed / not fully approved:
+- Required word +10 coins; bonus word +5; wrong submission −10 performance coins.
+- Coin ad reward 500, maximum three per week (later proposal).
+- Replay reward 10% of eligible earnings.
+- Exact mistake counts (5 / 4 / 3 / 2), reward values, and coin-to-star pricing remain subject to calibration.
+- Cosmetics are coin-priced; store package pricing is not finalized.
+
+### Campaign rating compatibility blocker
+
+The current campaign save path guarantees at least one star for a completed level. Its existing two- and three-star thresholds are based on 120% and 150% of base score. The isolated economy helper instead permits zero stars using a 50% / 70% / 100% scale. The zero-star 300-coin progression fee therefore cannot yet be connected to campaign progression without changing the established scoring contract. Do not silently replace the existing campaign star rules.
+
+### Corrected implementation gate
+
+Keep coins, gems, and stars separate; leave credits untouched; preserve existing save keys and balances; do not charge both gems and stars for one assistance action; do not wire the zero-star progression fee until the campaign rating contract is resolved; and do not publish provisional daily reward or conversion values as approved economy rules.
