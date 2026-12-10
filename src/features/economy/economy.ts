@@ -416,16 +416,28 @@ export function claimDailyChallenge(state: EconomyState, date: string): EconomyR
   };
 }
 
-/** Coin ads are credited only when the host confirms completion; recovery ads are separate. */
+export type CoinAdReceipt = {
+  id: string;
+  provider: string;
+  outcome: "complete" | "fail" | "cancel";
+  completed: boolean;
+};
+
+/**
+ * Coin ads are credited only from a completed adapter receipt, never a caller boolean.
+ * The development app currently supplies mock receipts only; a production provider
+ * must be added as a separately verified adapter before release.
+ */
 export function claimCoinAdReward(
   state: EconomyState,
-  adReceiptId: string,
+  receipt: CoinAdReceipt,
   weekKey: string,
-  verifiedComplete: boolean,
 ): EconomyResult {
-  if (!verifiedComplete) return { ok: false, state, reason: "not-verified" };
-  if (!adReceiptId.trim() || !weekKey.trim()) return { ok: false, state, reason: "invalid-amount" };
-  const rewardId = `coin-ad:${adReceiptId}`;
+  if (!receipt.completed || receipt.outcome !== "complete" || !receipt.id.trim() || !receipt.provider.trim()) {
+    return { ok: false, state, reason: "not-verified" };
+  }
+  if (!weekKey.trim()) return { ok: false, state, reason: "invalid-amount" };
+  const rewardId = `coin-ad:${receipt.provider}:${receipt.id}`;
   if (state.claimedRewardIds.includes(rewardId)) return { ok: false, state, reason: "already-claimed" };
   const used = state.coinAdWeekKey === weekKey ? state.coinAdsThisWeek : 0;
   if (used >= ECONOMY_RULES.coinAdWeeklyLimit) return { ok: false, state, reason: "limit-reached" };
