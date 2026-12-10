@@ -83,6 +83,18 @@ describe("shared-wheel puzzle generation", () => {
     expect(puzzles.map((puzzle) => puzzle.campaignLevel)).toEqual(Array.from({ length: 80 }, (_, index) => index + 1));
     expect(new Set(puzzles.map((puzzle) => [...puzzle.letters].sort().join(""))).size).toBe(80);
     expect(new Set(puzzles.map((puzzle) => [...puzzle.requiredWords].sort().join("|"))).size).toBe(80);
+    const wordFrequency = new Map<string, number>();
+    for (const puzzle of puzzles) {
+      for (const word of puzzle.requiredWords) wordFrequency.set(word, (wordFrequency.get(word) ?? 0) + 1);
+    }
+    expect(Math.max(...wordFrequency.values())).toBeLessThanOrEqual(3);
+    for (let first = 0; first < puzzles.length; first++) {
+      for (let second = first + 1; second < puzzles.length; second++) {
+        const firstWords = new Set(puzzles[first].requiredWords);
+        const shared = puzzles[second].requiredWords.filter((word) => firstWords.has(word));
+        expect(shared.length, `levels ${first + 1} and ${second + 1} share too many required answers`).toBeLessThanOrEqual(2);
+      }
+    }
     for (const puzzle of puzzles) expect(validatePuzzle(puzzle)).toEqual([]);
     expect(puzzles).toEqual(Array.from({ length: 80 }, (_, index) => createCampaignPuzzle(index + 1)));
   }, 20000);
