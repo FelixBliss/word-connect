@@ -1,0 +1,43 @@
+/* Word Battle: setup and result screens. Colors follow the existing game palette. */
+.battle-setup { display: flex; flex-direction: column; gap: 18px; padding: 20px 16px; min-height: 100%; color: #fff; }
+.battle-setup-header { display: flex; align-items: center; gap: 12px; }
+.battle-setup-header h2 { margin: 2px 0 0; font-size: 22px; font-weight: 950; letter-spacing: .4px; }
+.battle-setup-header .modes-kicker { font-size: 10px; font-weight: 900; letter-spacing: 1.4px; color: #ffc75e; }
+.battle-group { margin: 0; padding: 0; border: 0; min-width: 0; }
+.battle-group legend { margin-bottom: 8px; font-size: 11px; font-weight: 900; letter-spacing: 1px; color: #b8b5dc; text-transform: uppercase; }
+.battle-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.battle-option { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; border: 1px solid #3b3f72; border-radius: 12px; background: #151a36; color: #fff; text-align: left; }
+.battle-option strong { font-size: 15px; font-weight: 900; }
+.battle-option small { color: #b8b5dc; font-size: 11px; line-height: 1.4; }
+.battle-option.selected { border-color: #ffc75e; background: #262447; box-shadow: 0 0 0 1px #ffc75e inset; }
+.battle-option:focus-visible, .battle-start:focus-visible, .battle-result button:focus-visible { outline: 2px solid #ffe3a0; outline-offset: 2px; }
+.battle-note { margin: 0; color: #c5c2df; font-size: 13px; line-height: 1.5; }
+.battle-start { margin-top: auto; padding: 14px 20px; border: 1px solid #ffe3a0; border-radius: 12px; background: linear-gradient(105deg, #ffdc83, #ffc75f); color: #30203a; font-weight: 950; letter-spacing: 1px; }
+
+.battle-result { position: fixed; z-index: 1200; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; background: #080d20ed; color: #fff; }
+.battle-result-card { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(100%, 420px); max-height: 100%; overflow-y: auto; text-align: center; }
+.battle-eyebrow { font-size: 10px; font-weight: 900; letter-spacing: 1.6px; color: #b8b5dc; }
+.battle-headline { font-size: 28px; font-weight: 950; letter-spacing: 1px; color: #ffc75e; }
+.battle-headline.computer { color: #c9c6ff; }
+.battle-headline.draw { color: #fff; }
+.battle-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.battle-side { padding: 12px; border: 1px solid #3b3f72; border-radius: 12px; background: #151a36; text-align: left; }
+.battle-side h3 { margin: 0 0 4px; font-size: 12px; font-weight: 900; letter-spacing: 1px; }
+.battle-side p { margin: 0 0 8px; color: #c5c2df; font-size: 12px; }
+.battle-words { display: flex; flex-wrap: wrap; gap: 4px; }
+.battle-words span { padding: 3px 6px; border-radius: 6px; background: #262447; font-size: 11px; font-weight: 800; letter-spacing: .4px; }
+.battle-words em { color: #8e8bb5; font-size: 11px; }
+.battle-actions { display: flex; gap: 10px; margin-top: 6px; }
+.battle-actions button { padding: 13px 18px; border: 1px solid #ffe3a0; border-radius: 12px; background: linear-gradient(105deg, #ffdc83, #ffc75f); color: #30203a; font-weight: 950; letter-spacing: 1px; }
+.battle-actions button.secondary { border-color: #3b3f72; background: #151a36; color: #fff; }
+
+.battle-score { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; color: #b8b5dc; font-size: 10px; font-weight: 900; letter-spacing: .7px; }
+.battle-score span:last-child { color: #c9c6ff; }
+.battle-turn { padding: 3px 10px; border-radius: 999px; background: #262447; color: #ffc75e; font-variant-numeric: tabular-nums; }
+.battle-turn.computer { color: #c9c6ff; }
+.battle-thinking { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: #b8b5dc; font-size: 10px; font-weight: 800; letter-spacing: .6px; }
+.battle-thinking i { width: 5px; height: 5px; border-radius: 50%; background: #c9c6ff; animation: battle-dot 1.2s ease-in-out infinite; }
+.battle-thinking i:nth-child(2) { animation-delay: .15s; }
+.battle-thinking i:nth-child(3) { animation-delay: .3s; }
+@keyframes battle-dot { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .battle-thinking i { animation: none; opacity: .7; } }

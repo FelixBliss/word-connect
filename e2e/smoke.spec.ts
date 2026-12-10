@@ -169,7 +169,7 @@ test("opens a campaign solo level with a valid required-word set", async ({ page
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
   await page.getByRole("button", { name: /level 1, current campaign level/i }).click();
-  await expect(page.locator(".progress-copy strong")).toContainText(/2|3/);
+  await expect(page.locator(".progress-copy strong")).toHaveText(/^0\/[2-7]$/);
 });
 
 test("opens the daily challenge with a valid required-word set", async ({ page }) => {
@@ -227,6 +227,17 @@ test("supports touch-pointer drags across adjacent wheel tiles", async ({ page }
   await session.detach();
 });
 
+
+test("shuffle changes wheel order without losing or duplicating letter tiles", async ({ page }) => {
+  await page.goto("/");
+  await openCampaign(page);
+  const tiles = page.locator(".wheel-wrap .letter-tile");
+  const before = await tiles.evaluateAll((items) => items.map((item) => item.getAttribute("data-tile-id")));
+  await page.getByRole("button", { name: "Shuffle letters" }).click();
+  await expect.poll(() => tiles.evaluateAll((items) => items.map((item) => item.getAttribute("data-tile-id")))).not.toEqual(before);
+  const after = await tiles.evaluateAll((items) => items.map((item) => item.getAttribute("data-tile-id")));
+  expect([...after].sort()).toEqual([...before].sort());
+});
 
 test("ignores a second finger while the first finger controls the letter wheel", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -292,21 +303,57 @@ test("keeps the complete game arena inside a phone viewport without scrolling", 
 });
 
 
-test("keeps computer and friend modes unavailable until their full gameplay loops are ready", async ({ page }) => {
+test("opens and completes a turn-based computer battle while friend mode stays unavailable", async ({ page }) => {
+  test.setTimeout(45000);
   await page.goto("/");
   await openModes(page);
 
-  const computer = page.getByRole("button", { name: /play with computer, coming soon/i });
+  const computer = page.getByRole("button", { name: /play with computer/i });
   await expect(computer).toBeVisible();
-  await expect(computer).toBeDisabled();
-  await expect(computer.locator(".soon-ribbon")).toHaveText("COMING SOON");
-  await expect(computer).toContainText("Turn-based opponent in development");
+  await expect(computer).toBeEnabled();
+  await computer.click();
 
-  const friend = page.getByRole("button", { name: /play with friend, coming soon/i });
-  await expect(friend).toBeVisible();
-  await expect(friend).toBeDisabled();
+  await expect(page.getByRole("heading", { name: "Choose your opponent" })).toBeVisible();
+  const difficultyChoices = page.getByRole("radio", { name: /^(easy|medium|hard)/i });
+  await expect(difficultyChoices).toHaveCount(3);
+  await page.getByRole("radio", { name: /^easy/i }).click();
+  await page.getByRole("radio", { name: /^10 seconds/i }).click();
+  await page.getByRole("button", { name: "START MATCH" }).click();
+
+  await expect(page.locator(".arena-title")).toContainText("VS COMPUTER");
+  await expect(page.locator(".game-layout")).toHaveAttribute("data-campaign-level", /^(?:[1-9]|1\d|20)$/);
+  await expect(page.locator(".battle-turn")).toContainText("YOUR TURN");
+  await expect(page.locator(".battle-turn")).toContainText("10s");
+
+  // Let the player's turn expire; the computer must then take its own turn and finish the match.
+  await expect(page.locator(".battle-turn")).toContainText("COMPUTER", { timeout: 15000 });
+  await expect(page.locator(".battle-thinking")).toBeVisible();
+  const resultPanel = page.getByRole("alert").filter({ hasText: "MATCH COMPLETE" });
+  await expect(resultPanel).toBeVisible({ timeout: 20000 });
+  await expect(resultPanel.getByRole("button", { name: "REMATCH" })).toBeVisible();
+  await expect(resultPanel.getByRole("button", { name: "BACK TO HOME" })).toBeVisible();
+  const computerResult = resultPanel.locator(".battle-side").nth(1);
+  await expect(computerResult.locator(".battle-words")).toBeVisible();
+  // An empty computer turn is a valid, intentionally calibrated outcome.
+
 });
 
+
+test("Timer reuses the exact same campaign question as Solo", async ({ page }) => {
+  await page.goto("/");
+  await openModes(page);
+  await page.getByRole("button", { name: /solo/i }).click();
+  await page.getByRole("button", { name: /^Level 21,/i }).click();
+  const soloPuzzleId = await page.locator(".game-layout").getAttribute("data-puzzle-id");
+  expect(soloPuzzleId).toBe("campaign-21");
+
+  await page.locator(".back-home").click();
+  await page.getByRole("button", { name: "Back to modes" }).click();
+  await page.getByRole("button", { name: /^Timer/i }).click();
+  await page.getByRole("button", { name: /^Level 21,/i }).click();
+  await expect(page.locator(".arena-title")).toContainText("TIMER");
+  await expect(page.locator(".game-layout")).toHaveAttribute("data-puzzle-id", soloPuzzleId!);
+});
 
 test("timer mode reaches the time-up state and offers retry and exit", async ({ page }) => {
   // Accelerate only one-second intervals so the 45–105 second game clock can be tested quickly.

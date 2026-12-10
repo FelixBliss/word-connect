@@ -24,6 +24,9 @@ function lastSevenDays(completed: string[], today: string) {
 import { createGame, submitTilePath, updateTilePath, type GameState } from "./game/engine";
 import { createCampaignPuzzle, createPuzzle } from "./features/puzzle/generator";
 import { shuffleTiles } from "./features/puzzle/shuffle";
+import { closeBattleTurn, createBattle, submitBattleWord, turnMilliseconds, type BattleState, type BattleTurnSeconds } from "./features/battle/battle";
+import { advanceComputerTurnSearch, COMPUTER_PROFILES, createComputerTurnPlan, createComputerTurnSearch, getComputerCampaignLevel, type ComputerDifficulty } from "./features/battle/computer";
+import { BattleResult, BattleSetupScreen } from "./screens/BattleScreens";
 import { buildCrosswordLayout } from "./features/board/crossword";
 import { vocabulary } from "./features/vocabulary/catalog";
 import { buildVocabularyIndex } from "./features/vocabulary/normalize";
@@ -39,8 +42,9 @@ import { musicEnabled, setMusicEnabled, startMusic } from "./audio/music";
 import { currentStreak, recordFoundWords, parseSave, recordDailyCompletion, recordLevelCompletion, rateLevelPerformance, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
 
 type PlayMode = "campaign" | "daily" | "computer" | "timer";
-type GameConfig = { mode: PlayMode; level?: number; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5 | 6; requiredCount?: 3 | 4 | 5 | 6 | 7 };
-type HomePanel = "modes" | "levels" | "words" | "daily" | "rewards" | "settings" | null;
+type BattleConfig = { difficulty: ComputerDifficulty; turnSeconds: BattleTurnSeconds };
+type GameConfig = { mode: PlayMode; battle?: BattleConfig; level?: number; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5 | 6; requiredCount?: 3 | 4 | 5 | 6 | 7 };
+type HomePanel = "modes" | "battle" | "levels" | "words" | "daily" | "rewards" | "settings" | null;
 const registers: VocabularyRegister[] = ["General", "Medical", "School", "Market"];
 const difficulties: Difficulty[] = ["Beginner", "Intermediate", "Advanced", "Expert"];
 const wordIndex = buildVocabularyIndex(vocabulary);
@@ -75,6 +79,10 @@ function createSoloPuzzle(options: Parameters<typeof createPuzzle>[0]) {
 }
 
 function puzzleFor(config: GameConfig, level: number) {
+  if (config.mode === "computer") {
+    const selectedLevel = getComputerCampaignLevel(config.battle?.difficulty ?? "medium", Math.random);
+    return createCampaignPuzzle(selectedLevel);
+  }
   if (config.mode === "daily") {
     const date = new Date().toISOString().slice(0, 10);
     const seed = hashSeed("word-connect-daily-" + date);
@@ -85,6 +93,7 @@ function puzzleFor(config: GameConfig, level: number) {
       seed,
     });
   }
+  // Campaign and Timer intentionally reuse the same deterministic 80-level puzzle.
   return createCampaignPuzzle(level);
 }
 
@@ -176,7 +185,8 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
           <button className="feature-card reward-card" onClick={() => setPanel("rewards")}><span className="feature-icon">♜</span><strong>REWARDS</strong></button>
         </nav>
       </section>
-      {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={80} onBack={closePanel} onSelect={(mode) => { setLevelSelectionMode(mode === "solo" ? "campaign" : "timer"); setPanel("levels"); }} /></div>
+      {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={80} onBack={closePanel} onSelect={(mode) => { if (mode === "play-with-computer") { setPanel("battle"); return; } setLevelSelectionMode(mode === "solo" ? "campaign" : "timer"); setPanel("levels"); }} /></div>
+        : panel === "battle" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Play with computer setup"><BattleSetupScreen onBack={() => setPanel("modes")} onStart={(difficulty, turnSeconds) => start({ mode: "computer", battle: { difficulty, turnSeconds } })} /></div>
         : panel === "words" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Found words"><FoundWordsScreen entries={foundWords} onBack={closePanel} /></div>
         : panel === "levels" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose a level"><LevelsScreen current={level} starsByLevel={starsByLevel} onBack={() => setPanel("modes")} onPlay={(chosen) => start({ mode: levelSelectionMode, level: chosen })} /></div>
         : panel === "rewards" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Rewards"><RewardsScreen stars={stars} credits={credits} badges={badges} onBack={closePanel} /></div>
@@ -213,7 +223,7 @@ const positions = (count: number) => Array.from({ length: count }, (_, index) =>
   return { left: (50 + Math.cos(angle) * 40) + "%", top: (50 + Math.sin(angle) * 40) + "%" };
 });
 
-function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initialTimerSeconds, credits, onCredits, onLevelComplete, onDailyComplete, onWordFound }: { credits: number; onCredits: (delta: number) => void; onAbandon: () => void; onTimerComplete: (remainingSeconds: number, score: number, baseScore: number) => void; initialTimerSeconds?: number; onWordFound: (word: string) => void; config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number, baseScore: number) => void; onDailyComplete: (score: number, missionComplete: boolean) => void }) {
+function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initialTimerSeconds, credits, onCredits, onLevelComplete, onDailyComplete, onWordFound, onRematch }: { onRematch: () => void; credits: number; onCredits: (delta: number) => void; onAbandon: () => void; onTimerComplete: (remainingSeconds: number, score: number, baseScore: number) => void; initialTimerSeconds?: number; onWordFound: (word: string) => void; config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number, baseScore: number) => void; onDailyComplete: (score: number, missionComplete: boolean) => void }) {
   const [puzzle] = useState(() => puzzleFor(config, level));
   const [game, setGame] = useState<GameState>(() => createGame(puzzle));
   const gameRef = useRef(game);
@@ -243,7 +253,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     frame = window.requestAnimationFrame(animate);
     return () => window.cancelAnimationFrame(frame);
   }, [game.completed, earnedCoins]);
-  const leaveGame = () => { if (!game.completed) onAbandon(); onHome(); };
+  const leaveGame = () => { if (!game.completed && config.mode !== "computer") onAbandon(); onHome(); };
   // Timer mode: 15 seconds per required word, and the clock stops when the puzzle is complete or lost.
   const timerTotal = config.mode === "timer" ? (initialTimerSeconds ?? timeBudget(puzzle.requiredWords.length)) : 0;
   const [timeLeft, setTimeLeft] = useState(timerTotal);
@@ -258,10 +268,107 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   useEffect(() => {
     if (config.mode === "timer" && timeLeft === 0 && !game.completed) setTimerLost(true);
   }, [config.mode, timeLeft, game.completed]);
-  const [computerFound, setComputerFound] = useState(0);
-  const [computerLost, setComputerLost] = useState(false);
-  const computerLostRef = useRef(false);
-  computerLostRef.current = computerLost;
+  // Word Battle (Play with Computer). The player's words stay in `game`; `battle` owns turns and the computer's side.
+  const battleConfig = config.mode === "computer" ? config.battle ?? null : null;
+  const battleTurnMs = battleConfig ? turnMilliseconds(battleConfig.turnSeconds) : 0;
+  const [battle, setBattle] = useState<BattleState | null>(() => battleConfig ? createBattle(puzzle, battleConfig.turnSeconds) : null);
+  const computerMatchSeedRef = useRef((Math.random() * 0xffffffff) >>> 0);
+  const battleRef = useRef(battle);
+  const playerTurnStartRef = useRef(window.performance.now());
+  const computerTurnStartRef = useRef(0);
+  const [clock, setClock] = useState(() => window.performance.now());
+  const battlePhase = battle?.phase;
+  const commitBattle = (next: BattleState) => {
+    const previous = battleRef.current;
+    if (previous && previous.phase !== next.phase && next.phase === "computer-turn") computerTurnStartRef.current = window.performance.now();
+    battleRef.current = next;
+    setBattle(next);
+  };
+  const battleInputOpen = () => {
+    const current = battleRef.current;
+    if (!current) return !gameRef.current.completed;
+    return current.phase === "player-turn" && window.performance.now() - playerTurnStartRef.current < battleTurnMs;
+  };
+  const closePlayerTurn = () => {
+    const current = battleRef.current;
+    if (!current || current.phase !== "player-turn") return;
+    activePointerId.current = null;
+    dragging.current = false;
+    pathRef.current = [];
+    setSelected([]);
+    const player = gameRef.current;
+    commitBattle(closeBattleTurn({
+      ...current,
+      sides: { ...current.sides, player: { foundRequired: player.foundRequired, foundBonus: player.foundBonus, score: player.score } },
+    }));
+  };
+  useEffect(() => {
+    if (!battleConfig || battlePhase === "finished") return;
+    const id = window.setInterval(() => {
+      const now = window.performance.now();
+      setClock(now);
+      if (battleRef.current?.phase === "player-turn" && now - playerTurnStartRef.current >= battleTurnMs) closePlayerTurn();
+    }, 100);
+    return () => window.clearInterval(id);
+    // closePlayerTurn only reads refs and stable setters, so the interval is keyed by phase and turn length.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [battlePhase, battleTurnMs, !!battleConfig]);
+  useEffect(() => {
+    if (!battleConfig || battlePhase !== "computer-turn") return;
+    // Search only puzzle data, in small slices that yield to rendering between batches.
+    const search = createComputerTurnSearch(puzzle, battleConfig.difficulty, battleConfig.turnSeconds, computerMatchSeedRef.current);
+    const timers: number[] = [];
+    let searchTimer = 0;
+    let cancelled = false;
+    setMessage(COMPUTER_PROFILES[battleConfig.difficulty].label + " computer is thinking…");
+
+    const closeAtDeadline = window.setTimeout(() => {
+      const current = battleRef.current;
+      if (current?.phase === "computer-turn") commitBattle(closeBattleTurn(current));
+    }, turnMilliseconds(battleConfig.turnSeconds));
+    timers.push(closeAtDeadline);
+
+    const searchSlice = () => {
+      if (cancelled) return;
+      const current = battleRef.current;
+      if (!current || current.phase !== "computer-turn") return;
+      const elapsed = window.performance.now() - computerTurnStartRef.current;
+      if (elapsed >= turnMilliseconds(battleConfig.turnSeconds)) return;
+
+      const complete = advanceComputerTurnSearch(search, 1, elapsed);
+      if (!complete) {
+        searchTimer = window.setTimeout(searchSlice, 0);
+        return;
+      }
+
+      const plan = createComputerTurnPlan(search, elapsed);
+      for (const step of plan) {
+        timers.push(window.setTimeout(() => {
+          const active = battleRef.current;
+          if (!active || active.phase !== "computer-turn") return;
+          const turnElapsed = window.performance.now() - computerTurnStartRef.current;
+          commitBattle(submitBattleWord(active, "computer", step.word, turnElapsed).state);
+        }, Math.max(0, step.atMs - elapsed)));
+      }
+    };
+
+    searchTimer = window.setTimeout(searchSlice, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(searchTimer);
+      timers.forEach((timer) => window.clearTimeout(timer));
+    };
+    // The effect runs once per computer turn; commitBattle only touches refs and setState.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [battlePhase]);
+  // Board locks: during battle only the player's turn accepts input; otherwise the puzzle's completion locks it.
+  const boardLocked = battle ? battle.phase !== "player-turn" : game.completed;
+  const shownProgress = battle?.phase === "computer-turn"
+    ? battle.sides.computer
+    : { foundRequired: game.foundRequired, foundBonus: game.foundBonus };
+  const battleSeconds = battle && battle.phase !== "finished"
+    ? Math.ceil(Math.max(0, (battle.phase === "computer-turn" ? computerTurnStartRef.current : playerTurnStartRef.current) + battleTurnMs - clock) / 1000)
+    : 0;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [meaningOpen, setMeaningOpen] = useState(false);
   const wheelRef = useRef<HTMLDivElement>(null);
@@ -281,6 +388,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
 
   const finishWord = () => {
     if (!dragging.current || timerLostRef.current) return;
+    if (battleRef.current && !battleInputOpen()) { closePlayerTurn(); return; }
     dragging.current = false;
     const path = pathRef.current;
     pathRef.current = [];
@@ -303,7 +411,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     }
     if (result.status === "required") {
       setLastFound(result.word);
-      setMessage(result.completed ? "Every required word found. Level complete!" : result.word + " discovered · +" + result.score + " points");
+      setMessage(result.completed
+        ? (battleRef.current ? "Every required word found. Keep searching for bonus words until time runs out." : "Every required word found. Level complete!")
+        : result.word + " discovered · +" + result.score + " points");
       playSfx(result.completed ? "complete" : "found");
       if (navigator.vibrate) navigator.vibrate(result.completed ? [18, 35, 24] : 12);
     } else if (result.status === "bonus") {
@@ -319,29 +429,15 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   };
 
   useEffect(() => {
-    if (config.mode !== "computer" || game.completed || computerLost) return;
-    const timer = window.setInterval(() => {
-      setComputerFound((count) => {
-        const next = count + 1;
-        if (next >= game.puzzle.requiredWords.length) {
-          setComputerLost(true);
-          return game.puzzle.requiredWords.length;
-        }
-        return next;
-      });
-    }, 8500);
-    return () => window.clearInterval(timer);
-  }, [config.mode, game.completed, computerLost, game.puzzle.requiredWords.length]);
-
-  useEffect(() => {
-    if (game.completed && !completedRef.current) {
+    if (game.completed && !completedRef.current && !battleConfig) {
       completedRef.current = true;
       setMessage("Puzzle complete. Your next level is ready.");
     }
   }, [game.completed]);
 
   const beginWord = (id: string) => {
-    if (gameRef.current.completed || computerLostRef.current || dragging.current) return;
+    if (battleRef.current ? !battleInputOpen() : gameRef.current.completed) return;
+    if (dragging.current) return;
     setLastFound("");
     setMeaningOpen(false);
     dragging.current = true;
@@ -433,8 +529,6 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     setLastFound("");
     setHintCount(0);
     setEarnedCoins(0);
-    setComputerFound(0);
-    setComputerLost(false);
     setTimerLost(false);
     setTimeLeft(timerTotal);
     completedRef.current = false;
@@ -449,22 +543,23 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       <header className="topbar arena-topbar">
         <button className="back-home" onClick={leaveGame} aria-label="Back to home"><BackIcon /></button>
         <button className="arena-settings" onClick={() => setSettingsOpen(true)} aria-label="Settings" aria-haspopup="dialog"><GearIcon /></button>
-        <h1 className="arena-title">{config.mode === "campaign" ? `LEVEL ${level}` : config.mode === "daily" ? "DAILY" : config.mode === "computer" ? "VS COMPUTER" : config.mode === "timer" ? "TIMER" : "WORD ADVENTURE"}</h1>
+        <h1 className="arena-title">{config.mode === "campaign" ? `LEVEL ${level}` : config.mode === "daily" ? "DAILY" : config.mode === "computer" ? "VS COMPUTER · " + (battleConfig ? COMPUTER_PROFILES[battleConfig.difficulty].label.toUpperCase() : "") : config.mode === "timer" ? "TIMER" : "WORD ADVENTURE"}</h1>
         <div className="coin-pill" aria-label={`${credits} coins`}><CoinIcon /><span>{credits}</span></div>
       </header>
-      <section className="game-layout" aria-label={config.mode + " " + game.puzzle.register.toUpperCase() + " " + game.puzzle.difficulty.toUpperCase()}>
+      <section className="game-layout" data-campaign-level={puzzle.campaignLevel} data-puzzle-id={puzzle.id} aria-label={config.mode + " " + game.puzzle.register.toUpperCase() + " " + game.puzzle.difficulty.toUpperCase()}>
         
         <section className="progress-card" aria-label="Puzzle progress">
-          <div className="progress-copy"><strong>{game.foundRequired.length}<i>/</i>{game.puzzle.requiredWords.length}</strong></div>
+          <div className="progress-copy"><strong>{shownProgress.foundRequired.length}<i>/</i>{game.puzzle.requiredWords.length}</strong></div>
           <div className="progress-track"><span style={{ width: percent + "%" }} /></div>
-          {config.mode === "computer" && <div className="computer-race" aria-label={`Computer progress: ${computerFound} of ${game.puzzle.requiredWords.length} words`}><span>YOU {game.foundRequired.length}/{game.puzzle.requiredWords.length}</span><span>CPU {computerFound}/{game.puzzle.requiredWords.length}</span></div>}
+          {battle && <div className="battle-score" aria-label={`You ${game.score} points, computer ${battle.sides.computer.score} points`}><span>YOU {game.score}</span><span className={"battle-turn" + (battle.phase === "computer-turn" ? " computer" : "")} role="timer" aria-label={battle.phase === "finished" ? "Match over" : `${battle.phase === "computer-turn" ? "Computer" : "Your"} time left ${battleSeconds} seconds`}>{battle.phase === "finished" ? "FULL TIME" : (battle.phase === "computer-turn" ? "COMPUTER" : "YOUR TURN") + " · " + battleSeconds + "s"}</span><span>CPU {battle.sides.computer.score}</span></div>}
+          {battle?.phase === "computer-turn" && <div className="battle-thinking" role="status"><i /><i /><i />Computer is thinking</div>}
         </section>
         <section className="word-panel crossword-panel">
           <div className="section-heading">{config.mode === "timer" && <span className={"timer-chip" + (timeLeft <= 10 ? " low" : "")} aria-label={`Time left ${formatTime(timeLeft)}`}>{formatTime(timeLeft)}</span>}<span className="board-count">{game.foundRequired.length}/{game.puzzle.requiredWords.length} words</span><span className="bonus-chip" aria-label={"Bonus words found: " + game.foundBonus.length}>Bonus {game.foundBonus.length}</span></div>
           {crossword ? <div className="crossword-stage" aria-label="Interconnected word board. Shared letters are single junction tiles.">
             <div className="crossword-board" style={{ "--cols": crossword.width, "--rows": crossword.height } as CSSProperties}>
               {crossword.cells.map((cell) => {
-                const revealed = cell.wordIds.some((word) => game.foundRequired.includes(word));
+                const revealed = cell.wordIds.some((word) => shownProgress.foundRequired.includes(word));
                 const junction = cell.wordIds.length > 1;
                 return <div
                   className={"crossword-cell " + (revealed ? "revealed" : "hidden-letter") + (junction ? " junction" : "")}
@@ -477,16 +572,16 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
             </div>
           </div> : <div className="crossword-error" role="status">This puzzle could not form a connected word board.</div>}
           <div className="discovered-word-list" aria-label="Discovered required words">
-            {game.foundRequired.map((word) => <span key={word}>{word}</span>)}
+            {shownProgress.foundRequired.map((word) => <span key={word}>{word}</span>)}
           </div>
           {config.mode === "daily" && <p className="mission-line"><strong>Mission: {missionFor(todayUtc()).text}</strong><span>{Math.min(game.foundBonus.length, missionFor(todayUtc()).target)}/{missionFor(todayUtc()).target} bonus words</span></p>}
-          {game.foundBonus.length > 0 && <div className="bonus-row"><span>✦ BONUS WORDS</span>{game.foundBonus.map((word) => <b key={word}>{word}</b>)}</div>}
+          {shownProgress.foundBonus.length > 0 && <div className="bonus-row"><span>✦ BONUS WORDS</span>{shownProgress.foundBonus.map((word) => <b key={word}>{word}</b>)}</div>}
         </section>
         <section className="wheel-section">
           <div className="wheel-row">
             <div className="side-dock side-left" role="group" aria-label="Hint and shuffle">
-              <button className="dock-btn dock-hint" onClick={revealHint} disabled={game.completed || computerLost || credits < HINT_COST} aria-label={`Hint, costs ${HINT_COST} credits`}><HintIcon /><span className="dock-badge" aria-hidden="true">{hintsAvailable(credits)}</span><span className="dock-label">Hint</span></button>
-              <button className="dock-btn dock-shuffle" onClick={shuffle} disabled={game.completed || computerLost} aria-label="Shuffle letters"><ShuffleIcon /><span className="dock-label">Shuffle</span></button>
+              <button className="dock-btn dock-hint" onClick={revealHint} disabled={boardLocked || credits < HINT_COST} aria-label={`Hint, costs ${HINT_COST} credits`}><HintIcon /><span className="dock-badge" aria-hidden="true">{hintsAvailable(credits)}</span><span className="dock-label">Hint</span></button>
+              <button className="dock-btn dock-shuffle" onClick={shuffle} disabled={boardLocked} aria-label="Shuffle letters"><ShuffleIcon /><span className="dock-label">Shuffle</span></button>
             </div>
           <div className="wheel-wrap" ref={wheelRef}>
             <svg className="wheel-gutter" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" className="gutter-glow" /><circle cx="50" cy="50" r="40" className="gutter-track" /></svg>
@@ -498,7 +593,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
               const active = selected.includes(tile.id);
               return <button className={"letter-tile " + (active ? "active" : "")} style={{ left: pos.left, top: pos.top }} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
                 onClick={(event) => {
-                  if (event.detail !== 0 || game.completed) return;
+                  if (event.detail !== 0 || boardLocked) return;
                   const next = [...pathRef.current, tile.id];
                   pathRef.current = next;
                   setSelected(next);
@@ -508,22 +603,29 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           </div>
             <div className="side-dock side-right" role="group" aria-label="Meaning and restart">
               <button className="dock-btn dock-meaning" onClick={() => setMeaningOpen((open) => !open)} disabled={!foundEntry} aria-label="Show word meaning" aria-expanded={meaningOpen}><DefinitionIcon /><span className="dock-label">Meaning</span></button>
-              <button className="dock-btn dock-reset" onClick={reset} aria-label="Restart puzzle"><RestartIcon /><span className="dock-label">Restart</span></button>
+              <button className="dock-btn dock-reset" onClick={reset} disabled={!!battle} aria-label="Restart puzzle"><RestartIcon /><span className="dock-label">Restart</span></button>
             </div>
           </div>
           <div className={"feedback " + (game.completed ? "success" : "")} role="status">{message}</div>
           {hint && <div className="hint-message">💡 {hint}</div>}
           {foundEntry && meaningOpen && <div className="word-learning"><strong>{foundEntry.spelling}</strong>{(foundEntry.meanings.length ? foundEntry.meanings : [foundEntry.definition]).map((meaning, index) => <span key={index}>{foundEntry.meanings.length > 1 ? `${index + 1}. ` : ""}{meaning}</span>)}<small>{foundEntry.example}</small></div>}
         </section>
-        {game.completed && <Confetti />}
+        {game.completed && !battle && <Confetti />}
         {timerLost && <div role="alert" className="computer-result"><strong>TIME'S UP</strong><span>Every word gets {SECONDS_PER_WORD} seconds. Try the puzzle again.</span><button onClick={reset}>TRY AGAIN</button><button onClick={onHome}>BACK TO LEVELS</button></div>}
-        {computerLost && <div role="alert" className="computer-result"><strong>THE COMPUTER WON</strong><span>It found all the words first. Try another round.</span><button onClick={onHome}>BACK TO MODES</button></div>}
-        {game.completed && (() => {
+        {battle?.phase === "finished" && battle.outcome && <BattleResult
+          outcome={battle.outcome}
+          requiredTotal={game.puzzle.requiredWords.length}
+          player={{ label: "YOU", words: [...battle.sides.player.foundRequired, ...battle.sides.player.foundBonus], score: battle.sides.player.score, requiredFound: battle.sides.player.foundRequired.length }}
+          computer={{ label: "COMPUTER · " + COMPUTER_PROFILES[battleConfig?.difficulty ?? "medium"].label.toUpperCase(), words: [...battle.sides.computer.foundRequired, ...battle.sides.computer.foundBonus], score: battle.sides.computer.score, requiredFound: battle.sides.computer.foundRequired.length }}
+          onRematch={onRematch}
+          onHome={onHome}
+        />}
+        {game.completed && !battle && (() => {
           const baseScore = game.puzzle.requiredWords.reduce((sum, word) => sum + word.length * 10, 0);
           const missionComplete = config.mode === "daily" && missionDone(missionFor(todayUtc()), progressFrom(game.foundBonus));
           const starsEarned = Math.min(3, Math.max(1, rateLevelPerformance(game.score, baseScore))) as 1 | 2 | 3;
           const victoryEyebrow = config.mode === "daily" ? "DAILY CHALLENGE COMPLETE" : config.mode === "timer" ? "TIMER LEVEL COMPLETE" : `LEVEL ${String(level).padStart(2, "0")} COMPLETE`;
-          const continueLabel = config.mode === "daily" ? "COLLECT REWARDS" : config.mode === "computer" ? "FINISH" : "CONTINUE";
+          const continueLabel = config.mode === "daily" ? "COLLECT REWARDS" : "CONTINUE";
           const continueGame = () => {
             if (config.mode === "timer") onTimerComplete(timeLeft, game.score, baseScore);
             else if (config.mode === "daily") onDailyComplete(game.score, missionComplete);
@@ -581,6 +683,7 @@ export default function App() {
   const [returnToLevels, setReturnToLevels] = useState(false);
   const [returnToLevelsMode, setReturnToLevelsMode] = useState<"campaign" | "timer">("campaign");
   const [timerRemaining, setTimerRemaining] = useState<number | undefined>(undefined);
+  const [rematchCount, setRematchCount] = useState(0);
   const startGame = (next: GameConfig) => {
     setReturnToLevels(false);
     setReturnToLevelsMode("campaign");
@@ -652,7 +755,7 @@ export default function App() {
   if (showSplash) return <ConnectSplash onComplete={() => setShowSplash(false)} />;
   if (!config) return <>{toastEl}<HomeScreen completedDaily={save.completedDaily} credits={save.credits} badges={badgeStatus} missionCompleted={save.missionDates.includes(todayUtc())} foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} openLevelsOnMount={returnToLevels} initialLevelMode={returnToLevelsMode}  /></>;
   const activeLevel = config.mode === "campaign" || config.mode === "timer" ? (config.level ?? save.campaignLevel) : 1;
-  return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel} config={config} level={activeLevel} initialTimerSeconds={config.mode === "timer" ? timerRemaining : undefined} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onHome={() => { const returnToMap = config.mode === "campaign" || config.mode === "timer"; setReturnToLevels(returnToMap); if (returnToMap) setReturnToLevelsMode(config.mode as "campaign" | "timer"); setConfig(null); }} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}  /></>;
+  return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel + "-" + rematchCount} onRematch={() => setRematchCount((count) => count + 1)} config={config} level={activeLevel} initialTimerSeconds={config.mode === "timer" ? timerRemaining : undefined} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onHome={() => { const returnToMap = config.mode === "campaign" || config.mode === "timer"; setReturnToLevels(returnToMap); if (returnToMap) setReturnToLevelsMode(config.mode as "campaign" | "timer"); setConfig(null); }} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}  /></>;
 }
 
 function GearIcon() {
