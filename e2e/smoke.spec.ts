@@ -509,3 +509,24 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
     expect(report.cellsInside, `${viewport.name} every board cell is inside the board area`).toBe(true);
   }
 });
+
+
+test("campaign level page groups all 80 levels into the four planetary chapters", async ({ page }) => {
+  await page.goto("/");
+  await openModes(page);
+  await page.getByRole("button", { name: /solo/i }).click();
+
+  await expect(page.getByRole("heading", { name: "Choose your planet" })).toBeVisible();
+  for (const [planet, start, end] of [
+    ["Mercury", 1, 20],
+    ["Venus", 21, 40],
+    ["Earth", 41, 60],
+    ["Mars", 61, 80],
+  ] as const) {
+    const chapter = page.locator(".planet-chapter").filter({ has: page.getByRole("heading", { name: planet, exact: true }) });
+    await expect(chapter).toBeVisible();
+    await expect(chapter.locator(".level-node")).toHaveCount(20);
+    await expect(chapter.getByText(new RegExp("LEVELS " + start + "–" + end))).toBeVisible();
+  }
+  await expect(page.locator(".level-node")).toHaveCount(80);
+});
