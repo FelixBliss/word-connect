@@ -45,6 +45,11 @@ export function normalizeEconomyState(value: unknown): EconomyState {
     currentSessionId: typeof raw.currentSessionId === "string" ? raw.currentSessionId : "",
     boosterPurchasesThisSession: Array.isArray(raw.boosterPurchasesThisSession) ? raw.boosterPurchasesThisSession.filter((id): id is string => typeof id === "string") : [],
     gameOverRecoveryUsed: raw.gameOverRecoveryUsed === true,
+    firstFreeAssistanceUseClaimed: {
+      hint: raw.firstFreeAssistanceUseClaimed?.hint === true,
+      meaning: raw.firstFreeAssistanceUseClaimed?.meaning === true,
+      reshuffle: raw.firstFreeAssistanceUseClaimed?.reshuffle === true,
+    },
   };
 }
 
