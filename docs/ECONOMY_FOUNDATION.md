@@ -80,8 +80,9 @@ Do not connect the candidate balance to the live wallet, campaign progression, h
 
 - **Coins, gems, and stars are separate balances.** Do not merge the existing hint-credit wallet into coins, convert existing credits, or silently replace any existing save data.
 - The existing credits system was explicitly frozen. Keep its current code and save data untouched.
-- The previously documented **30-gem hint cost** must not be overwritten by the new coin economy.
-- The economy module currently persists coins and spendable stars under its own key. It does not own or migrate the existing credits or gem balances.
+- A prior design decision specified a **30-gem hint cost** and separate gem/star balances; do not overwrite that design with the coin economy.
+- Important repository mismatch: current `src/features/credits/credits.ts` and `src/App.tsx` implement the live Hint button using the separate `credits` wallet at 5 credits per hint. There is no gem wallet or 30-gem hint implementation in the current codebase. The credits system was frozen; do not change it or silently claim it is the gem implementation.
+- The economy module currently persists coins and spendable stars under its own key. It does not own or migrate the existing credits or any gem balance.
 
 ### Stage 1 — daily rewards
 
@@ -115,7 +116,7 @@ Assistant-proposed, not final:
 - The exact Destiny price/progression rule is not finalized.
 - A flat 1,000-coin price per star in this foundation is only a placeholder proposal and does not implement the accepted scaled conversion.
 
-The 30-gem hint cost and first-ever-free/star-cost assistance rule have not been safely reconciled in the current repository. Do not charge a player both gems and stars for the same action, and do not change the existing hint path until the rule is reconciled.
+The prior 30-gem hint design, current 5-credit Hint implementation, and first-ever-free/star-cost assistance rule have not been safely reconciled. Do not charge a player both gems and stars (or credits) for the same action, and do not change the existing hint path until the rule is reconciled.
 
 ### Stage 3 — game economy
 
