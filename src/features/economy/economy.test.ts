@@ -12,6 +12,7 @@ import {
   claimChallengeReward,
   claimCoinAdReward,
   claimGameOverAdRecovery,
+  claimFirstFreeAssistanceUse,
   claimDailyChallenge,
   claimReplayCoins,
   claimDailyLogin,
@@ -108,6 +109,21 @@ describe("isolated economy rules", () => {
     expect(buyBooster(state, "automatic-required-answer").reason).toBe("already-purchased-this-session");
     state = beginEconomySession(state, "session-2");
     expect(buyBooster(state, "automatic-required-answer").ok).toBe(true);
+  });
+
+
+  it("grants one persistent first-use entitlement per assistance type without spending currency", () => {
+    const initial = { ...createInitialEconomyState(), coins: 90, spendableStars: 4 };
+    const firstHint = claimFirstFreeAssistanceUse(initial, "hint");
+    expect(firstHint.ok).toBe(true);
+    expect(firstHint.state.firstFreeAssistanceUseClaimed.hint).toBe(true);
+    expect(firstHint.state.coins).toBe(90);
+    expect(firstHint.state.spendableStars).toBe(4);
+    expect(claimFirstFreeAssistanceUse(firstHint.state, "hint").reason).toBe("already-claimed");
+    const meaning = claimFirstFreeAssistanceUse(firstHint.state, "meaning");
+    expect(meaning.ok).toBe(true);
+    expect(meaning.state.firstFreeAssistanceUseClaimed.meaning).toBe(true);
+    expect(meaning.state.firstFreeAssistanceUseClaimed.reshuffle).toBe(false);
   });
 
   it("allows one Game Over recovery from a completed rewarded ad", () => {
