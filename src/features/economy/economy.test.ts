@@ -86,17 +86,15 @@ describe("isolated economy rules", () => {
     expect(buyCosmetic(first.state, "nebula").reason).toBe("already-owned");
   });
 
-  it("expires unused boosters at session end and consumes activated boosters", () => {
+  it("preserves unused purchased boosters across sessions and consumes only on activation", () => {
     let state = beginEconomySession({ ...createInitialEconomyState(), coins: 10_000 }, "session-1");
     const bought = buyBooster(state, "automatic-required-answer");
     expect(bought.ok).toBe(true);
-    const activated = activateBooster(bought.state, "automatic-required-answer");
+    state = beginEconomySession(bought.state, "session-2");
+    expect(state.boosterInventory["automatic-required-answer"]).toBe(1);
+    const activated = activateBooster(state, "automatic-required-answer");
     expect(activated.ok).toBe(true);
     expect(activated.state.boosterInventory["automatic-required-answer"]).toBeUndefined();
-    const unused = buyBooster(state, "automatic-required-answer");
-    expect(unused.ok).toBe(true);
-    state = beginEconomySession(unused.state, "session-2");
-    expect(state.boosterInventory["automatic-required-answer"]).toBeUndefined();
   });
 
   it("limits purchase of the same booster to once per session", () => {
