@@ -13,6 +13,7 @@ import {
   claimCoinAdReward,
   claimGameOverAdRecovery,
   claimDailyChallenge,
+  claimReplayCoins,
   claimDailyLogin,
   claimDailyMission,
   createInitialEconomyState,
@@ -46,6 +47,10 @@ describe("isolated economy rules", () => {
     expect(replayCoinReward(100, true)).toBe(10);
     expect(awardReplayCoins(state, 100, false).coins).toBe(15);
     expect(awardReplayCoins(state, 100, true).coins).toBe(25);
+    const replay = claimReplayCoins(state, "level-1-run-2", 100, true);
+    expect(replay.ok).toBe(true);
+    expect(replay.state.coins).toBe(25);
+    expect(claimReplayCoins(replay.state, "level-1-run-2", 100, true).reason).toBe("already-claimed");
   });
 
   it("rates only required-word performance and applies wrong-answer penalties", () => {
@@ -146,7 +151,7 @@ describe("isolated economy rules", () => {
     expect(first.state.coins).toBe(20);
     expect(claimDailyMission(first.state, "2026-12-01", "find-five", "easy").reason).toBe("already-claimed");
     expect(claimDailyMission(first.state, "2026-12-01", "complete-two", "medium").state.coins).toBe(50);
-    expect(ECONOMY_RULES.dailyMissionCoins.hard).toBe(40);
+    expect(ECONOMY_RULES.dailyMissionCoins.hard).toBe(40);\n    expect(ECONOMY_RULES.dailyChallengeCoins).toBe(150);\n    expect(ECONOMY_RULES.challengeStreakCoins).toEqual({ 3: 100, 7: 300, 14: 700, 30: 1_500 });
     let capped = first.state;
     capped = claimDailyMission(capped, "2026-12-01", "complete-two", "medium").state;
     capped = claimDailyMission(capped, "2026-12-01", "mistake-free", "hard").state;
@@ -158,7 +163,7 @@ describe("isolated economy rules", () => {
     for (let day = 1; day <= 3; day++) {
       state = claimDailyChallenge(state, `2026-12-0${day}`).state;
     }
-    expect(state.coins).toBe(3 * 100 + 50);
+    expect(state.coins).toBe(3 * 150 + 100);
     expect(claimDailyChallenge(state, "2026-12-03").reason).toBe("already-claimed");
     state = claimDailyChallenge(state, "2026-12-05").state;
     expect(state.dailyChallengeStreak).toBe(1);
