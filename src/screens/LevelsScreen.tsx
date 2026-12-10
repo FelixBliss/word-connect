@@ -1,5 +1,5 @@
 import "./modes.css";
-import { CAMPAIGN_LEVELS, levelState, levelSpec, type CampaignPlanet } from "../features/modes/levels";
+import { CAMPAIGN_LEVELS, levelState, type CampaignPlanet } from "../features/modes/levels";
 import { ModeIcon } from "../components/ModeIcon";
 import { CosmosStars } from "../components/CosmosStars";
 
