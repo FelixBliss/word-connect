@@ -151,7 +151,9 @@ describe("isolated economy rules", () => {
     expect(first.state.coins).toBe(20);
     expect(claimDailyMission(first.state, "2026-12-01", "find-five", "easy").reason).toBe("already-claimed");
     expect(claimDailyMission(first.state, "2026-12-01", "complete-two", "medium").state.coins).toBe(50);
-    expect(ECONOMY_RULES.dailyMissionCoins.hard).toBe(40);\n    expect(ECONOMY_RULES.dailyChallengeCoins).toBe(150);\n    expect(ECONOMY_RULES.challengeStreakCoins).toEqual({ 3: 100, 7: 300, 14: 700, 30: 1_500 });
+    expect(ECONOMY_RULES.dailyMissionCoins.hard).toBe(40);
+    expect(ECONOMY_RULES.dailyChallengeCoins).toBe(150);
+    expect(ECONOMY_RULES.challengeStreakCoins).toEqual({ 3: 100, 7: 300, 14: 700, 30: 1_500 });
     let capped = first.state;
     capped = claimDailyMission(capped, "2026-12-01", "complete-two", "medium").state;
     capped = claimDailyMission(capped, "2026-12-01", "mistake-free", "hard").state;
