@@ -99,7 +99,7 @@ function puzzleFor(config: GameConfig, level: number) {
   return createCampaignPuzzle(level);
 }
 
-function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missionCompleted, streak, foundWords, credits, badges, completedDaily, openLevelsOnMount, initialLevelMode }: { initialLevelMode: "campaign" | "timer"; openLevelsOnMount: boolean; completedDaily: string[]; coins: number; credits: number; badges: { id: string; title: string; description: string; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; streak: number; foundWords: FoundWordEntry[] }) {
+function HomeScreen({ onPlay, level, stars, coins, starsByLevel, dailyCompleted, missionCompleted, streak, foundWords, credits, badges, completedDaily, openLevelsOnMount, initialLevelMode }: { initialLevelMode: "campaign" | "timer"; openLevelsOnMount: boolean; completedDaily: string[]; coins: number; credits: number; badges: { id: string; title: string; description: string; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; streak: number; foundWords: FoundWordEntry[] }) {
   const todaysMission = missionFor(todayUtc());
   const [panel, setPanel] = useState<HomePanel>(openLevelsOnMount ? "levels" : null);
   const [levelSelectionMode, setLevelSelectionMode] = useState<"campaign" | "timer">(initialLevelMode);
@@ -157,6 +157,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
       <CosmosStars />
       <header className="home-topbar">
         <div className="star-counter"><span className="gold-star">★</span><strong>{stars}</strong></div>
+        <div className="coin-wallet-pill" aria-label={`${coins} coins`}><CoinIcon /><strong>{coins}</strong></div>
         <button className="home-settings" aria-label="Settings" onClick={() => setPanel("settings")}>⚙</button>
       </header>
       <section className="home-hero">
