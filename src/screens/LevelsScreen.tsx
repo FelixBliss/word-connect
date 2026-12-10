@@ -1,5 +1,5 @@
 import "./modes.css";
-import { CAMPAIGN_LEVELS, levelState } from "../features/modes/levels";
+import { CAMPAIGN_LEVELS, levelState, levelSpec, type CampaignPlanet } from "../features/modes/levels";
 import { ModeIcon } from "../components/ModeIcon";
 import { CosmosStars } from "../components/CosmosStars";
 
@@ -12,6 +12,13 @@ export type LevelsScreenProps = {
 };
 
 type Point = { x: number; y: number };
+
+const PLANETS: { planet: CampaignPlanet; start: number; end: number; difficulty: string; wheel: string; description: string }[] = [
+  { planet: "Mercury", start: 1, end: 20, difficulty: "BEGINNER", wheel: "3-LETTER WHEEL", description: "Your journey begins with the first letter challenges." },
+  { planet: "Venus", start: 21, end: 40, difficulty: "INTERMEDIATE", wheel: "4-LETTER WHEEL", description: "Build longer words and sharpen your connections." },
+  { planet: "Earth", start: 41, end: 60, difficulty: "ADVANCED", wheel: "5-LETTER WHEEL", description: "Explore more combinations across a wider wheel." },
+  { planet: "Mars", start: 61, end: 80, difficulty: "EXPERT", wheel: "6-LETTER WHEEL", description: "Take on the most demanding campaign puzzles." },
+];
 
 function smoothRoute(points: Point[]): string {
   if (points.length < 2) return "";
@@ -32,55 +39,80 @@ function smoothRoute(points: Point[]): string {
 
 export function LevelsScreen({ current, starsByLevel, onBack, onPlay }: LevelsScreenProps) {
   const finished = current > CAMPAIGN_LEVELS;
-  const levels = Array.from({ length: CAMPAIGN_LEVELS }, (_, index) => {
-    const level = index + 1;
-    const row = Math.floor(index / 5);
-    const offset = index % 5;
-    const column = row % 2 === 0 ? offset : 4 - offset;
-    const stars = starsByLevel[String(level)] ?? 0;
-    const state = level < current || stars > 0 ? "done" : levelState(level, current);
-    return { level, row, column, state, stars };
-  });
-  const points = levels.map(({ row, column }) => ({ x: 50 + column * 100, y: 50 + row * 100 }));
-  const path = smoothRoute(points);
+  const totalEarned = Object.values(starsByLevel).reduce((sum, value) => sum + value, 0);
 
   return (
     <section className="modes levels" aria-labelledby="levels-title">
       <CosmosStars />
       <header className="modes-header">
         <button type="button" className="modes-back" aria-label="Back to modes" onClick={onBack}><ModeIcon id="back" size={23} /></button>
-        <div><span className="modes-kicker">SOLO CAMPAIGN · 4 CHAPTERS</span><h2 id="levels-title">Cosmic journey</h2></div>
+        <div><span className="modes-kicker">SOLO CAMPAIGN · 4 PLANETS</span><h2 id="levels-title">Choose your planet</h2></div>
       </header>
 
-      <p className="levels-summary">{finished ? "All 80 campaign levels completed" : "Campaign progress · Level " + Math.min(current, CAMPAIGN_LEVELS) + " of " + CAMPAIGN_LEVELS}</p>
-      <p className="levels-test-note">All 80 destinations are open for testing. Campaign progress is tracked separately.</p>
+      <div className="levels-overview">
+        <p className="levels-summary">{finished ? "All 80 campaign levels completed" : "Campaign progress · Level " + Math.min(current, CAMPAIGN_LEVELS) + " of " + CAMPAIGN_LEVELS}</p>
+        <span className="levels-star-total" aria-label={totalEarned + " campaign stars"}>★ {totalEarned}</span>
+      </div>
+      <p className="levels-test-note">Explore all 80 levels. Your actual campaign progress is saved separately.</p>
 
-      <div className="level-map" aria-label="Cosmic path through all 80 campaign levels">
-        <svg className="level-route" viewBox="0 0 500 1600" preserveAspectRatio="none" aria-hidden="true">
-          <path className="level-route-shadow" d={path} />
-          <path className="level-route-line" d={path} />
-          <path className="level-route-glow" d={path} />
-        </svg>
-        <div className="level-grid">
-          {levels.map(({ level, row, column, state, stars }) => {
-            const label = state === "done"
-              ? "completed; replay any time"
-              : state === "current" ? "current campaign level" : "unlocked for testing";
-            return (
-              <div className="level-stop" key={level} style={{ gridColumn: column + 1, gridRow: row + 1 }}>
-                <button
-                  type="button"
-                  className={"level-node is-" + state}
-                  aria-label={"Level " + level + ", " + label}
-                  onClick={() => onPlay(level)}
-                >
-                  <strong>{level}</strong>
-                </button>
-                {stars > 0 && <span className="level-stars" aria-label={stars + " stars earned"}>{"★".repeat(Math.min(3, stars))}</span>}
+      <div className="planet-chapters">
+        {PLANETS.map(({ planet, start, end, difficulty, wheel, description }) => {
+          const chapterLevels = Array.from({ length: end - start + 1 }, (_, index) => {
+            const level = start + index;
+            const row = Math.floor(index / 5);
+            const offset = index % 5;
+            const column = row % 2 === 0 ? offset : 4 - offset;
+            const stars = starsByLevel[String(level)] ?? 0;
+            const state = level < current || stars > 0 ? "done" : levelState(level, current);
+            return { level, row, column, state, stars };
+          });
+          const points = chapterLevels.map(({ row, column }) => ({ x: 50 + column * 100, y: 50 + row * 100 }));
+          const path = smoothRoute(points);
+          const completed = chapterLevels.filter(({ state }) => state === "done").length;
+
+          return (
+            <section className={"planet-chapter planet-" + planet.toLowerCase()} key={planet} aria-labelledby={"planet-" + planet.toLowerCase()}>
+              <header className="planet-heading">
+                <div className="planet-orb" aria-hidden="true"><span /></div>
+                <div className="planet-title-group">
+                  <span className="planet-kicker">{difficulty} · LEVELS {start}–{end}</span>
+                  <h3 id={"planet-" + planet.toLowerCase()}>{planet}</h3>
+                  <p>{description}</p>
+                </div>
+                <div className="planet-progress"><strong>{completed}/20</strong><small>cleared</small></div>
+              </header>
+              <div className="planet-meta"><span>{wheel}</span><span>{completed === 20 ? "CHAPTER COMPLETE" : "20 LEVELS"}</span></div>
+              <div className="level-map" aria-label={planet + " chapter, levels " + start + " to " + end}>
+                <svg className="level-route" viewBox="0 0 500 400" preserveAspectRatio="none" aria-hidden="true">
+                  <path className="level-route-shadow" d={path} />
+                  <path className="level-route-line" d={path} />
+                  <path className="level-route-glow" d={path} />
+                </svg>
+                <div className="level-grid">
+                  {chapterLevels.map(({ level, column, row, state, stars }) => {
+                    const label = state === "done"
+                      ? "completed; replay any time"
+                      : state === "current" ? "current campaign level" : "available for testing";
+                    return (
+                      <div className="level-stop" key={level} style={{ gridColumn: column + 1, gridRow: row + 1 }}>
+                        <button
+                          type="button"
+                          className={"level-node is-" + state}
+                          aria-label={planet + ", level " + level + ", " + label}
+                          aria-current={state === "current" ? "step" : undefined}
+                          onClick={() => onPlay(level)}
+                        >
+                          <strong>{level}</strong>
+                        </button>
+                        {stars > 0 && <span className="level-stars" aria-label={stars + " stars earned"}>{"★".repeat(Math.min(3, stars))}</span>}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            );
-          })}
-        </div>
+            </section>
+          );
+        })}
       </div>
     </section>
   );
