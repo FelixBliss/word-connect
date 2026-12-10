@@ -15,8 +15,10 @@ export type MockAdReceipt = {
 };
 
 export type MockAdOptions = {
-  outcome?: MockAdOutcome;
+  /** Test harness control. The UI should use the AbortSignal to cancel playback. */
+  outcome?: Exclude<MockAdOutcome, "cancel">;
   durationMs?: number;
+  signal?: AbortSignal;
   onTick?: (remainingMs: number) => void;
 };
 
@@ -27,21 +29,35 @@ export function playMockRewardedAd(options: MockAdOptions = {}): Promise<MockAdR
   const outcome = options.outcome ?? "complete";
 
   return new Promise((resolve) => {
-    const startedAt = Date.now();
-    const tick = () => {
-      const remainingMs = Math.max(0, durationMs - (Date.now() - startedAt));
-      options.onTick?.(remainingMs);
-      if (remainingMs > 0) {
-        globalThis.setTimeout(tick, Math.min(100, remainingMs));
-        return;
-      }
-      const completed = outcome === "complete";
+    const receiptId = () => "mock-reward-" + (++receiptSequence);
+    const finish = (completed: boolean): void => {
+      if (timer !== undefined) globalThis.clearTimeout(timer);
+      options.signal?.removeEventListener("abort", abort);
       resolve({
-        id: "mock-reward-" + (++receiptSequence),
+        id: receiptId(),
         provider: "mock",
         completed,
         completedAt: completed ? Date.now() : null,
       });
+    };
+    const abort = () => finish(false);
+    let timer: ReturnType<typeof globalThis.setTimeout> | undefined;
+    const startedAt = Date.now();
+
+    if (options.signal?.aborted) {
+      finish(false);
+      return;
+    }
+    options.signal?.addEventListener("abort", abort, { once: true });
+
+    const tick = () => {
+      const remainingMs = Math.max(0, durationMs - (Date.now() - startedAt));
+      options.onTick?.(remainingMs);
+      if (remainingMs === 0) {
+        finish(outcome === "complete");
+        return;
+      }
+      timer = globalThis.setTimeout(tick, Math.min(100, remainingMs));
     };
     tick();
   });
