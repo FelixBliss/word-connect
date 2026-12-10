@@ -487,7 +487,7 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
       return {
         noScroll: document.documentElement.scrollHeight <= window.innerHeight + 1,
         header: box(".arena-topbar"),
-        coins: box(".coin-pill"),
+        coins: box(".credit-pill"),
         progress: box(".progress-card"),
         stage,
         wheel: box(".wheel-wrap"),
