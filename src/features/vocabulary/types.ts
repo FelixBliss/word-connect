@@ -23,6 +23,8 @@ export type VocabularyFilter = {
 export type PuzzleDefinition = {
   id: string;
   seed: number;
+  /** Stable campaign source level when this puzzle comes from the 80-level set. */
+  campaignLevel?: number;
   targetLength?: number;
   /** Exact physical wheel size for Campaign puzzles. */
   wheelSize?: number;
