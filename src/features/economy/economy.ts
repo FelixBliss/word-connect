@@ -15,7 +15,7 @@ export const ECONOMY_RULES = {
   replayRewardPercent: 10,
   starThresholdPercent: { one: 50, two: 70, three: 100 },
   zeroStarProgressionCost: 300,
-  gameOverRecoveryCost: 250,
+  gameOverRecoveryCost: 25,
   coinAdReward: 500,
   coinAdWeeklyLimit: 3,
   starCoinCost: 1_000,
@@ -56,6 +56,7 @@ export type EconomyState = {
   coinAdsThisWeek: number;
   currentSessionId: string;
   boosterPurchasesThisSession: BoosterId[];
+  gameOverRecoveryUsed: boolean;
 };
 
 export type EconomyResult = {
@@ -100,6 +101,7 @@ export function createInitialEconomyState(): EconomyState {
     coinAdsThisWeek: 0,
     currentSessionId: "",
     boosterPurchasesThisSession: [],
+    gameOverRecoveryUsed: false,
   };
 }
 
@@ -213,7 +215,7 @@ export function recordLevelStars(
 
 export function beginEconomySession(state: EconomyState, sessionId: string): EconomyState {
   if (!sessionId.trim() || state.currentSessionId === sessionId) return state;
-  return { ...state, currentSessionId: sessionId, boosterPurchasesThisSession: [] };
+  return { ...state, currentSessionId: sessionId, boosterPurchasesThisSession: [], gameOverRecoveryUsed: false };
 }
 
 export function buyStars(state: EconomyState, count: number): EconomyResult {
@@ -292,7 +294,10 @@ export function payZeroStarProgression(state: EconomyState): EconomyResult {
 }
 
 export function payGameOverRecovery(state: EconomyState): EconomyResult {
-  return spendCoins(state, ECONOMY_RULES.gameOverRecoveryCost);
+  if (state.gameOverRecoveryUsed) return { ok: false, state, reason: "already-used-recovery" };
+  const payment = spendCoins(state, ECONOMY_RULES.gameOverRecoveryCost);
+  if (!payment.ok) return payment;
+  return { ok: true, state: { ...payment.state, gameOverRecoveryUsed: true } };
 }
 
 export function claimDailyMission(
