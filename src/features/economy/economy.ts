@@ -215,7 +215,7 @@ export function recordLevelStars(
 
 export function beginEconomySession(state: EconomyState, sessionId: string): EconomyState {
   if (!sessionId.trim() || state.currentSessionId === sessionId) return state;
-  return { ...state, currentSessionId: sessionId, boosterInventory: {}, boosterPurchasesThisSession: [], gameOverRecoveryUsed: false };
+  return { ...state, currentSessionId: sessionId, boosterPurchasesThisSession: [], gameOverRecoveryUsed: false };
 }
 
 export function buyStars(state: EconomyState, count: number): EconomyResult {
