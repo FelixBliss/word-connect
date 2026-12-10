@@ -681,7 +681,7 @@ function MusicToggle() {
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
-  const [save, setSave] = useState<SaveData>(loadSave);\n  const [economy, setEconomy] = useState<EconomyState>(() => loadEconomy(localStorage));
+  const [save, setSave] = useState<SaveData>(loadSave);\n  const [economy] = useState<EconomyState>(() => loadEconomy(localStorage));
   const [config, setConfig] = useState<GameConfig | null>(null);
   const [returnToLevels, setReturnToLevels] = useState(false);
   const [returnToLevelsMode, setReturnToLevelsMode] = useState<"campaign" | "timer">("campaign");
