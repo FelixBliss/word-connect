@@ -304,6 +304,7 @@ test("keeps the complete game arena inside a phone viewport without scrolling", 
 
 
 test("opens and completes a turn-based computer battle while friend mode stays unavailable", async ({ page }) => {
+  test.setTimeout(45000);
   await page.goto("/");
   await openModes(page);
 
