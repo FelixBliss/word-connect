@@ -132,3 +132,39 @@
   .rewards-totals span { padding: 7px 4px; }
   .rewards-totals b { font-size: 15px; }
 }
+
+
+/* Planet-grouped campaign: each chapter owns its 20-level route. */
+.levels-overview{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.levels-overview .levels-summary{min-width:0}
+.levels-star-total{flex:none;padding:6px 10px;border:1px solid #ffc75e44;border-radius:999px;background:#ffc75e16;color:#ffda7e;font-size:12px;font-weight:900}
+.planet-chapters{display:flex;flex-direction:column;gap:20px;padding-bottom:18px}
+.planet-chapter{--planet-a:#9c8cff;--planet-b:#5546a8;position:relative;overflow:hidden;padding:14px 12px 12px;border:1px solid color-mix(in srgb,var(--planet-a) 34%,transparent);border-radius:20px;background:linear-gradient(155deg,color-mix(in srgb,var(--planet-b) 24%,#171a3b) 0%,#111733 78%);box-shadow:0 8px 22px #02061755,inset 0 1px 0 #ffffff12}
+.planet-chapter::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 9% 12%,color-mix(in srgb,var(--planet-a) 18%,transparent),transparent 44%)}
+.planet-chapter>*{position:relative;z-index:1}
+.planet-venus{--planet-a:#ffc77d;--planet-b:#a95f45}
+.planet-earth{--planet-a:#77c9a4;--planet-b:#287d79}
+.planet-mars{--planet-a:#ff967e;--planet-b:#a94754}
+.planet-heading{display:flex;align-items:center;gap:11px;min-width:0}
+.planet-orb{position:relative;width:52px;height:52px;flex:none;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 32% 27%,color-mix(in srgb,var(--planet-a) 95%,white) 0%,var(--planet-a) 32%,var(--planet-b) 72%,#16172f 100%);box-shadow:0 0 20px color-mix(in srgb,var(--planet-a) 32%,transparent),inset -7px -8px 13px #080d286e,inset 3px 3px 7px #ffffff66}
+.planet-orb::after{content:"";position:absolute;width:68px;height:20px;border:2px solid color-mix(in srgb,var(--planet-a) 70%,white);border-radius:50%;transform:rotate(-24deg);opacity:.72}
+.planet-orb span{width:8px;height:8px;border-radius:50%;background:#fff8;box-shadow:0 0 9px #fff}
+.planet-earth .planet-orb{background:radial-gradient(circle at 35% 28%,#b9f3c7 0%,#49a7a0 38%,#24608c 74%,#111936 100%)}
+.planet-earth .planet-orb span{width:16px;height:12px;border-radius:45% 55% 35% 65%;background:#9be18e;box-shadow:5px -4px 0 -2px #b9e8a0,-5px 4px 0 -2px #9be18e}
+.planet-title-group{min-width:0;flex:1}
+.planet-kicker{display:block;color:var(--planet-a);font-size:8px;font-weight:950;letter-spacing:1.35px}
+.planet-title-group h3{margin:2px 0 1px;color:#fff;font-size:23px;font-weight:950;line-height:1.05;letter-spacing:-.4px}
+.planet-title-group p{margin:0;color:#b5b5d2;font-size:9px;line-height:1.35}
+.planet-progress{display:flex;flex:none;flex-direction:column;align-items:flex-end;gap:1px}
+.planet-progress strong{color:#fff;font-size:16px;font-weight:950;font-variant-numeric:tabular-nums}
+.planet-progress small{color:#a5a2c8;font-size:8px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}
+.planet-meta{display:flex;justify-content:space-between;gap:10px;margin:13px 2px 7px;color:var(--planet-a);font-size:8px;font-weight:900;letter-spacing:1.15px}
+.planet-chapter .level-map{width:100%;max-width:390px;aspect-ratio:5/4;margin:0 auto;border-radius:13px;background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--planet-a) 9%,transparent),transparent 70%)}
+.planet-chapter .level-grid{grid-template-rows:repeat(4,minmax(0,1fr))}
+.planet-chapter .level-route-line{stroke:color-mix(in srgb,var(--planet-a) 56%,transparent)}
+.planet-chapter .level-route-glow{stroke:color-mix(in srgb,var(--planet-a) 40%,transparent)}
+.planet-chapter .level-node.is-available{border-color:color-mix(in srgb,var(--planet-a) 55%,#ffffff22);background:radial-gradient(circle at 32% 25%,color-mix(in srgb,var(--planet-a) 58%,#27345f) 0%,#27345f 48%,#141b3a 100%)}
+.planet-chapter .level-node.is-current{border-color:var(--planet-a);box-shadow:0 0 0 4px color-mix(in srgb,var(--planet-a) 20%,transparent),0 0 24px color-mix(in srgb,var(--planet-a) 65%,transparent)}
+.planet-chapter .level-node.is-done{box-shadow:0 0 14px #ffc75e66,inset 0 1px 5px #fff9d8}
+@media(max-width:360px){.planet-chapter{padding:11px 8px 9px}.planet-orb{width:43px;height:43px}.planet-orb::after{width:57px;height:17px}.planet-title-group h3{font-size:20px}.planet-title-group p{font-size:8px}.planet-meta{font-size:7px;letter-spacing:.8px}.planet-chapter .level-node{width:clamp(31px,9vw,40px);font-size:11px}}
+@media(prefers-reduced-motion:reduce){.planet-orb,.planet-chapter *{animation:none!important}}
