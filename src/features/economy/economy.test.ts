@@ -171,14 +171,18 @@ describe("isolated economy rules", () => {
     expect(state.dailyChallengeStreak).toBe(1);
   });
 
-  it("credits coin ads only after verified completion and enforces a weekly cap", () => {
+  it("credits coin ads only from completed receipts and enforces a weekly cap", () => {
     let state = createInitialEconomyState();
-    expect(claimCoinAdReward(state, "receipt-1", "2026-W49", false).reason).toBe("not-verified");
-    state = claimCoinAdReward(state, "receipt-1", "2026-W49", true).state;
-    state = claimCoinAdReward(state, "receipt-2", "2026-W49", true).state;
-    state = claimCoinAdReward(state, "receipt-3", "2026-W49", true).state;
+    const receipt = (id: string, outcome: "complete" | "fail" | "cancel" = "complete") => ({
+      id, provider: "mock", outcome, completed: outcome === "complete",
+    } as const);
+    expect(claimCoinAdReward(state, receipt("failed", "fail"), "2026-W49").reason).toBe("not-verified");
+    state = claimCoinAdReward(state, receipt("receipt-1"), "2026-W49").state;
+    expect(claimCoinAdReward(state, receipt("receipt-1"), "2026-W49").reason).toBe("already-claimed");
+    state = claimCoinAdReward(state, receipt("receipt-2"), "2026-W49").state;
+    state = claimCoinAdReward(state, receipt("receipt-3"), "2026-W49").state;
     expect(state.coins).toBe(1_500);
-    expect(claimCoinAdReward(state, "receipt-4", "2026-W49", true).reason).toBe("limit-reached");
+    expect(claimCoinAdReward(state, receipt("receipt-4"), "2026-W49").reason).toBe("limit-reached");
   });
 
   it("makes challenge rewards idempotent and supports coins, stars and boosters", () => {
