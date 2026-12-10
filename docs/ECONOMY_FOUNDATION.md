@@ -40,7 +40,7 @@ These are the latest proposed simulation values, not final product approval:
 
 ## Explicitly out of scope
 
-No UI, gameplay-engine changes, level unlocking, Game Over screen, hint integration, local-save migration, ad SDK, interstitial placements, or monetization wiring is included in this isolated foundation. Those require separately reviewed integration work after this module passes CI and the remaining economy figures are approved.
+No UI, gameplay-engine changes, level unlocking, Game Over screen, hint execution, local-save migration, ad SDK, interstitial placements, or monetization wiring is included in this isolated foundation. Those require separately reviewed integration work after this module passes CI and the remaining economy figures are approved.
 
 
 ## Balance audit — working baseline, not final approval
@@ -53,12 +53,12 @@ The current working recovery and progression prices are **250 coins** and **300 
 | --- | ---: |
 | Daily login cycle (20+30+40+50+60+80+120) | 400 / week |
 | Three daily missions (20+30+40) | 630 / week |
-| Daily challenge (100 × 7) | 700 / week |
-| Challenge streak milestones (day 3 + day 7) | 200 / week |
+| Daily challenge (150 × 7) | 1,050 / week |
+| Challenge streak milestones (day 3 + day 7) | 400 / week |
 | Three coin rewarded ads (500 × 3) | 1,500 / week |
-| **Total before gameplay and replay earnings** | **3,430 / week** |
+| **Total before gameplay and replay earnings** | **3,980 / week** |
 
-Without rewarded ads, the same theoretical ceiling is 1,930 coins per week. The earlier 3,430/week estimate was incorrect because it used the older 100-coin daily challenge and lower streak proposal. With the later 150-coin challenge proposal, a first seven-day streak window could reach 3,980 coins before gameplay (400 login + 630 missions + 1,050 challenges + 400 day-3/day-7 streak milestones + 1,500 ads). A window containing the proposed 30-day milestone could be higher. These are theoretical maxima, not expected earnings, and the rewards are unapproved candidates. The 500-coin ad reward alone is twice the 250-coin recovery fee; this creates an inflation risk that requires simulation before any values are locked.
+Without rewarded ads, the same theoretical ceiling is 2,480 coins per week. The corrected first seven-day window reaches 3,980 coins before gameplay (400 login + 630 missions + 1,050 challenges + 400 day-3/day-7 streak milestones + 1,500 ads). A window containing the proposed 30-day milestone could be higher. These are theoretical maxima, not expected earnings, and the rewards are unapproved candidates. The 500-coin ad reward alone is twice the 250-coin recovery fee; this creates an inflation risk that requires simulation before any values are locked.
 
 ### Integration blockers found during repository review
 
@@ -82,7 +82,7 @@ Do not connect the candidate balance to the live wallet, campaign progression, h
 - The existing credits system was explicitly frozen. Keep its current code and save data untouched.
 - A prior design decision specified a **30-gem hint cost** and separate gem/star balances; do not overwrite that design with the coin economy.
 - Important repository mismatch: current `src/features/credits/credits.ts` and `src/App.tsx` implement the live Hint button using the separate `credits` wallet at 5 credits per hint. There is no gem wallet or 30-gem hint implementation in the current codebase. The credits system was frozen; do not change it or silently claim it is the gem implementation.
-- The economy module currently persists coins and spendable stars under its own key. It does not own or migrate the existing credits or any gem balance.
+- The economy module currently persists coins and spendable stars under its own key. It does not own or migrate the existing credits or any gem balance. It also records first-free-use entitlement history for Hint, Meaning, and Reshuffle without executing an assistance action or charging any currency.
 
 ### Stage 1 — daily rewards
 
@@ -116,7 +116,7 @@ Assistant-proposed, not final:
 - The exact Destiny price/progression rule is not finalized.
 - A flat 1,000-coin price per star in this foundation is only a placeholder proposal and does not implement the accepted scaled conversion.
 
-The prior 30-gem hint design, current 5-credit Hint implementation, and first-ever-free/star-cost assistance rule have not been safely reconciled. Do not charge a player both gems and stars (or credits) for the same action, and do not change the existing hint path until the rule is reconciled.
+The prior 30-gem hint design, current 5-credit Hint implementation, and first-ever-free/star-cost assistance rule have not been safely reconciled. The isolated economy model now records each assistance type’s first-free-use entitlement independently; it does not execute Hint/Meaning/Reshuffle, debit a wallet, or define subsequent-use prices. This history is stored in this browser/device profile; the current app has no account sync. Do not charge a player both gems and stars (or credits) for the same action, and do not change the existing hint path until the rule is reconciled.
 
 ### Stage 3 — game economy
 
