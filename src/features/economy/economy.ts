@@ -29,6 +29,7 @@ export const ECONOMY_RULES = {
 } as const;
 
 export type BoosterId = string;
+export type AssistanceType = "hint" | "meaning" | "reshuffle";
 export type MissionDifficulty = keyof typeof ECONOMY_RULES.dailyMissionCoins;
 export type StarRating = 0 | 1 | 2 | 3;
 
@@ -57,6 +58,8 @@ export type EconomyState = {
   currentSessionId: string;
   boosterPurchasesThisSession: BoosterId[];
   gameOverRecoveryUsed: boolean;
+  /** First-use free entitlement history, separate from all currency balances. */
+  firstFreeAssistanceUseClaimed: Record<AssistanceType, boolean>;
 };
 
 export type EconomyResult = {
@@ -102,6 +105,7 @@ export function createInitialEconomyState(): EconomyState {
     currentSessionId: "",
     boosterPurchasesThisSession: [],
     gameOverRecoveryUsed: false,
+    firstFreeAssistanceUseClaimed: { hint: false, meaning: false, reshuffle: false },
   };
 }
 
@@ -330,6 +334,31 @@ export function claimGameOverAdRecovery(state: EconomyState, receipt: GameOverAd
       ...state,
       gameOverRecoveryUsed: true,
       claimedRewardIds: [...state.claimedRewardIds, claimId],
+    },
+  };
+}
+
+
+/**
+ * Claims the one-time free first use for an assistance feature.
+ * This only records the entitlement; it never spends credits, gems, stars, or coins.
+ * Subsequent-use pricing remains undefined until the currency design is reconciled.
+ */
+export function claimFirstFreeAssistanceUse(
+  state: EconomyState,
+  assistance: AssistanceType,
+): EconomyResult {
+  if (state.firstFreeAssistanceUseClaimed[assistance]) {
+    return { ok: false, state, reason: "already-claimed" };
+  }
+  return {
+    ok: true,
+    state: {
+      ...state,
+      firstFreeAssistanceUseClaimed: {
+        ...state.firstFreeAssistanceUseClaimed,
+        [assistance]: true,
+      },
     },
   };
 }
