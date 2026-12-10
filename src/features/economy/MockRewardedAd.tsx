@@ -1,3 +1,4 @@
+import "./mockRewardedAd.css";
 import { useEffect, useState } from "react";
 import { playMockRewardedAd, type MockAdReceipt } from "./mockRewardedAd";
 
