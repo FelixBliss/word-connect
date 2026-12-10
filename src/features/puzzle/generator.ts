@@ -48,7 +48,9 @@ function selectCampaignRequiredWords(
   const wheelCounts = new Map<string, number>();
   for (const letter of wheel) wheelCounts.set(letter, (wheelCounts.get(letter) ?? 0) + 1);
   const freshFirst = [...candidates].sort((a, b) =>
-    Number(previouslyUsed.has(a)) - Number(previouslyUsed.has(b)) || a.localeCompare(b));
+    Number(previouslyUsed.has(a)) - Number(previouslyUsed.has(b))
+    || b.length - a.length
+    || a.localeCompare(b));
   const selected: string[] = [];
   let visited = 0;
   const search = (orderedCandidates: string[]): string[] | undefined => {
