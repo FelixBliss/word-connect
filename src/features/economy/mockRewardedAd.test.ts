@@ -11,6 +11,7 @@ describe("mock rewarded ad adapter", () => {
     const receipt = await pending;
     expect(receipt.provider).toBe("mock");
     expect(receipt.completed).toBe(true);
+    expect(receipt.outcome).toBe("complete");
     expect(receipt.completedAt).not.toBeNull();
   });
 
@@ -20,6 +21,7 @@ describe("mock rewarded ad adapter", () => {
     await vi.advanceTimersByTimeAsync(500);
     const receipt = await pending;
     expect(receipt.completed).toBe(false);
+    expect(receipt.outcome).toBe("fail");
     expect(receipt.completedAt).toBeNull();
   });
 
@@ -30,6 +32,7 @@ describe("mock rewarded ad adapter", () => {
     controller.abort();
     const receipt = await pending;
     expect(receipt.completed).toBe(false);
+    expect(receipt.outcome).toBe("cancel");
     expect(receipt.completedAt).toBeNull();
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -39,14 +42,15 @@ describe("mock rewarded ad adapter", () => {
     controller.abort();
     const receipt = await playMockRewardedAd({ signal: controller.signal });
     expect(receipt.completed).toBe(false);
+    expect(receipt.outcome).toBe("cancel");
   });
 
   it("provides deterministic test receipts without playback", () => {
     expect(createMockAdReceipt("complete", "receipt-1")).toMatchObject({
-      id: "receipt-1", provider: "mock", completed: true,
+      id: "receipt-1", provider: "mock", outcome: "complete", completed: true,
     });
     expect(createMockAdReceipt("fail", "receipt-2")).toMatchObject({
-      id: "receipt-2", provider: "mock", completed: false, completedAt: null,
+      id: "receipt-2", provider: "mock", outcome: "fail", completed: false, completedAt: null,
     });
   });
 });
