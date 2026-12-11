@@ -365,7 +365,7 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
   await page.goto("/");
   await openModes(page);
   await page.getByRole("button", { name: /^timer/i }).click();
-  await expect(page.locator("#levels-title")).toHaveText("Cosmic journey");
+  await expect(page.locator("#levels-title")).toHaveText("Choose your planet");
   await page.getByRole("button", { name: /^Level 21, unlocked for testing$/i }).click();
   await expect(page.locator(".arena-title")).toContainText("TIMER");
   await expect(page.locator(".wheel-wrap .letter-tile")).toHaveCount(4);
@@ -374,7 +374,7 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
   await expect(page.getByRole("button", { name: "TRY AGAIN" })).toBeVisible();
   await expect(page.getByRole("button", { name: "BACK TO LEVELS" })).toBeVisible();
   await page.getByRole("button", { name: "BACK TO LEVELS" }).click();
-  await expect(page.locator("#levels-title")).toHaveText("Cosmic journey");
+  await expect(page.locator("#levels-title")).toHaveText("Choose your planet");
   await expect(page.locator(".level-node")).toHaveCount(80);
 });
 
@@ -409,12 +409,12 @@ test("timer starts the selected level and Back returns to the level map", async 
   await page.goto("/");
   await openModes(page);
   await page.getByRole("button", { name: /^timer/i }).click();
-  await expect(page.locator("#levels-title")).toHaveText("Cosmic journey");
+  await expect(page.locator("#levels-title")).toHaveText("Choose your planet");
   await page.getByRole("button", { name: /^Level 21, unlocked for testing$/i }).click();
   await expect(page.locator(".timer-chip")).toBeVisible();
   await expect(page.locator(".wheel-wrap .letter-tile")).toHaveCount(4);
   await page.getByRole("button", { name: /back to home/i }).click();
-  await expect(page.locator("#levels-title")).toHaveText("Cosmic journey");
+  await expect(page.locator("#levels-title")).toHaveText("Choose your planet");
   await expect(page.locator(".level-node")).toHaveCount(80);
 });
 
@@ -429,7 +429,7 @@ test("Timer reuses the exact same deterministic puzzle as the selected Solo leve
   await page.getByRole("button", { name: /back to home/i }).click();
   await openModes(page);
   await page.getByRole("button", { name: /^timer/i }).click();
-  await expect(page.locator("#levels-title")).toHaveText("Cosmic journey");
+  await expect(page.locator("#levels-title")).toHaveText("Choose your planet");
   await page.getByRole("button", { name: /^Level 21, unlocked for testing$/i }).click();
 
   const timerLetters = await page.locator(".wheel-wrap .letter-tile").allTextContents();
@@ -508,4 +508,25 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
     expect(report.cellCount, `${viewport.name} board has cells`).toBeGreaterThan(0);
     expect(report.cellsInside, `${viewport.name} every board cell is inside the board area`).toBe(true);
   }
+});
+
+
+test("campaign level page groups all 80 levels into the four planetary chapters", async ({ page }) => {
+  await page.goto("/");
+  await openModes(page);
+  await page.getByRole("button", { name: /solo/i }).click();
+
+  await expect(page.getByRole("heading", { name: "Choose your planet" })).toBeVisible();
+  for (const [planet, start, end] of [
+    ["Mercury", 1, 20],
+    ["Venus", 21, 40],
+    ["Earth", 41, 60],
+    ["Mars", 61, 80],
+  ] as const) {
+    const chapter = page.locator(".planet-chapter").filter({ has: page.getByRole("heading", { name: planet, exact: true }) });
+    await expect(chapter).toBeVisible();
+    await expect(chapter.locator(".level-node")).toHaveCount(20);
+    await expect(chapter.getByText(new RegExp("LEVELS " + start + "–" + end))).toBeVisible();
+  }
+  await expect(page.locator(".level-node")).toHaveCount(80);
 });
