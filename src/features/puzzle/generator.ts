@@ -92,7 +92,8 @@ function getCampaignWheelCandidates(wheelSize: number, allowedLengths: number[],
   if (cached) return cached;
 
   const candidates = [...commonWords].filter((word) => allowedLengths.includes(word.length) && isDictionaryWord(word));
-  const wheelKeys = [...new Set(dictionaryWords.filter((word) => word.length === wheelSize)
+  const wheelKeys = [...new Set(dictionaryWords.filter((word) =>
+    word.length === wheelSize && new Set(word).size === wheelSize)
     .map((word) => [...word].sort().join("")))].sort();
   const requiredCountSet = [...new Set(requiredCounts)].sort((a, b) => a - b);
   const qualified = wheelKeys.map((key) => {
@@ -210,13 +211,8 @@ function seededShuffle<T>(items: T[], random: () => number): T[] {
 }
 
 function tilePool(words: string[]): string[] {
-  const maximums = new Map<string, number>();
-  for (const word of words) {
-    const counts = new Map<string, number>();
-    for (const letter of word) counts.set(letter, (counts.get(letter) ?? 0) + 1);
-    for (const [letter, count] of counts) maximums.set(letter, Math.max(maximums.get(letter) ?? 0, count));
-  }
-  return [...maximums.entries()].flatMap(([letter, count]) => Array.from({ length: count }, () => letter)).sort();
+  // The wheel is a set, not a multiset: each alphabetic character gets one tile.
+  return [...new Set(words.join(""))].sort();
 }
 
 function canBuild(word: string, letters: string[]): boolean {
@@ -323,7 +319,10 @@ export function createPuzzle(options: {
       if (options.targetLength === undefined && new Set(group.map((entry) => entry.length)).size < 2) return false;
       const pool = tilePool(group.map((entry) => entry.normalized));
       const words = group.map((entry) => entry.normalized);
-      if (pool.length <= maxWheelLength && hasConnectedWordNetwork(words) && buildCrosswordLayout(words)) {
+      if (pool.length <= maxWheelLength
+        && words.every((word) => canBuild(word, pool))
+        && hasConnectedWordNetwork(words)
+        && buildCrosswordLayout(words)) {
         selected = group;
         letters = pool;
         return true;
@@ -375,6 +374,9 @@ export function createCampaignPuzzle(level: number): PuzzleDefinition {
 
 export function validatePuzzle(puzzle: PuzzleDefinition): string[] {
   const errors: string[] = [];
+  if (new Set(puzzle.letters).size !== puzzle.letters.length) {
+    errors.push("Wheel letters must be unique; duplicate letter tiles are not allowed.");
+  }
   const allowedLengths = getAllowedPuzzleLengths(puzzle);
   if (puzzle.requiredWords.length < (puzzle.wheelSize !== undefined ? 2 : 3)) errors.push(puzzle.wheelSize !== undefined ? "A campaign puzzle needs at least two common required answers." : "A puzzle needs at least three required answers.");
   if (puzzle.wheelSize !== undefined && puzzle.letters.length !== puzzle.wheelSize) errors.push("Campaign wheel does not contain the exact chapter tile count.");
