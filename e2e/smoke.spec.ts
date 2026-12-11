@@ -71,7 +71,7 @@ test("opens representative levels from all three early chapters for testing", as
   await page.getByRole("button", { name: /solo/i }).click();
   await expect(page.locator(".level-node")).toHaveCount(80);
   await page.getByRole("button", { name: /^Level 20, unlocked for testing$/i }).click();
-  await expect(page.locator(".letter-tile")).toHaveCount(3);
+  await expect(page.locator(".letter-tile")).toHaveCount(4);
 
   await page.getByRole("button", { name: /back to home/i }).click();
   await openSpecificLevel(page, 24);
@@ -353,6 +353,26 @@ test("Timer reuses the exact same campaign question as Solo", async ({ page }) =
   await page.getByRole("button", { name: /^Level 21,/i }).click();
   await expect(page.locator(".arena-title")).toContainText("TIMER");
   await expect(page.locator(".game-layout")).toHaveAttribute("data-puzzle-id", soloPuzzleId!);
+});
+
+test("Mercury level 20 uses the same four-tile, four-answer puzzle in Solo and Timer", async ({ page }) => {
+  await page.goto("/");
+  await openSpecificLevel(page, 20);
+  const soloPuzzleId = await page.locator(".game-layout").getAttribute("data-puzzle-id");
+  const soloLetters = await page.locator(".wheel-wrap .letter-tile").allTextContents();
+  await expect(page.locator(".progress-copy strong")).toHaveText("0/4");
+  expect(soloPuzzleId).toBe("campaign-20");
+  expect(soloLetters).toHaveLength(4);
+
+  await page.getByRole("button", { name: /back to home/i }).click();
+  await openModes(page);
+  await page.getByRole("button", { name: /^Timer/i }).click();
+  await page.getByRole("button", { name: /^Level 20,/i }).click();
+  await expect(page.locator(".game-layout")).toHaveAttribute("data-puzzle-id", soloPuzzleId!);
+  await expect(page.locator(".wheel-wrap .letter-tile")).toHaveCount(4);
+  await expect(page.locator(".progress-copy strong")).toHaveText("0/4");
+  expect(await page.locator(".wheel-wrap .letter-tile").allTextContents()).toEqual(soloLetters);
+  await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", "Time left 1:00");
 });
 
 test("timer mode reaches the time-up state and offers retry and exit", async ({ page }) => {

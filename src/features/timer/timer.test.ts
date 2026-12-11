@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { formatTime, timeBudget } from "./timer";
+import { levelSpec } from "../modes/levels";
 
 describe("timer mode", () => {
   it("gives 15 seconds per required word", () => {
     expect(timeBudget(3)).toBe(45);
     expect(timeBudget(5)).toBe(75);
+  });
+
+  it("assigns the correct timer budget to every campaign level", () => {
+    for (let level = 1; level <= 80; level++) {
+      const spec = levelSpec(level);
+      expect(timeBudget(spec.requiredCount)).toBe(spec.requiredCount * 15);
+    }
   });
 
   it("formats time as minutes and seconds", () => {

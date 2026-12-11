@@ -120,45 +120,72 @@ function getCampaignPlan(): Map<number, CampaignWheelCandidate> {
   if (campaignPlanCache) return campaignPlanCache;
   const plan = new Map<number, CampaignWheelCandidate>();
   const usedWords = new Set<string>();
+  const wordUsage = new Map<string, number>();
+
+  // A chapter can contain a wheel-size transition (Mercury levels 15–20).
+  // Plan each contiguous wheel configuration independently, while preserving
+  // word-diversity tracking across the whole chapter.
   for (let chapterStart = 1; chapterStart <= 80; chapterStart += 20) {
-    const first = levelSpec(chapterStart);
-    const counts = Array.from({ length: 20 }, (_, index) => levelSpec(chapterStart + index).requiredCount);
-    const remaining = [...getCampaignWheelCandidates(first.wheelSize, first.allowedLengths, counts)];
-    const positions = counts.map((count, index) => ({ count, index }))
-      .sort((a, b) => a.count - b.count || a.index - b.index);
-    for (const position of positions) {
-      const level = chapterStart + position.index;
-      const count = position.count;
-      const eligible = remaining.filter((candidate) => candidate.supportedCounts?.includes(count))
-        .sort((a, b) => {
-          const capabilityA = a.supportedCounts?.length ?? 0;
-          const capabilityB = b.supportedCounts?.length ?? 0;
-          const freshA = a.requiredWords.filter((word) => !usedWords.has(word)).length;
-          const freshB = b.requiredWords.filter((word) => !usedWords.has(word)).length;
-          const overlapA = a.requiredWords.filter((word) => usedWords.has(word)).length;
-          const overlapB = b.requiredWords.filter((word) => usedWords.has(word)).length;
-          return capabilityA - capabilityB || freshB - freshA || overlapA - overlapB
-            || a.requiredWords.length - b.requiredWords.length
-            || a.wheel.join("").localeCompare(b.wheel.join(""));
-        });
-      let chosen: CampaignWheelCandidate | undefined;
-      let requiredWords: string[] | undefined;
-      for (const candidate of eligible.slice(0, 40)) {
-        const selected = selectCampaignRequiredWords(candidate.wheel, candidate.requiredWords, count, usedWords)
-          ?? selectCampaignRequiredWords(candidate.wheel, candidate.requiredWords, count);
-        if (selected) {
-          chosen = candidate;
-          requiredWords = selected;
-          break;
+    const chapterEnd = chapterStart + 19;
+    let segmentStart = chapterStart;
+    while (segmentStart <= chapterEnd) {
+      const first = levelSpec(segmentStart);
+      let segmentEnd = segmentStart;
+      while (segmentEnd < chapterEnd) {
+        const next = levelSpec(segmentEnd + 1);
+        if (next.wheelSize !== first.wheelSize
+          || next.allowedLengths.join(",") !== first.allowedLengths.join(",")) break;
+        segmentEnd++;
+      }
+
+      const counts = Array.from(
+        { length: segmentEnd - segmentStart + 1 },
+        (_, index) => levelSpec(segmentStart + index).requiredCount,
+      );
+      const remaining = [...getCampaignWheelCandidates(first.wheelSize, first.allowedLengths, counts)];
+      const positions = counts.map((count, index) => ({ count, index }))
+        .sort((a, b) => b.count - a.count || a.index - b.index);
+      for (const position of positions) {
+        const level = segmentStart + position.index;
+        const count = position.count;
+        const eligible = remaining.filter((candidate) => candidate.supportedCounts?.includes(count))
+          .sort((a, b) => {
+            const capabilityA = a.supportedCounts?.length ?? 0;
+            const capabilityB = b.supportedCounts?.length ?? 0;
+            const freshA = a.requiredWords.filter((word) => !usedWords.has(word)).length;
+            const freshB = b.requiredWords.filter((word) => !usedWords.has(word)).length;
+            const overlapA = a.requiredWords.filter((word) => usedWords.has(word)).length;
+            const overlapB = b.requiredWords.filter((word) => usedWords.has(word)).length;
+            return capabilityA - capabilityB || freshB - freshA || overlapA - overlapB
+              || a.requiredWords.length - b.requiredWords.length
+              || a.wheel.join("").localeCompare(b.wheel.join(""));
+          });
+        let chosen: CampaignWheelCandidate | undefined;
+        let requiredWords: string[] | undefined;
+        for (const candidate of eligible) {
+          // Preserve the campaign's maximum three uses per required word.
+          // Filter before both fresh-first and fallback searches so fallback
+          // cannot silently violate the global diversity limit.
+          const availableWords = candidate.requiredWords.filter((word) => (wordUsage.get(word) ?? 0) < 3);
+          const selected = selectCampaignRequiredWords(candidate.wheel, availableWords, count, usedWords);
+          if (selected) {
+            chosen = candidate;
+            requiredWords = selected;
+            break;
+          }
         }
+        if (!chosen || !requiredWords) {
+          throw new Error(`No valid diverse wheel and answer set found for campaign level ${level}.`);
+        }
+        for (const word of requiredWords) {
+          usedWords.add(word);
+          wordUsage.set(word, (wordUsage.get(word) ?? 0) + 1);
+        }
+        plan.set(level, { wheel: chosen.wheel, requiredWords });
+        const indexToRemove = remaining.indexOf(chosen);
+        if (indexToRemove >= 0) remaining.splice(indexToRemove, 1);
       }
-      if (!chosen || !requiredWords) {
-        throw new Error(`No valid diverse wheel and answer set found for campaign level ${level}.`);
-      }
-      for (const word of requiredWords) usedWords.add(word);
-      plan.set(level, { wheel: chosen.wheel, requiredWords });
-      const indexToRemove = remaining.indexOf(chosen);
-      if (indexToRemove >= 0) remaining.splice(indexToRemove, 1);
+      segmentStart = segmentEnd + 1;
     }
   }
   campaignPlanCache = plan;

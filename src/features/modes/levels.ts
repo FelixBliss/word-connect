@@ -27,8 +27,14 @@ export function levelSpec(level: number): LevelSpec {
   const chapterIndex = Math.floor((n - 1) / 20);
   const chapter = CHAPTERS[chapterIndex];
   const chapterPosition = (n - 1) % 20 + 1;
+  // Mercury's final six levels keep three-letter answers but use a four-tile wheel
+  // to support the four-answer boards without relaxing answer-length rules.
+  const wheelSize = chapterIndex === 0 && chapterPosition >= 15 ? 4 : chapter.wheelSize;
+  const allowedLengths = chapterIndex === 0 && chapterPosition >= 15
+    ? [3]
+    : Array.from({ length: chapter.wheelSize - 2 }, (_, index) => index + 3);
   const requiredCount = chapterIndex === 0
-    ? (chapterPosition <= 14 ? 2 : 3)
+    ? (chapterPosition <= 8 ? 2 : chapterPosition <= 14 ? 3 : 4)
     : chapterIndex === 1 ? (n <= 30 ? 3 : 4)
     : chapterIndex === 2 ? (n <= 46 ? 3 : n <= 53 ? 4 : 5)
     : (n <= 65 ? 3 : n <= 70 ? 4 : n <= 75 ? 5 : 6);
@@ -37,9 +43,9 @@ export function levelSpec(level: number): LevelSpec {
     planet: chapter.planet,
     register: REGISTERS[(n - 1) % REGISTERS.length],
     difficulty: chapter.difficulty,
-    length: chapter.wheelSize,
-    wheelSize: chapter.wheelSize,
-    allowedLengths: Array.from({ length: chapter.wheelSize - 2 }, (_, index) => index + 3),
+    length: wheelSize,
+    wheelSize,
+    allowedLengths,
     requiredCount,
   };
 }
