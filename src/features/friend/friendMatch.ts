@@ -110,7 +110,7 @@ export function submitFriendWord(
 ): { match: FriendMatch; submission: FriendSubmission } {
   if (match.phase === "finished") return { match, submission: { status: "rejected", reason: "finished" } };
   if (match.phase !== "turn") return { match, submission: { status: "rejected", reason: "turn-closed" } };
-  if (elapsedMs < 0 || elapsedMs >= friendTurnMilliseconds(match.turnSeconds)) {
+  if (elapsedMs < 0 || elapsedMs >= friendTurnMilliseconds(match.turnSeconds[match.active])) {
     return { match, submission: { status: "rejected", reason: "turn-closed" } };
   }
 
