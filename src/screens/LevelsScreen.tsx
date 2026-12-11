@@ -92,7 +92,7 @@ export function LevelsScreen({ current, starsByLevel, onBack, onPlay }: LevelsSc
                   {chapterLevels.map(({ level, column, row, state, stars }) => {
                     const label = state === "done"
                       ? "completed; replay any time"
-                      : state === "current" ? "current campaign level" : "available for testing";
+                      : state === "current" ? "current campaign level" : "unlocked for testing";
                     return (
                       <div className="level-stop" key={level} style={{ gridColumn: column + 1, gridRow: row + 1 }}>
                         <button
