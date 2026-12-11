@@ -372,15 +372,17 @@ test("Mercury level 20 uses the same four-tile, four-answer puzzle in Solo and T
   await expect(page.locator(".wheel-wrap .letter-tile")).toHaveCount(4);
   await expect(page.locator(".progress-copy strong")).toHaveText("0/4");
   expect(await page.locator(".wheel-wrap .letter-tile").allTextContents()).toEqual(soloLetters);
-  await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", "Time left 0:45");
+  await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", "Time left 1:00");
 });
 
 test("timer mode reaches the time-up state and offers retry and exit", async ({ page }) => {
-  // Accelerate only one-second intervals so the 45–105 second game clock can be tested quickly.
+  // Accelerate the first run, then pause the clock to verify retry restores the full budget.
   await page.addInitScript(() => {
     const nativeSetInterval = window.setInterval.bind(window);
+    let accelerateTimer = true;
     window.setInterval = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) =>
-      nativeSetInterval(handler, timeout === 1000 ? 5 : timeout, ...args)) as typeof window.setInterval;
+      nativeSetInterval(handler, timeout === 1000 ? (accelerateTimer ? 5 : 60000) : timeout, ...args)) as typeof window.setInterval;
+    Object.assign(window, { setTimerAcceleration: (enabled: boolean) => { accelerateTimer = enabled; } });
   });
   await page.goto("/");
   await openModes(page);
@@ -393,9 +395,10 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
   await expect(page.getByRole("alert")).toContainText("TIME'S UP", { timeout: 10000 });
   await expect(page.getByRole("button", { name: "TRY AGAIN" })).toBeVisible();
   await expect(page.getByRole("button", { name: "BACK TO LEVELS" })).toBeVisible();
+  await page.evaluate(() => (window as Window & { setTimerAcceleration: (enabled: boolean) => void }).setTimerAcceleration(false));
   await page.getByRole("button", { name: "TRY AGAIN" }).click();
-  await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", "Time left 1:00");
-  await expect(page.getByRole("alert")).toContainText("TIME'S UP", { timeout: 10000 });
+  await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", "Time left 0:45");
+  await expect(page.getByRole("alert")).not.toContainText("TIME'S UP");
   await page.getByRole("button", { name: "BACK TO LEVELS" }).click();
   await expect(page.locator("#levels-title")).toHaveText("Choose your planet");
   await expect(page.locator(".level-node")).toHaveCount(80);
