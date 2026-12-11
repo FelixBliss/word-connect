@@ -143,7 +143,7 @@ function getCampaignPlan(): Map<number, CampaignWheelCandidate> {
         });
       let chosen: CampaignWheelCandidate | undefined;
       let requiredWords: string[] | undefined;
-      for (const candidate of eligible.slice(0, 40)) {
+      for (const candidate of eligible) {
         const selected = selectCampaignRequiredWords(candidate.wheel, candidate.requiredWords, count, usedWords)
           ?? selectCampaignRequiredWords(candidate.wheel, candidate.requiredWords, count);
         if (selected) {
