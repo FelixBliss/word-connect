@@ -38,6 +38,13 @@ describe("shared-wheel puzzle generation", () => {
       expect(validatePuzzle(puzzle)).toEqual([]);
     }
   });
+  it("builds Play with Friend matches with 2 and 6 required answers", () => {
+    for (const requiredCount of [2, 6]) {
+      const puzzle = createPuzzle({ register: "General", difficulty: "Beginner", seed: 40 + requiredCount, requiredCount });
+      expect(puzzle.requiredWords).toHaveLength(requiredCount);
+      expect(validatePuzzle(puzzle)).toEqual([]);
+    }
+  });
   it.each([
     { wheelSize: 3 as const, allowedLengths: [3] },
     { wheelSize: 4 as const, allowedLengths: [3, 4] },

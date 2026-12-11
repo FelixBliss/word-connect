@@ -270,7 +270,8 @@ export function createPuzzle(options: {
   }
 
   // Timer and Daily keep their existing fixed-count generation behaviour.
-  const requiredCount = Math.max(3, Math.min(options.requiredCount ?? 3, 7));
+  // 2 is only requested by Play with Friend (even matches). Other callers keep the 3–7 range.
+  const requiredCount = Math.max(options.requiredCount === 2 ? 2 : 3, Math.min(options.requiredCount ?? 3, 7));
   const filter: VocabularyFilter = {
     ...(options.targetLength === undefined ? {} : { length: options.targetLength }),
     register: options.register,
@@ -349,7 +350,8 @@ export function createCampaignPuzzle(level: number): PuzzleDefinition {
 export function validatePuzzle(puzzle: PuzzleDefinition): string[] {
   const errors: string[] = [];
   const allowedLengths = getAllowedPuzzleLengths(puzzle);
-  if (puzzle.requiredWords.length < (puzzle.wheelSize !== undefined ? 2 : 3)) errors.push(puzzle.wheelSize !== undefined ? "A campaign puzzle needs at least two common required answers." : "A puzzle needs at least three required answers.");
+  // Two required answers are valid only for Play with Friend (even matches); other puzzles keep three.
+  if (puzzle.requiredWords.length < (puzzle.wheelSize !== undefined || puzzle.requiredWords.length === 2 ? 2 : 3)) errors.push(puzzle.wheelSize !== undefined ? "A campaign puzzle needs at least two common required answers." : "A puzzle needs at least three required answers.");
   if (puzzle.wheelSize !== undefined && puzzle.letters.length !== puzzle.wheelSize) errors.push("Campaign wheel does not contain the exact chapter tile count.");
   if (puzzle.wheelSize !== undefined && allowedLengths.some((length) => length > puzzle.wheelSize!)) errors.push("Campaign answer length exceeds the wheel size.");
   if (new Set(puzzle.bonusWords).size !== puzzle.bonusWords.length) errors.push("Bonus answers must be unique.");
