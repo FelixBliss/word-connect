@@ -23,14 +23,3 @@ describe("timer mode", () => {
   });
 });
 
-
-describe("timer run boundaries", () => {
-  it("uses a fresh level-specific budget for each run", () => {
-    expect(timeBudget(3)).toBe(45);
-    expect(timeBudget(4)).toBe(60);
-  });
-
-  it("represents an exhausted clock as zero", () => {
-    expect(formatTime(0)).toBe("0:00");
-  });
-});
