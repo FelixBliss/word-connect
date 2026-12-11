@@ -120,6 +120,7 @@ function getCampaignPlan(): Map<number, CampaignWheelCandidate> {
   if (campaignPlanCache) return campaignPlanCache;
   const plan = new Map<number, CampaignWheelCandidate>();
   const usedWords = new Set<string>();
+  const wordUsage = new Map<string, number>();
 
   // A chapter can contain a wheel-size transition (Mercury levels 15–20).
   // Plan each contiguous wheel configuration independently, while preserving
@@ -162,8 +163,12 @@ function getCampaignPlan(): Map<number, CampaignWheelCandidate> {
         let chosen: CampaignWheelCandidate | undefined;
         let requiredWords: string[] | undefined;
         for (const candidate of eligible) {
-          const selected = selectCampaignRequiredWords(candidate.wheel, candidate.requiredWords, count, usedWords)
-            ?? selectCampaignRequiredWords(candidate.wheel, candidate.requiredWords, count);
+          // Preserve the campaign's maximum three uses per required word.
+          // Filter before both fresh-first and fallback searches so fallback
+          // cannot silently violate the global diversity limit.
+          const availableWords = candidate.requiredWords.filter((word) => (wordUsage.get(word) ?? 0) < 3);
+          const selected = selectCampaignRequiredWords(candidate.wheel, availableWords, count, usedWords)
+            ?? selectCampaignRequiredWords(candidate.wheel, availableWords, count);
           if (selected) {
             chosen = candidate;
             requiredWords = selected;
@@ -173,7 +178,10 @@ function getCampaignPlan(): Map<number, CampaignWheelCandidate> {
         if (!chosen || !requiredWords) {
           throw new Error(`No valid diverse wheel and answer set found for campaign level ${level}.`);
         }
-        for (const word of requiredWords) usedWords.add(word);
+        for (const word of requiredWords) {
+          usedWords.add(word);
+          wordUsage.set(word, (wordUsage.get(word) ?? 0) + 1);
+        }
         plan.set(level, { wheel: chosen.wheel, requiredWords });
         const indexToRemove = remaining.indexOf(chosen);
         if (indexToRemove >= 0) remaining.splice(indexToRemove, 1);
