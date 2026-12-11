@@ -125,7 +125,7 @@ function getCampaignPlan(): Map<number, CampaignWheelCandidate> {
     const counts = Array.from({ length: 20 }, (_, index) => levelSpec(chapterStart + index).requiredCount);
     const remaining = [...getCampaignWheelCandidates(first.wheelSize, first.allowedLengths, counts)];
     const positions = counts.map((count, index) => ({ count, index }))
-      .sort((a, b) => a.count - b.count || a.index - b.index);
+      .sort((a, b) => b.count - a.count || a.index - b.index);
     for (const position of positions) {
       const level = chapterStart + position.index;
       const count = position.count;
