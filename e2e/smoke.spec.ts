@@ -286,6 +286,23 @@ test("ignores a second finger while the first finger controls the letter wheel",
 });
 
 
+test("keeps answer tiles full-size and wheel letters unique on a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  await openCampaign(page);
+  await expect(page.locator(".crossword-board")).toBeVisible();
+  await expect(page.locator(".wheel-wrap")).toBeVisible();
+  const cell = await page.locator(".crossword-cell").first().boundingBox();
+  if (!cell) throw new Error("Expected a visible crossword tile");
+  expect(cell.width).toBeCloseTo(44, 0);
+  expect(cell.height).toBeCloseTo(44, 0);
+  const letters = await page.locator(".wheel-wrap .letter-tile").allTextContents();
+  expect(new Set(letters.map((letter) => letter.trim())).size).toBe(letters.length);
+  const gem = await page.locator(".wheel-wrap .letter-tile").first().boundingBox();
+  if (!gem) throw new Error("Expected a visible wheel letter tile");
+  expect(gem.width).toBeGreaterThanOrEqual(54);
+});
+
 test("keeps the complete game arena inside a phone viewport without scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
