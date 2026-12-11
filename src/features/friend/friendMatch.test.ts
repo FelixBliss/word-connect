@@ -144,7 +144,7 @@ describe("ending the match", () => {
     const again = rematchFriend(match);
     expect(again.phase).toBe("handoff");
     expect(again.players.map((player) => player.score)).toEqual([0, 0]);
-    expect(again.turnSeconds).toBe(match.turnSeconds);
+    expect(again.turnSeconds).toEqual(match.turnSeconds);
   });
 
   it("nothing changes after the match is finished", () => {
