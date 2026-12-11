@@ -313,7 +313,7 @@ const rows: Seed[] = [
 ["RATIO","A relationship between two quantities expressed by division.","The class simplified the ratio to its lowest terms.","Expert",["School"]],
 ["RATES","Prices, charges or measures expressed in relation to a unit.","The trader compared the exchange rates before the sale.","Intermediate",["Market"]],
 ["LOT","A quantity or group of goods sold or handled together.","The trader inspected the lot before bidding.","Expert",["Market"]],
-["PRIME","A leading or preferential rate, especially an interest rate offered to low-risk borrowers.","The bank adjusted its prime lending rate.","Expert",["Market"]]
+["PRIME","A leading or preferential rate, especially an interest rate offered to low-risk borrowers.","The bank adjusted its prime lending rate.","Expert",["Market"]],
 ["CURES","Treatments or actions that resolve a disease or condition.","The research team compared possible cures for the infection.","Intermediate",["Medical"]],
 ["MOLAR","A large grinding tooth located toward the back of the mouth.","The dentist examined the painful molar.","Advanced",["Medical"]],
 ["ASK","The price at which a seller is willing to sell a security or other asset.","The trader compared the bid and ask prices.","Intermediate",["Market"]],
