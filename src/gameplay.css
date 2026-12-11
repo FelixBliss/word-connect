@@ -142,7 +142,7 @@
   min-height: 0;
   min-width: 0;
   display: grid;
-  place-items: center;
+  place-items: safe center;
   overflow: auto;
   padding: 4px 2px;
   margin: 0;
