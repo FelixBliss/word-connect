@@ -97,6 +97,7 @@ describe("shared-wheel puzzle generation", () => {
     expect(new Set(puzzles.map((puzzle) => [...puzzle.requiredWords].sort().join("|"))).size).toBe(80);
     const wordFrequency = new Map<string, number>();
     for (const puzzle of puzzles) {
+      expect(new Set(puzzle.letters).size).toBe(puzzle.letters.length);
       for (const word of puzzle.requiredWords) wordFrequency.set(word, (wordFrequency.get(word) ?? 0) + 1);
     }
     expect(Math.max(...wordFrequency.values())).toBeLessThanOrEqual(3);
@@ -136,9 +137,20 @@ describe("shared-wheel puzzle generation", () => {
     expect(puzzle.bonusWords.every((word) => word.length === 3)).toBe(true);
   });
 
-  it("respects repeated-letter tile multiplicity", () => {
+  it("never generates duplicate wheel letters and rejects repeated-letter required answers", () => {
     expect(isWordBuildable("BEE", ["B", "E"])).toBe(false);
-    expect(isWordBuildable("BEE", ["B", "E", "E"])).toBe(true);
+    const puzzles = [
+      createPuzzle({ targetLength: 3, register: "General", difficulty: "Beginner", seed: 2718 }),
+      createPuzzle({ register: "General", difficulty: "Beginner", seed: 20261206, requiredCount: 5 }),
+      ...Array.from({ length: 80 }, (_, index) => createCampaignPuzzle(index + 1)),
+    ];
+    for (const puzzle of puzzles) {
+      expect(new Set(puzzle.letters).size).toBe(puzzle.letters.length);
+      expect(puzzle.requiredWords.every((word) => isWordBuildable(word, puzzle.letters))).toBe(true);
+      expect(validatePuzzle(puzzle)).toEqual([]);
+    }
+    const malformed = { ...puzzles[0], letters: ["B", "E", "E"] };
+    expect(validatePuzzle(malformed)).toContain("Wheel letters must be unique; duplicate letter tiles are not allowed.");
   });
   it("keeps bonus words optional, complete, buildable and within permitted lengths", () => {
     const puzzle = createPuzzle({ targetLength: 3, register: "General", difficulty: "Beginner", seed: 7 });
