@@ -312,7 +312,8 @@ const rows: Seed[] = [
 ["AMINO","Relating to an amino group or amino acids.","The lesson examined the structure of an amino acid.","Expert",["School"]],
 ["RATIO","A relationship between two quantities expressed by division.","The class simplified the ratio to its lowest terms.","Expert",["School"]],
 ["RATES","Prices, charges or measures expressed in relation to a unit.","The trader compared the exchange rates before the sale.","Intermediate",["Market"]],
-["LOT","A quantity or group of goods sold or handled together.","The trader inspected the lot before bidding.","Expert",["Market"]]
+["LOT","A quantity or group of goods sold or handled together.","The trader inspected the lot before bidding.","Expert",["Market"]],
+["PRIME","A leading or preferential rate, especially an interest rate offered to low-risk borrowers.","The bank adjusted its prime lending rate.","Expert",["Market"]]
 ];
 
 export const vocabulary: VocabularyEntry[] = rows.map(([spelling, definition, example, difficulty, registers]) => {
