@@ -26,7 +26,10 @@ import { createCampaignPuzzle, createPuzzle } from "./features/puzzle/generator"
 import { shuffleTiles } from "./features/puzzle/shuffle";
 import { closeBattleTurn, createBattle, submitBattleWord, turnMilliseconds, type BattleState, type BattleTurnSeconds } from "./features/battle/battle";
 import { advanceComputerTurnSearch, COMPUTER_PROFILES, createComputerTurnPlan, createComputerTurnSearch, getComputerCampaignLevel, type ComputerDifficulty } from "./features/battle/computer";
-import { BattleResult, BattleSetupScreen } from "./screens/BattleScreens";
+import { BattleResult, BattleSetupScreen, MatchResult } from "./screens/BattleScreens";
+import { FriendSetupScreen, PassDeviceOverlay, type FriendSettings } from "./screens/FriendScreens";
+import { beginFriendTurn, closeFriendTurn, createFriendMatch, friendTurnMilliseconds, sharedFound, submitFriendWord, type FriendMatch, type FriendRequiredCount, type FriendTurnSeconds } from "./features/friend/friendMatch";
+import { normalizeWord } from "./features/vocabulary/normalize";
 import { buildCrosswordLayout } from "./features/board/crossword";
 import { vocabulary } from "./features/vocabulary/catalog";
 import { buildVocabularyIndex } from "./features/vocabulary/normalize";
@@ -41,10 +44,11 @@ import { playSfx, setSfxEnabled, sfxEnabled } from "./audio/sfx";
 import { musicEnabled, setMusicEnabled, startMusic } from "./audio/music";
 import { currentStreak, recordFoundWords, parseSave, recordDailyCompletion, recordLevelCompletion, rateLevelPerformance, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
 
-type PlayMode = "campaign" | "daily" | "computer" | "timer";
+type PlayMode = "campaign" | "daily" | "computer" | "friend" | "timer";
+type FriendConfig = FriendSettings;
 type BattleConfig = { difficulty: ComputerDifficulty; turnSeconds: BattleTurnSeconds };
-type GameConfig = { mode: PlayMode; battle?: BattleConfig; level?: number; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5 | 6; requiredCount?: 3 | 4 | 5 | 6 | 7 };
-type HomePanel = "modes" | "battle" | "levels" | "words" | "daily" | "rewards" | "settings" | null;
+type GameConfig = { mode: PlayMode; battle?: BattleConfig; friend?: FriendConfig; level?: number; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5 | 6; requiredCount?: 3 | 4 | 5 | 6 | 7 };
+type HomePanel = "modes" | "battle" | "friend" | "levels" | "words" | "daily" | "rewards" | "settings" | null;
 const registers: VocabularyRegister[] = ["General", "Medical", "School", "Market"];
 const difficulties: Difficulty[] = ["Beginner", "Intermediate", "Advanced", "Expert"];
 const wordIndex = buildVocabularyIndex(vocabulary);
@@ -78,7 +82,27 @@ function createSoloPuzzle(options: Parameters<typeof createPuzzle>[0]) {
   throw lastError instanceof Error ? lastError : new Error("Unable to generate a valid solo puzzle.");
 }
 
+// Play with Friend uses the chosen even required count (2, 4 or 6). Retry seeds if generation fails.
+function friendPuzzle(requiredCount: FriendRequiredCount) {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const seed = (Math.random() * 0x7fffffff) >>> 0;
+    try {
+      return createPuzzle({
+        register: registers[Math.floor(seed / 7) % registers.length],
+        difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
+        requiredCount,
+        seed,
+      });
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("Unable to generate a friend puzzle.");
+}
+
 function puzzleFor(config: GameConfig, level: number) {
+  if (config.mode === "friend") return friendPuzzle(config.friend?.requiredCount ?? 4);
   if (config.mode === "computer") {
     const selectedLevel = getComputerCampaignLevel(config.battle?.difficulty ?? "medium", Math.random);
     return createCampaignPuzzle(selectedLevel);
@@ -185,7 +209,8 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
           <button className="feature-card reward-card" onClick={() => setPanel("rewards")}><span className="feature-icon">♜</span><strong>REWARDS</strong></button>
         </nav>
       </section>
-      {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={80} onBack={closePanel} onSelect={(mode) => { if (mode === "play-with-computer") { setPanel("battle"); return; } setLevelSelectionMode(mode === "solo" ? "campaign" : "timer"); setPanel("levels"); }} /></div>
+      {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={80} onBack={closePanel} onSelect={(mode) => { if (mode === "play-with-computer") { setPanel("battle"); return; } if (mode === "play-with-friend") { setPanel("friend"); return; } setLevelSelectionMode(mode === "solo" ? "campaign" : "timer"); setPanel("levels"); }} /></div>
+        : panel === "friend" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Play with friend setup"><FriendSetupScreen onBack={() => setPanel("modes")} onStart={(settings) => start({ mode: "friend", friend: settings })} /></div>
         : panel === "battle" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Play with computer setup"><BattleSetupScreen onBack={() => setPanel("modes")} onStart={(difficulty, turnSeconds) => start({ mode: "computer", battle: { difficulty, turnSeconds } })} /></div>
         : panel === "words" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Found words"><FoundWordsScreen entries={foundWords} onBack={closePanel} /></div>
         : panel === "levels" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose a level"><LevelsScreen current={level} starsByLevel={starsByLevel} onBack={() => setPanel("modes")} onPlay={(chosen) => start({ mode: levelSelectionMode, level: chosen })} /></div>
@@ -253,7 +278,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     frame = window.requestAnimationFrame(animate);
     return () => window.cancelAnimationFrame(frame);
   }, [game.completed, earnedCoins]);
-  const leaveGame = () => { if (!game.completed && config.mode !== "computer") onAbandon(); onHome(); };
+  const leaveGame = () => { if (!game.completed && (config.mode === "campaign" || config.mode === "daily" || config.mode === "timer")) onAbandon(); onHome(); };
   // Timer mode: 15 seconds per required word, and the clock stops when the puzzle is complete or lost.
   const timerTotal = config.mode === "timer" ? (initialTimerSeconds ?? timeBudget(puzzle.requiredWords.length)) : 0;
   const [timeLeft, setTimeLeft] = useState(timerTotal);
@@ -361,9 +386,47 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     // The effect runs once per computer turn; commitBattle only touches refs and setState.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [battlePhase]);
+  // Play with Friend: two people share one device. `friend` owns turns and the shared word pools.
+  const friendConfig = config.mode === "friend" ? config.friend ?? null : null;
+  const friendTurnMs = friendConfig ? friendTurnMilliseconds(friendConfig.turnSeconds) : 0;
+  const [friend, setFriend] = useState<FriendMatch | null>(() => friendConfig ? createFriendMatch(puzzle, friendConfig.turnSeconds, friendConfig.names) : null);
+  const friendRef = useRef(friend);
+  const friendTurnStartRef = useRef(0);
+  const commitFriend = (next: FriendMatch) => {
+    const previous = friendRef.current;
+    if (previous && previous.phase !== "turn" && next.phase === "turn") friendTurnStartRef.current = window.performance.now();
+    friendRef.current = next;
+    setFriend(next);
+  };
+  const friendPhase = friend?.phase;
+  const friendInputOpen = () => {
+    const current = friendRef.current;
+    return !!current && current.phase === "turn" && window.performance.now() - friendTurnStartRef.current < friendTurnMs;
+  };
+  useEffect(() => {
+    if (!friendConfig || friendPhase === "finished") return;
+    const id = window.setInterval(() => {
+      const now = window.performance.now();
+      setClock(now);
+      const current = friendRef.current;
+      if (current?.phase === "turn" && now - friendTurnStartRef.current >= friendTurnMs) {
+        const next = closeFriendTurn(current);
+        commitFriend(next);
+        setMessage("Time is up. " + next.players[next.active].name + " to play.");
+        playSfx("miss");
+      }
+    }, 100);
+    return () => window.clearInterval(id);
+    // commitFriend only touches refs and stable setters, so the interval is keyed by phase and turn length.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [friendPhase, friendTurnMs, !!friendConfig]);
+  const friendSeconds = friend && friend.phase === "turn"
+    ? Math.ceil(Math.max(0, friendTurnStartRef.current + friendTurnMs - clock) / 1000)
+    : 0;
+
   // Board locks: during battle only the player's turn accepts input; otherwise the puzzle's completion locks it.
-  const boardLocked = battle ? battle.phase !== "player-turn" : game.completed;
-  const shownProgress = battle?.phase === "computer-turn"
+  const boardLocked = friend ? friend.phase !== "turn" : battle ? battle.phase !== "player-turn" : game.completed;
+  const shownProgress = friend ? { foundRequired: sharedFound(friend).required, foundBonus: sharedFound(friend).bonus } : battle?.phase === "computer-turn"
     ? battle.sides.computer
     : { foundRequired: game.foundRequired, foundBonus: game.foundBonus };
   const battleSeconds = battle && battle.phase !== "finished"
@@ -386,8 +449,53 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     return point ? `${Number.parseFloat(point.left)},${Number.parseFloat(point.top)}` : "";
   }).filter(Boolean).join(" ");
 
+  const finishFriendWord = (path: string[]) => {
+    const current = friendRef.current;
+    if (!current || current.phase !== "turn") return;
+    const tiles = gameRef.current.tiles;
+    const letters = path.map((id) => tiles.find((tile) => tile.id === id)?.letter ?? "").join("");
+    if (path.length < 3 || new Set(path).size !== path.length) {
+      setMessage("Use each letter tile only once in a word.");
+      playSfx("miss");
+      return;
+    }
+    if (!friendInputOpen()) return;
+    const elapsed = window.performance.now() - friendTurnStartRef.current;
+    const word = normalizeWord(letters);
+    const { match, submission } = submitFriendWord(current, word, elapsed);
+    commitFriend(match);
+    const speaker = current.players[current.active].name;
+    const next = match.players[match.active].name;
+    if (submission.status === "accepted") {
+      onWordFound(word);
+      setLastFound(word);
+      if (submission.kind === "required") {
+        setMessage(submission.matchFinished ? "Every required word found. Match complete." : speaker + " found " + word + " · +" + submission.score + ". " + next + " to play.");
+        playSfx(submission.matchFinished ? "complete" : "found");
+        if (navigator.vibrate) navigator.vibrate(submission.matchFinished ? [18, 35, 24] : 12);
+      } else {
+        setMessage("Bonus " + word + " · +" + submission.score + ". " + speaker + " keeps the turn.");
+        playSfx("bonus");
+        if (navigator.vibrate) navigator.vibrate(8);
+      }
+      return;
+    }
+    if (submission.reason === "duplicate") setMessage(word + " has already been claimed.");
+    else if (submission.reason === "not-found") setMessage(word + " is not in this puzzle's vocabulary. Try another word.");
+    else setMessage("Time is up.");
+    playSfx("miss");
+  };
+
   const finishWord = () => {
     if (!dragging.current || timerLostRef.current) return;
+    if (friendRef.current) {
+      dragging.current = false;
+      const path = pathRef.current;
+      pathRef.current = [];
+      setSelected([]);
+      if (path.length) finishFriendWord(path);
+      return;
+    }
     if (battleRef.current && !battleInputOpen()) { closePlayerTurn(); return; }
     dragging.current = false;
     const path = pathRef.current;
@@ -436,7 +544,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   }, [game.completed]);
 
   const beginWord = (id: string) => {
-    if (battleRef.current ? !battleInputOpen() : gameRef.current.completed) return;
+    if (friendRef.current ? !friendInputOpen() : battleRef.current ? !battleInputOpen() : gameRef.current.completed) return;
     if (dragging.current) return;
     setLastFound("");
     setMeaningOpen(false);
@@ -543,7 +651,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       <header className="topbar arena-topbar">
         <button className="back-home" onClick={leaveGame} aria-label="Back to home"><BackIcon /></button>
         <button className="arena-settings" onClick={() => setSettingsOpen(true)} aria-label="Settings" aria-haspopup="dialog"><GearIcon /></button>
-        <h1 className="arena-title">{config.mode === "campaign" ? `LEVEL ${level}` : config.mode === "daily" ? "DAILY" : config.mode === "computer" ? "VS COMPUTER · " + (battleConfig ? COMPUTER_PROFILES[battleConfig.difficulty].label.toUpperCase() : "") : config.mode === "timer" ? "TIMER" : "WORD ADVENTURE"}</h1>
+        <h1 className="arena-title">{config.mode === "campaign" ? `LEVEL ${level}` : config.mode === "daily" ? "DAILY" : config.mode === "friend" ? "PASS & PLAY" : config.mode === "computer" ? "VS COMPUTER · " + (battleConfig ? COMPUTER_PROFILES[battleConfig.difficulty].label.toUpperCase() : "") : config.mode === "timer" ? "TIMER" : "WORD ADVENTURE"}</h1>
         <div className="coin-pill" aria-label={`${credits} coins`}><CoinIcon /><span>{credits}</span></div>
       </header>
       <section className="game-layout" data-campaign-level={puzzle.campaignLevel} data-puzzle-id={puzzle.id} aria-label={config.mode + " " + game.puzzle.register.toUpperCase() + " " + game.puzzle.difficulty.toUpperCase()}>
@@ -551,6 +659,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         <section className="progress-card" aria-label="Puzzle progress">
           <div className="progress-copy"><strong>{shownProgress.foundRequired.length}<i>/</i>{game.puzzle.requiredWords.length}</strong></div>
           <div className="progress-track"><span style={{ width: percent + "%" }} /></div>
+          {friend && <div className="battle-score" aria-label={`${friend.players[0].name} ${friend.players[0].score} points, ${friend.players[1].name} ${friend.players[1].score} points`}><span>{friend.players[0].name} {friend.players[0].score}</span><span className="battle-turn" role="timer">{friend.phase === "finished" ? "FULL TIME" : friend.phase === "handoff" ? "PASS TO " + friend.players[friend.active].name.toUpperCase() : friend.players[friend.active].name.toUpperCase() + " · " + friendSeconds + "s"}</span><span>{friend.players[1].name} {friend.players[1].score}</span></div>}
           {battle && <div className="battle-score" aria-label={`You ${game.score} points, computer ${battle.sides.computer.score} points`}><span>YOU {game.score}</span><span className={"battle-turn" + (battle.phase === "computer-turn" ? " computer" : "")} role="timer" aria-label={battle.phase === "finished" ? "Match over" : `${battle.phase === "computer-turn" ? "Computer" : "Your"} time left ${battleSeconds} seconds`}>{battle.phase === "finished" ? "FULL TIME" : (battle.phase === "computer-turn" ? "COMPUTER" : "YOUR TURN") + " · " + battleSeconds + "s"}</span><span>CPU {battle.sides.computer.score}</span></div>}
           {battle?.phase === "computer-turn" && <div className="battle-thinking" role="status"><i /><i /><i />Computer is thinking</div>}
         </section>
@@ -580,7 +689,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         <section className="wheel-section">
           <div className="wheel-row">
             <div className="side-dock side-left" role="group" aria-label="Hint and shuffle">
-              <button className="dock-btn dock-hint" onClick={revealHint} disabled={boardLocked || credits < HINT_COST} aria-label={`Hint, costs ${HINT_COST} credits`}><HintIcon /><span className="dock-badge" aria-hidden="true">{hintsAvailable(credits)}</span><span className="dock-label">Hint</span></button>
+              <button className="dock-btn dock-hint" onClick={revealHint} disabled={boardLocked || !!friend || credits < HINT_COST} aria-label={`Hint, costs ${HINT_COST} credits`}><HintIcon /><span className="dock-badge" aria-hidden="true">{hintsAvailable(credits)}</span><span className="dock-label">Hint</span></button>
               <button className="dock-btn dock-shuffle" onClick={shuffle} disabled={boardLocked} aria-label="Shuffle letters"><ShuffleIcon /><span className="dock-label">Shuffle</span></button>
             </div>
           <div className="wheel-wrap" ref={wheelRef}>
@@ -603,7 +712,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           </div>
             <div className="side-dock side-right" role="group" aria-label="Meaning and restart">
               <button className="dock-btn dock-meaning" onClick={() => setMeaningOpen((open) => !open)} disabled={!foundEntry} aria-label="Show word meaning" aria-expanded={meaningOpen}><DefinitionIcon /><span className="dock-label">Meaning</span></button>
-              <button className="dock-btn dock-reset" onClick={reset} disabled={!!battle} aria-label="Restart puzzle"><RestartIcon /><span className="dock-label">Restart</span></button>
+              <button className="dock-btn dock-reset" onClick={reset} disabled={!!battle || !!friend} aria-label="Restart puzzle"><RestartIcon /><span className="dock-label">Restart</span></button>
             </div>
           </div>
           <div className={"feedback " + (game.completed ? "success" : "")} role="status">{message}</div>
@@ -612,6 +721,16 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         </section>
         {game.completed && !battle && <Confetti />}
         {timerLost && <div role="alert" className="computer-result"><strong>TIME'S UP</strong><span>Every word gets {SECONDS_PER_WORD} seconds. Try the puzzle again.</span><button onClick={reset}>TRY AGAIN</button><button onClick={onHome}>BACK TO LEVELS</button></div>}
+        {friend?.phase === "handoff" && <PassDeviceOverlay name={friend.players[friend.active].name} nextName={friend.players[friend.active === 0 ? 1 : 0].name} onReady={() => { const current = friendRef.current; if (current) commitFriend(beginFriendTurn(current)); setMessage(friendRef.current?.players[friendRef.current.active].name + ", your turn. Connect letters to build a word."); }} />}
+        {friend?.phase === "finished" && friend.outcome !== undefined && <MatchResult
+          headline={friend.outcome === "draw" ? "DRAW" : friend.players[friend.outcome].name.toUpperCase() + " WINS"}
+          tone={friend.outcome === "draw" ? "draw" : "win"}
+          requiredTotal={game.puzzle.requiredWords.length}
+          sides={friend.players.map((player) => ({ label: player.name.toUpperCase(), words: [...player.foundRequired, ...player.foundBonus], score: player.score, requiredFound: player.foundRequired.length })) as [{ label: string; words: string[]; score: number; requiredFound: number }, { label: string; words: string[]; score: number; requiredFound: number }]}
+          rematchLabel={friend.outcome === "draw" ? "PLAY AGAIN" : "REMATCH"}
+          onRematch={onRematch}
+          onHome={onHome}
+        />}
         {battle?.phase === "finished" && battle.outcome && <BattleResult
           outcome={battle.outcome}
           requiredTotal={game.puzzle.requiredWords.length}
