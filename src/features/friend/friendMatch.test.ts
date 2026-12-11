@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { starterPuzzle } from "../../data/puzzles";
 import {
-  beginFriendTurn, closeFriendTurn, createFriendMatch, rematchFriend, sharedFound, submitFriendWord,
+  beginFriendTurn, closeFriendTurn, createFriendMatch, friendTurnMilliseconds, rematchFriend, sharedFound, submitFriendWord,
 } from "./friendMatch";
 
 const puzzle = starterPuzzle; // four required words: CARE, RATE, TEAR, RACE
@@ -13,6 +13,12 @@ describe("Play with Friend setup", () => {
     expect(() => createFriendMatch({ ...puzzle, requiredWords: ["CARE", "RATE"] }, 10)).not.toThrow();
     expect(() => createFriendMatch({ ...puzzle, requiredWords: ["CARE", "RATE", "TEAR", "RACE", "CART", "ACRE"] }, 10)).not.toThrow();
     expect(() => createFriendMatch({ ...puzzle, requiredWords: ["CARE", "RATE", "TEAR", "RACE", "CART"] }, 10)).toThrow();
+  });
+
+  it("stores independent turn lengths for both players and preserves them on rematch", () => {
+    const match = createFriendMatch(puzzle, [10, 15]);
+    expect(match.turnSeconds).toEqual([10, 15]);
+    expect(rematchFriend(match).turnSeconds).toEqual([10, 15]);
   });
 
   it("starts with player 1 at a handoff, and the clock does not run until it is confirmed", () => {
@@ -51,8 +57,12 @@ describe("turn passing", () => {
     expect(match.phase).toBe("turn");
   });
 
-  it("a timed-out turn passes without scoring", () => {
-    const after = closeFriendTurn(ready());
+  it("a timed-out turn passes without scoring and uses the next player's own limit", () => {
+    const configured = beginFriendTurn(createFriendMatch(puzzle, [10, 15]));
+    expect(friendTurnMilliseconds(configured.turnSeconds[configured.active])).toBe(10000);
+    const after = closeFriendTurn(configured);
+    const nextTurn = beginFriendTurn(after);
+    expect(friendTurnMilliseconds(nextTurn.turnSeconds[nextTurn.active])).toBe(15000);
     expect(after.active).toBe(1);
     expect(after.phase).toBe("handoff");
     expect(after.players.map((player) => player.score)).toEqual([0, 0]);
