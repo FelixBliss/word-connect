@@ -9,6 +9,8 @@ import { RewardsScreen } from "./screens/RewardsScreen";
 import { Wordmark } from "./components/Wordmark";
 import { ConnectSplash } from "./components/ConnectSplash";
 import { formatTime, SECONDS_PER_WORD, timeBudget } from "./features/timer/timer";
+import { loadEconomy, persistEconomy } from "./features/economy/economyStorage";
+import type { EconomyState } from "./features/economy/economy";
 
 const todayUtc = () => new Date().toISOString().slice(0, 10);
 
@@ -97,7 +99,7 @@ function puzzleFor(config: GameConfig, level: number) {
   return createCampaignPuzzle(level);
 }
 
-function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missionCompleted, streak, foundWords, credits, badges, completedDaily, openLevelsOnMount, initialLevelMode }: { initialLevelMode: "campaign" | "timer"; openLevelsOnMount: boolean; completedDaily: string[]; credits: number; badges: { id: string; title: string; description: string; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; streak: number; foundWords: FoundWordEntry[] }) {
+function HomeScreen({ onPlay, level, stars, coins, starsByLevel, dailyCompleted, missionCompleted, streak, foundWords, credits, badges, completedDaily, openLevelsOnMount, initialLevelMode }: { initialLevelMode: "campaign" | "timer"; openLevelsOnMount: boolean; completedDaily: string[]; coins: number; credits: number; badges: { id: string; title: string; description: string; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; streak: number; foundWords: FoundWordEntry[] }) {
   const todaysMission = missionFor(todayUtc());
   const [panel, setPanel] = useState<HomePanel>(openLevelsOnMount ? "levels" : null);
   const [levelSelectionMode, setLevelSelectionMode] = useState<"campaign" | "timer">(initialLevelMode);
@@ -155,6 +157,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
       <CosmosStars />
       <header className="home-topbar">
         <div className="star-counter"><span className="gold-star">★</span><strong>{stars}</strong></div>
+        <div className="coin-wallet-pill" aria-label={`${coins} coins`}><CoinIcon /><strong>{coins}</strong></div>
         <button className="home-settings" aria-label="Settings" onClick={() => setPanel("settings")}>⚙</button>
       </header>
       <section className="home-hero">
@@ -544,7 +547,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         <button className="back-home" onClick={leaveGame} aria-label="Back to home"><BackIcon /></button>
         <button className="arena-settings" onClick={() => setSettingsOpen(true)} aria-label="Settings" aria-haspopup="dialog"><GearIcon /></button>
         <h1 className="arena-title">{config.mode === "campaign" ? `LEVEL ${level}` : config.mode === "daily" ? "DAILY" : config.mode === "computer" ? "VS COMPUTER · " + (battleConfig ? COMPUTER_PROFILES[battleConfig.difficulty].label.toUpperCase() : "") : config.mode === "timer" ? "TIMER" : "WORD ADVENTURE"}</h1>
-        <div className="coin-pill" aria-label={`${credits} coins`}><CoinIcon /><span>{credits}</span></div>
+        <div className="credit-pill" aria-label={`${credits} credits`}><span className="credit-symbol" aria-hidden="true">CR</span><span>{credits}</span></div>
       </header>
       <section className="game-layout" data-campaign-level={puzzle.campaignLevel} data-puzzle-id={puzzle.id} aria-label={config.mode + " " + game.puzzle.register.toUpperCase() + " " + game.puzzle.difficulty.toUpperCase()}>
         
@@ -679,6 +682,7 @@ function MusicToggle() {
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [save, setSave] = useState<SaveData>(loadSave);
+  const [economy] = useState<EconomyState>(() => loadEconomy(localStorage));
   const [config, setConfig] = useState<GameConfig | null>(null);
   const [returnToLevels, setReturnToLevels] = useState(false);
   const [returnToLevelsMode, setReturnToLevelsMode] = useState<"campaign" | "timer">("campaign");
@@ -731,6 +735,7 @@ export default function App() {
     }
   };
   useEffect(() => { persistSave(save); }, [save]);
+  useEffect(() => { persistEconomy(localStorage, economy); }, [economy]);
   // Badges unlock automatically during play. Newly earned ones show a short banner.
   const [badgeToast, setBadgeToast] = useState<string | null>(null);
   useEffect(() => {
@@ -753,7 +758,7 @@ export default function App() {
     return { spelling: entry?.spelling ?? word, definition: meanings[0] ?? "Meaning not yet available in the offline dictionary.", meanings, example: entry?.example ?? "" };
   });
   if (showSplash) return <ConnectSplash onComplete={() => setShowSplash(false)} />;
-  if (!config) return <>{toastEl}<HomeScreen completedDaily={save.completedDaily} credits={save.credits} badges={badgeStatus} missionCompleted={save.missionDates.includes(todayUtc())} foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} openLevelsOnMount={returnToLevels} initialLevelMode={returnToLevelsMode}  /></>;
+  if (!config) return <>{toastEl}<HomeScreen completedDaily={save.completedDaily} coins={economy.coins} credits={save.credits} badges={badgeStatus} missionCompleted={save.missionDates.includes(todayUtc())} foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} openLevelsOnMount={returnToLevels} initialLevelMode={returnToLevelsMode}  /></>;
   const activeLevel = config.mode === "campaign" || config.mode === "timer" ? (config.level ?? save.campaignLevel) : 1;
   return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel + "-" + rematchCount} onRematch={() => setRematchCount((count) => count + 1)} config={config} level={activeLevel} initialTimerSeconds={config.mode === "timer" ? timerRemaining : undefined} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onHome={() => { const returnToMap = config.mode === "campaign" || config.mode === "timer"; setReturnToLevels(returnToMap); if (returnToMap) setReturnToLevelsMode(config.mode as "campaign" | "timer"); setConfig(null); }} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}  /></>;
 }

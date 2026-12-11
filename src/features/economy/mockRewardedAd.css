@@ -1,0 +1,45 @@
+.mock-ad-overlay {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #080b20f2;
+  color: #fff8ee;
+}
+.mock-ad-card {
+  width: min(100%, 390px);
+  padding: 22px;
+  border: 1px solid #7668b8;
+  border-radius: 24px;
+  background: linear-gradient(155deg,#29265d,#121a3b 78%);
+  box-shadow: 0 24px 70px #0009;
+  text-align: center;
+}
+.mock-ad-topline { display: flex; justify-content: space-between; gap: 8px; font-size: 9px; font-weight: 900; letter-spacing: 1px; }
+.mock-ad-label { color: #ffd477; }
+.mock-ad-provider { color: #9be6e9; }
+.mock-ad-stage {
+  position: relative;
+  height: 190px;
+  margin: 18px 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #8d7be0;
+  border-radius: 17px;
+  background: radial-gradient(circle at 50% 45%,#564aa0,#171c48 70%);
+}
+.mock-ad-orbit { position: absolute; width: 130px; height: 130px; border: 1px solid #f8d58a88; border-radius: 50%; }
+.mock-ad-orbit.orbit-a { transform: rotate(25deg) scaleX(1.7); }
+.mock-ad-orbit.orbit-b { transform: rotate(-35deg) scaleX(1.7); }
+.mock-ad-play { width: 54px; height: 54px; display: grid; place-items: center; padding-left: 3px; border-radius: 50%; background: #ffd477; color: #30224d; box-shadow: 0 0 30px #ffd47788; }
+.mock-ad-watermark { position: absolute; right: 12px; bottom: 10px; color: #ffffff99; font-size: 10px; font-weight: 900; letter-spacing: 2px; }
+.mock-ad-card h2 { margin: 8px 0; font-size: 22px; }
+.mock-ad-card p { margin: 0 0 18px; color: #c9c6e4; font-size: 12px; line-height: 1.5; }
+.mock-ad-progress { height: 7px; overflow: hidden; border-radius: 8px; background: #080e2b; }
+.mock-ad-progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#ffc45e,#8de7ed); transition: width .1s linear; }
+.mock-ad-status { margin: 12px 0; color: #b9c6e8; font-size: 12px; }
+.mock-ad-reward { display: block; color: #ffe19a; font-size: 13px; }
+.mock-ad-cancel { width: 100%; margin-top: 20px; padding: 12px; border: 1px solid #ffffff35; border-radius: 12px; background: #ffffff10; color: #fff; font-weight: 800; }

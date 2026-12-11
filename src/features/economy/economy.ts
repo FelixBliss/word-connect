@@ -24,11 +24,12 @@ export const ECONOMY_RULES = {
   dailyLoginCoins: [20, 30, 40, 50, 60, 80, 120],
   dailyMissionCoins: { easy: 20, medium: 30, hard: 40 },
   dailyMissionMaxPerDay: 3,
-  dailyChallengeCoins: 100,
-  challengeStreakCoins: { 3: 50, 7: 150, 14: 350, 30: 750 },
+  dailyChallengeCoins: 150,
+  challengeStreakCoins: { 3: 100, 7: 300, 14: 700, 30: 1_500 },
 } as const;
 
 export type BoosterId = string;
+export type AssistanceType = "hint" | "meaning" | "reshuffle";
 export type MissionDifficulty = keyof typeof ECONOMY_RULES.dailyMissionCoins;
 export type StarRating = 0 | 1 | 2 | 3;
 
@@ -56,12 +57,15 @@ export type EconomyState = {
   coinAdsThisWeek: number;
   currentSessionId: string;
   boosterPurchasesThisSession: BoosterId[];
+  gameOverRecoveryUsed: boolean;
+  /** First-use free entitlement history, separate from all currency balances. */
+  firstFreeAssistanceUseClaimed: Record<AssistanceType, boolean>;
 };
 
 export type EconomyResult = {
   ok: boolean;
   state: EconomyState;
-  reason?: "invalid-amount" | "insufficient-coins" | "insufficient-stars" | "already-claimed" | "limit-reached" | "already-owned" | "not-inventory" | "already-purchased-this-session" | "not-verified";
+  reason?: "invalid-amount" | "insufficient-coins" | "insufficient-stars" | "already-claimed" | "limit-reached" | "already-owned" | "not-inventory" | "already-purchased-this-session" | "already-used-recovery" | "not-verified";
 };
 
 export type PerformanceResult = {
@@ -100,6 +104,8 @@ export function createInitialEconomyState(): EconomyState {
     coinAdsThisWeek: 0,
     currentSessionId: "",
     boosterPurchasesThisSession: [],
+    gameOverRecoveryUsed: false,
+    firstFreeAssistanceUseClaimed: { hint: false, meaning: false, reshuffle: false },
   };
 }
 
@@ -152,6 +158,27 @@ export function replayCoinReward(eligibleCoins: number, replayCompleted: boolean
 /** Replay rewards enter the wallet only after the caller confirms successful completion. */
 export function awardReplayCoins(state: EconomyState, eligibleCoins: number, replayCompleted: boolean): EconomyState {
   return addCoins(state, replayCoinReward(eligibleCoins, replayCompleted));
+}
+
+/** Idempotent replay award. A replay ID may be credited only once after completion. */
+export function claimReplayCoins(
+  state: EconomyState,
+  replayId: string,
+  eligibleCoins: number,
+  replayCompleted: boolean,
+): EconomyResult {
+  const id = replayId.trim();
+  if (!replayCompleted) return { ok: true, state };
+  if (!id) return { ok: false, state, reason: "invalid-amount" };
+  const claimId = `replay:${id}`;
+  if (state.claimedRewardIds.includes(claimId)) {
+    return { ok: false, state, reason: "already-claimed" };
+  }
+  const granted = addCoins(state, replayCoinReward(eligibleCoins, true));
+  return {
+    ok: true,
+    state: { ...granted, claimedRewardIds: [...granted.claimedRewardIds, claimId] },
+  };
 }
 
 /**
@@ -213,7 +240,7 @@ export function recordLevelStars(
 
 export function beginEconomySession(state: EconomyState, sessionId: string): EconomyState {
   if (!sessionId.trim() || state.currentSessionId === sessionId) return state;
-  return { ...state, currentSessionId: sessionId, boosterPurchasesThisSession: [] };
+  return { ...state, currentSessionId: sessionId, boosterPurchasesThisSession: [], gameOverRecoveryUsed: false };
 }
 
 export function buyStars(state: EconomyState, count: number): EconomyResult {
@@ -287,12 +314,64 @@ export function activateBooster(state: EconomyState, boosterId: BoosterId): Econ
   return { ok: true, state: { ...state, boosterInventory } };
 }
 
+export type GameOverAdReceipt = {
+  id: string;
+  provider: string;
+  outcome: "complete" | "fail" | "cancel";
+  completed: boolean;
+};
+
+export function claimGameOverAdRecovery(state: EconomyState, receipt: GameOverAdReceipt): EconomyResult {
+  if (!receipt.completed || receipt.outcome !== "complete" || !receipt.id.trim()) {
+    return { ok: false, state, reason: "not-verified" };
+  }
+  if (state.gameOverRecoveryUsed) return { ok: false, state, reason: "already-used-recovery" };
+  const claimId = `game-over-ad:${receipt.provider}:${receipt.id}`;
+  if (state.claimedRewardIds.includes(claimId)) return { ok: false, state, reason: "already-claimed" };
+  return {
+    ok: true,
+    state: {
+      ...state,
+      gameOverRecoveryUsed: true,
+      claimedRewardIds: [...state.claimedRewardIds, claimId],
+    },
+  };
+}
+
+
+/**
+ * Claims the one-time free first use for an assistance feature.
+ * This only records the entitlement; it never spends credits, gems, stars, or coins.
+ * Subsequent-use pricing remains undefined until the currency design is reconciled.
+ */
+export function claimFirstFreeAssistanceUse(
+  state: EconomyState,
+  assistance: AssistanceType,
+): EconomyResult {
+  if (state.firstFreeAssistanceUseClaimed[assistance]) {
+    return { ok: false, state, reason: "already-claimed" };
+  }
+  return {
+    ok: true,
+    state: {
+      ...state,
+      firstFreeAssistanceUseClaimed: {
+        ...state.firstFreeAssistanceUseClaimed,
+        [assistance]: true,
+      },
+    },
+  };
+}
+
 export function payZeroStarProgression(state: EconomyState): EconomyResult {
   return spendCoins(state, ECONOMY_RULES.zeroStarProgressionCost);
 }
 
 export function payGameOverRecovery(state: EconomyState): EconomyResult {
-  return spendCoins(state, ECONOMY_RULES.gameOverRecoveryCost);
+  if (state.gameOverRecoveryUsed) return { ok: false, state, reason: "already-used-recovery" };
+  const payment = spendCoins(state, ECONOMY_RULES.gameOverRecoveryCost);
+  if (!payment.ok) return payment;
+  return { ok: true, state: { ...payment.state, gameOverRecoveryUsed: true } };
 }
 
 export function claimDailyMission(
@@ -366,16 +445,28 @@ export function claimDailyChallenge(state: EconomyState, date: string): EconomyR
   };
 }
 
-/** Coin ads are credited only when the host confirms completion; recovery ads are separate. */
+export type CoinAdReceipt = {
+  id: string;
+  provider: string;
+  outcome: "complete" | "fail" | "cancel";
+  completed: boolean;
+};
+
+/**
+ * Coin ads are credited only from a completed adapter receipt, never a caller boolean.
+ * The development app currently supplies mock receipts only; a production provider
+ * must be added as a separately verified adapter before release.
+ */
 export function claimCoinAdReward(
   state: EconomyState,
-  adReceiptId: string,
+  receipt: CoinAdReceipt,
   weekKey: string,
-  verifiedComplete: boolean,
 ): EconomyResult {
-  if (!verifiedComplete) return { ok: false, state, reason: "not-verified" };
-  if (!adReceiptId.trim() || !weekKey.trim()) return { ok: false, state, reason: "invalid-amount" };
-  const rewardId = `coin-ad:${adReceiptId}`;
+  if (!receipt.completed || receipt.outcome !== "complete" || !receipt.id.trim() || !receipt.provider.trim()) {
+    return { ok: false, state, reason: "not-verified" };
+  }
+  if (!weekKey.trim()) return { ok: false, state, reason: "invalid-amount" };
+  const rewardId = `coin-ad:${receipt.provider}:${receipt.id}`;
   if (state.claimedRewardIds.includes(rewardId)) return { ok: false, state, reason: "already-claimed" };
   const used = state.coinAdWeekKey === weekKey ? state.coinAdsThisWeek : 0;
   if (used >= ECONOMY_RULES.coinAdWeeklyLimit) return { ok: false, state, reason: "limit-reached" };
