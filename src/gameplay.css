@@ -140,35 +140,36 @@
 .app-shell.arena-play .crossword-stage {
   flex: 1 1 auto;
   min-height: 0;
-  container-type: size;
+  min-width: 0;
   display: grid;
-  place-items: center;
-  padding: 0;
+  place-items: safe center;
+  overflow: auto;
+  padding: 4px 2px;
   margin: 0;
   background: none;
   border-radius: 0;
+  overscroll-behavior: contain;
 }
 .app-shell.arena-play .crossword-board {
-  --cell: min(
-    calc(100cqw / (var(--cols) + (var(--cols) - 1) * 0.1)),
-    calc(100cqh / (var(--rows) + (var(--rows) - 1) * 0.1)),
-    64px
-  );
+  /* Stable 44px square answer tiles; the board scrolls when its full grid is larger. */
+  --cell: 44px;
   display: grid;
   grid-template-columns: repeat(var(--cols), var(--cell));
   grid-template-rows: repeat(var(--rows), var(--cell));
-  gap: calc(var(--cell) * 0.1);
-  margin: 0;
+  gap: 5px;
+  width: max-content;
+  flex: 0 0 auto;
+  margin: auto;
 }
-/* Square answer tiles */
+/* Square answer tiles: never scale down to force a crowded board to fit. */
 .app-shell.arena-play .crossword-cell {
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
+  width: var(--cell);
+  height: var(--cell);
+  min-width: var(--cell);
+  min-height: var(--cell);
   box-sizing: border-box;
-  font-size: calc(var(--cell) * 0.46);
-  border-radius: calc(var(--cell) * 0.16);
+  font-size: 20px;
+  border-radius: 7px;
 }
 .app-shell.arena-play .discovered-word-list,
 .app-shell.arena-play .bonus-row { display: none; }
@@ -178,7 +179,7 @@
   flex: 0 0 auto;
   position: relative;
   margin: 0;
-  padding: 10px 8px 8px;
+  padding: 8px 6px 6px;
   border-radius: 22px;
   overflow: visible;
 }
@@ -236,7 +237,7 @@
 /* The wheel: a recessed gem channel with glossy letter gems */
 .app-shell.arena-play .wheel-wrap {
   position: relative;
-  width: min(100%, 36dvh, 320px);
+  width: min(100%, 32dvh, 280px);
   aspect-ratio: 1;
   margin: 0 auto;
   container-type: inline-size;
