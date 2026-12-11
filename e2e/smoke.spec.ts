@@ -378,20 +378,26 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
   await expect(page.locator(".level-node")).toHaveCount(80);
 });
 
-test("Friend coming-soon ribbon remains visible and contained on a narrow phone", async ({ page }) => {
+test("Play with Friend opens setup and keeps independent timer choices usable on a narrow phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/");
   await openModes(page);
-  const friend = page.getByRole("button", { name: "Play with Friend, coming soon" });
+  const friend = page.getByRole("button", { name: /^Play with Friend/ });
   await expect(friend).toBeVisible();
-  await expect(friend).toBeDisabled();
-  const ribbon = friend.locator(".soon-ribbon");
-  await expect(ribbon).toHaveText("COMING SOON");
-  await expect(ribbon).toBeVisible();
-  const [cardBox, ribbonBox] = await Promise.all([friend.boundingBox(), ribbon.boundingBox()]);
-  if (!cardBox || !ribbonBox) throw new Error("Friend card and ribbon must have measurable phone-viewport bounds");
-  expect(ribbonBox.x + ribbonBox.width).toBeGreaterThan(cardBox.x);
-  expect(ribbonBox.x).toBeLessThan(cardBox.x + cardBox.width);
+  await expect(friend).toBeEnabled();
+  await friend.click();
+  await expect(page.locator("#friend-setup-title")).toHaveText("Pass and play");
+
+  const playerOneTimers = page.getByRole("radiogroup", { name: "Player 1 turn length" });
+  const playerTwoTimers = page.getByRole("radiogroup", { name: "Player 2 turn length" });
+  await expect(playerOneTimers.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
+  await expect(playerTwoTimers.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
+  await playerOneTimers.getByRole("radio", { name: /15 seconds/ }).click();
+  await expect(playerOneTimers.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
+  await expect(playerTwoTimers.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
+  await playerTwoTimers.getByRole("radio", { name: /15 seconds/ }).click();
+  await expect(playerTwoTimers.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
+
   const dimensions = await page.evaluate(() => ({
     width: document.documentElement.scrollWidth,
     viewportWidth: window.innerWidth,
