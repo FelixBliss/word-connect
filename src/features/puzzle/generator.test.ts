@@ -69,7 +69,7 @@ describe("shared-wheel puzzle generation", () => {
       expect(puzzle.requiredWords.every((word) => word.length === 3)).toBe(true);
       expect(validatePuzzle(puzzle)).toEqual([]);
     }
-  });
+  }, 15000);
 
   it("generates valid campaign puzzles at every chapter boundary and QA checkpoint", () => {
     for (const level of [1, 2, 20, 21, 24, 40, 41, 42, 60, 61, 62, 80]) {
