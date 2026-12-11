@@ -43,7 +43,7 @@ Puzzle configuration represents register, difficulty and required-word count ind
 
 ## Shared-wheel puzzle model
 Each puzzle contains:
-- A finite set of letter tiles. Each tile has a stable tile ID and one letter; repeated letters are separate tiles.
+- A finite set of unique letter tiles. Each alphabetic character appears exactly once in the wheel; duplicate letter tiles are invalid.
 - A required-answer set. In mixed-length modes, required words may have different lengths; in Custom Play, each required word must match the explicitly selected target length. All answers must satisfy register/difficulty eligibility.
 - A curated vocabulary index used to validate eligible bonus discoveries.
 - A discovered-required set and a discovered-bonus set.
@@ -56,7 +56,7 @@ Required-word discovery advances required progress. A valid eligible word not in
 ## Puzzle engine
 Keep rules independent from React. The engine should expose deterministic, testable operations to:
 - create a puzzle from configuration and random seed;
-- validate that every required answer is constructible from the wheel's tile multiset;
+- validate that every required answer is constructible from the wheel's unique-letter set, with no repeated letter in a submitted word;
 - process a selected tile-ID path;
 - validate submitted spelling against required answers and eligible curated bonus vocabulary;
 - record required or bonus discoveries exactly once;
