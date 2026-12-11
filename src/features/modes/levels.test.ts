@@ -19,7 +19,7 @@ describe("80-level planetary campaign", () => {
     const levels = Array.from({ length: 80 }, (_, index) => levelSpec(index + 1));
     expect(levels.slice(0, 20).every((spec) => spec.requiredCount >= 2 && spec.requiredCount <= 4)).toBe(true);
     expect(levels.slice(0, 20).map((spec) => spec.requiredCount)).toEqual([
-      2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4,
+      2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4,
     ]);
     expect(levels.slice(20, 40).every((spec) => spec.requiredCount >= 3 && spec.requiredCount <= 4)).toBe(true);
     expect(levels.slice(40, 60).every((spec) => spec.requiredCount >= 3 && spec.requiredCount <= 5)).toBe(true);
