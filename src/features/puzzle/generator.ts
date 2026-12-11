@@ -168,7 +168,7 @@ function getCampaignPlan(): Map<number, CampaignWheelCandidate> {
           // cannot silently violate the global diversity limit.
           const availableWords = candidate.requiredWords.filter((word) => (wordUsage.get(word) ?? 0) < 3);
           const selected = selectCampaignRequiredWords(candidate.wheel, availableWords, count, usedWords)
-            ?? selectCampaignRequiredWords(candidate.wheel, availableWords, count);
+            ?? selectCampaignRequiredWords(candidate.wheel, availableWords, count, usedWords);
           if (selected) {
             chosen = candidate;
             requiredWords = selected;
