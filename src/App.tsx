@@ -8,7 +8,7 @@ import { BADGES, unlockBadges } from "./features/badges/badges";
 import { RewardsScreen } from "./screens/RewardsScreen";
 import { Wordmark } from "./components/Wordmark";
 import { ConnectSplash } from "./components/ConnectSplash";
-import { formatTime, SECONDS_PER_WORD, timeBudget, timerProgression } from "./features/timer/timer";
+import { formatTime, SECONDS_PER_WORD, timeBudget } from "./features/timer/timer";
 
 const todayUtc = () => new Date().toISOString().slice(0, 10);
 
@@ -695,16 +695,12 @@ export default function App() {
     const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore), winRun: save.winRun + 1 };
     persistSave(next);
     setSave(next);
-    const progression = timerProgression(remainingSeconds, playedLevel);
-    if (progression.kind === "next") {
-      setTimerRemaining(progression.remainingSeconds);
-      setConfig({ mode: "timer", level: progression.level });
-    } else {
-      setTimerRemaining(undefined);
-      setReturnToLevels(true);
-      setReturnToLevelsMode("timer");
-      setConfig(null);
-    }
+    // Timer is one level per run. A win ends the clock and returns to the
+    // level map; remaining seconds never carry into another level.
+    setTimerRemaining(undefined);
+    setReturnToLevels(true);
+    setReturnToLevelsMode("timer");
+    setConfig(null);
   };
   const completeDaily = (score: number, missionComplete: boolean) => {
     const today = todayUtc();
