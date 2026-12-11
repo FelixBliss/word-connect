@@ -18,7 +18,7 @@ const rows: Seed[] = [
 ["BELL","A hollow object that rings when struck.","The school bell rang.","Beginner",["General","School"]],
 ["BILL","A statement of money owed or a proposed law.","Please check the market bill.","Beginner",["General","Market"]],
 ["BOX","A container with flat sides.","The items fit in the box.","Beginner",["General","Market"]],
-["BUY","To obtain something by paying for it.","We buy fruit at the market.","Beginner",["General","Market"]],
+["BUY","To obtain something by paying for it.","We buy fruit at the market.","Intermediate",["General","Market"]],
 ["CAB","A taxi vehicle.","The cab stopped nearby.","Beginner",["General","Market"]],
 ["CAN","A metal container or the ability to do something.","The drink came in a can.","Beginner",["General","Market"]],
 ["CAP","A soft hat or a limit.","He wore a blue cap.","Beginner",["General"]],
