@@ -319,7 +319,8 @@ const rows: Seed[] = [
 ["ASK","The price at which a seller is willing to sell a security or other asset.","The trader compared the bid and ask prices.","Intermediate",["Market"]],
 ["VALUE","The monetary worth or usefulness of something.","The analyst estimated the value of the business.","Advanced",["Market"]],
 ["QUOTE","A stated price for a product, service or financial instrument.","The buyer requested a written quote before placing the order.","Advanced",["Market"]],
-["SHARE","A unit of ownership in a company or business.","The investor purchased a share in the company.","Expert",["Market"]]
+["SHARE","A unit of ownership in a company or business.","The investor purchased a share in the company.","Expert",["Market"]],
+["TEA","Dried leaves used to make a drink and commonly sold as a market commodity.","The trader stocked tea beside the other dry goods.","Intermediate",["Market"]]
 ];
 
 export const vocabulary: VocabularyEntry[] = rows.map(([spelling, definition, example, difficulty, registers]) => {
