@@ -391,7 +391,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const friendConfig = config.mode === "friend" ? config.friend ?? null : null;
   const [friend, setFriend] = useState<FriendMatch | null>(() => friendConfig ? createFriendMatch(puzzle, friendConfig.turnSeconds, friendConfig.names) : null);
   // Each player's timer is independent; the active player's limit controls this turn.
-  const friendTurnMs = friend ? friendTurnMilliseconds(friend.turnSeconds[friend.active]) : 0);
+  const friendTurnMs = friend ? friendTurnMilliseconds(friend.turnSeconds[friend.active]) : 0;
   const friendRef = useRef(friend);
   const friendTurnStartRef = useRef(0);
   const commitFriend = (next: FriendMatch) => {
