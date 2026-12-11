@@ -372,7 +372,7 @@ test("Mercury level 20 uses the same four-tile, four-answer puzzle in Solo and T
   await expect(page.locator(".wheel-wrap .letter-tile")).toHaveCount(4);
   await expect(page.locator(".progress-copy strong")).toHaveText("0/4");
   expect(await page.locator(".wheel-wrap .letter-tile").allTextContents()).toEqual(soloLetters);
-  await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", "Time left 1:00");
+  await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", "Time left 0:45");
 });
 
 test("timer mode reaches the time-up state and offers retry and exit", async ({ page }) => {
