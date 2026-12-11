@@ -144,6 +144,10 @@ describe("shared-wheel puzzle generation", () => {
     expect(isWordBuildable("BEE", ["B", "E"])).toBe(false);
     expect(isWordBuildable("BEE", ["B", "E", "E"])).toBe(false);
     expect(isWordBuildable("BED", ["B", "E", "D"])).toBe(true);
+    const puzzle = createPuzzle({ targetLength: 3, register: "General", difficulty: "Beginner", seed: 2718 });
+    expect(validatePuzzle({ ...puzzle, letters: ["B", "E", "E"] })).toContain(
+      "Every wheel letter must be unique; duplicate letter tiles are not allowed.",
+    );
   });
   it("keeps every required and bonus answer buildable from a unique-letter wheel", () => {
     const solo = createPuzzle({ targetLength: 3, register: "General", difficulty: "Beginner", seed: 271828, requiredCount: 3 });
