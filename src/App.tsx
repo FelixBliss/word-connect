@@ -403,7 +403,8 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const friendPhase = friend?.phase;
   const friendInputOpen = () => {
     const current = friendRef.current;
-    return !!current && current.phase === "turn" && window.performance.now() - friendTurnStartRef.current < friendTurnMs;
+    return !!current && current.phase === "turn"
+      && window.performance.now() - friendTurnStartRef.current < friendTurnMilliseconds(current.turnSeconds[current.active]);
   };
   useEffect(() => {
     if (!friendConfig || friendPhase === "finished") return;
