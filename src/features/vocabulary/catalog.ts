@@ -98,7 +98,7 @@ const rows: Seed[] = [
 ["PARK","A public green space or to leave a vehicle.","They walked through the park.","Beginner",["General"]],
 ["PART","A piece or section of something.","Read the next part of the chapter.","Beginner",["School","General"]],
 ["PATH","A route or track.","The path leads to the library.","Beginner",["General","School"]],
-["PAY","To give money for goods or services.","Customers can pay by card.","Beginner",["Market","General"]],
+["PAY","To give money for goods or services.","Customers can pay by card.","Intermediate",["Market","General"]],
 ["PEER","A person of similar age, status or ability.","Peer review improves the work.","Intermediate",["School","General"]],
 ["PLAN","A proposal for doing something.","The class made a study plan.","Beginner",["School","General"]],
 ["RATE","A measure, price or speed per unit.","Compare the exchange rate.","Beginner",["Market","School"]],
@@ -171,7 +171,7 @@ const rows: Seed[] = [
 ["LATER","At a time after the present or after another event.","We can discuss the result later.","Intermediate",["General"]],
 ["STARK","Severe, plain or sharply contrasting.","The report showed a stark difference between the two results.","Advanced",["General","School"]],
 ["ACRID","Having a strong, sharp and unpleasant smell or taste.","An acrid smell came from the burnt material.","Expert",["General"]],
-["ULCER","An open sore that develops on the skin or a mucous membrane.","The lesson described how an ulcer can affect the stomach lining.","Advanced",["Medical"]],
+["ULCER","An open sore that develops on the skin or a mucous membrane.","The lesson described how an ulcer can affect the stomach lining.","Intermediate",["Medical"]],
 ["AORTA","The main artery that carries blood from the heart to the body.","The aorta is the largest artery in the body.","Advanced",["Medical","School"]],
 ["FETAL","Relating to a fetus.","The scan report used the term fetal position.","Advanced",["Medical"]],
 ["ILEUM","The final section of the small intestine.","The ileum is part of the small intestine.","Expert",["Medical"]],
@@ -314,6 +314,12 @@ const rows: Seed[] = [
 ["RATES","Prices, charges or measures expressed in relation to a unit.","The trader compared the exchange rates before the sale.","Intermediate",["Market"]],
 ["LOT","A quantity or group of goods sold or handled together.","The trader inspected the lot before bidding.","Expert",["Market"]],
 ["PRIME","A leading or preferential rate, especially an interest rate offered to low-risk borrowers.","The bank adjusted its prime lending rate.","Expert",["Market"]]
+["CURES","Treatments or actions that resolve a disease or condition.","The research team compared possible cures for the infection.","Intermediate",["Medical"]],
+["MOLAR","A large grinding tooth located toward the back of the mouth.","The dentist examined the painful molar.","Advanced",["Medical"]],
+["ASK","The price at which a seller is willing to sell a security or other asset.","The trader compared the bid and ask prices.","Intermediate",["Market"]],
+["VALUE","The monetary worth or usefulness of something.","The analyst estimated the value of the business.","Advanced",["Market"]],
+["QUOTE","A stated price for a product, service or financial instrument.","The buyer requested a written quote before placing the order.","Advanced",["Market"]],
+["SHARE","A unit of ownership in a company or business.","The investor purchased a share in the company.","Expert",["Market"]]
 ];
 
 export const vocabulary: VocabularyEntry[] = rows.map(([spelling, definition, example, difficulty, registers]) => {
