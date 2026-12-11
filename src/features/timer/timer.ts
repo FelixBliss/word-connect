@@ -12,15 +12,3 @@ export function formatTime(seconds: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
-
-export type TimerProgression =
-  | { kind: "next"; level: number; remainingSeconds: number }
-  | { kind: "finish" };
-
-/** Continue the timed campaign with the remaining clock, or return to the level map. */
-export function timerProgression(remainingSeconds: number, completedLevel: number): TimerProgression {
-  if (remainingSeconds > 0 && completedLevel < 80) {
-    return { kind: "next", level: completedLevel + 1, remainingSeconds };
-  }
-  return { kind: "finish" };
-}
