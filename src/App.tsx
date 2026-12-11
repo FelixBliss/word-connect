@@ -28,7 +28,7 @@ import { closeBattleTurn, createBattle, submitBattleWord, turnMilliseconds, type
 import { advanceComputerTurnSearch, COMPUTER_PROFILES, createComputerTurnPlan, createComputerTurnSearch, getComputerCampaignLevel, type ComputerDifficulty } from "./features/battle/computer";
 import { BattleResult, BattleSetupScreen, MatchResult } from "./screens/BattleScreens";
 import { FriendSetupScreen, PassDeviceOverlay, type FriendSettings } from "./screens/FriendScreens";
-import { beginFriendTurn, closeFriendTurn, createFriendMatch, friendTurnMilliseconds, sharedFound, submitFriendWord, type FriendMatch, type FriendRequiredCount, type FriendTurnSeconds } from "./features/friend/friendMatch";
+import { beginFriendTurn, closeFriendTurn, createFriendMatch, friendTurnMilliseconds, sharedFound, submitFriendWord, type FriendMatch, type FriendRequiredCount } from "./features/friend/friendMatch";
 import { normalizeWord } from "./features/vocabulary/normalize";
 import { buildCrosswordLayout } from "./features/board/crossword";
 import { vocabulary } from "./features/vocabulary/catalog";
@@ -92,6 +92,7 @@ function friendPuzzle(requiredCount: FriendRequiredCount) {
         register: registers[Math.floor(seed / 7) % registers.length],
         difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
         requiredCount,
+        friendMode: true,
         seed,
       });
     } catch (error) {
@@ -388,8 +389,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   }, [battlePhase]);
   // Play with Friend: two people share one device. `friend` owns turns and the shared word pools.
   const friendConfig = config.mode === "friend" ? config.friend ?? null : null;
-  const friendTurnMs = friendConfig ? friendTurnMilliseconds(friendConfig.turnSeconds) : 0;
   const [friend, setFriend] = useState<FriendMatch | null>(() => friendConfig ? createFriendMatch(puzzle, friendConfig.turnSeconds, friendConfig.names) : null);
+  // Each player's timer is independent; the active player's limit controls this turn.
+  const friendTurnMs = friend ? friendTurnMilliseconds(friend.turnSeconds[friend.active]) : 0);
   const friendRef = useRef(friend);
   const friendTurnStartRef = useRef(0);
   const commitFriend = (next: FriendMatch) => {
