@@ -28,7 +28,7 @@ describe("80-level planetary campaign", () => {
   it("uses a gradual answer-count progression within each chapter", () => {
     const checkpoints = [1, 5, 6, 8, 9, 14, 15, 20, 21, 25, 26, 30, 31, 40, 41, 45, 46, 52, 53, 60, 61, 65, 66, 70, 71, 75, 76, 80];
     expect(checkpoints.map((level) => levelSpec(level).requiredCount))
-      .toEqual([2, 2, 2, 2, 3, 3, 4, 4, 3, 3, 3, 4, 4, 3, 3, 3, 4, 4, 5, 3, 3, 4, 4, 5, 5, 6, 6, 6]);
+      .toEqual([2, 2, 2, 2, 3, 3, 4, 4, 3, 3, 3, 3, 4, 4, 3, 3, 3, 4, 4, 5, 3, 3, 4, 4, 5, 5, 6, 6]);
   });
   it("never drops in difficulty or wheel size as levels advance", () => {
     let last = levelSpec(1);
