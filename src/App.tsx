@@ -690,20 +690,17 @@ export default function App() {
     setTimerRemaining(undefined);
     setConfig(next);
   };
-  const completeTimer = (remainingSeconds: number, score: number, baseScore: number) => {
+  const completeTimer = (_remainingSeconds: number, score: number, baseScore: number) => {
     const playedLevel = config?.level ?? save.campaignLevel;
     const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore), winRun: save.winRun + 1 };
     persistSave(next);
     setSave(next);
-    if (remainingSeconds > 0 && playedLevel < 80) {
-      setTimerRemaining(remainingSeconds);
-      setConfig({ mode: "timer", level: playedLevel + 1 });
-    } else {
-      setTimerRemaining(undefined);
-      setReturnToLevels(true);
-      setReturnToLevelsMode("timer");
-      setConfig(null);
-    }
+    // Timer is one level per run. A win ends the clock and returns to the
+    // level map; remaining seconds never carry into another level.
+    setTimerRemaining(undefined);
+    setReturnToLevels(true);
+    setReturnToLevelsMode("timer");
+    setConfig(null);
   };
   const completeDaily = (score: number, missionComplete: boolean) => {
     const today = todayUtc();

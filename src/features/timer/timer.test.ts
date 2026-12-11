@@ -22,3 +22,4 @@ describe("timer mode", () => {
     expect(formatTime(4.2)).toBe("0:05");
   });
 });
+
