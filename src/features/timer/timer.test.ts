@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTime, timeBudget } from "./timer";
+import { formatTime, timeBudget, timerProgression } from "./timer";
 import { levelSpec } from "../modes/levels";
 
 describe("timer mode", () => {
@@ -20,5 +20,28 @@ describe("timer mode", () => {
     expect(formatTime(9)).toBe("0:09");
     expect(formatTime(0)).toBe("0:00");
     expect(formatTime(4.2)).toBe("0:05");
+  });
+});
+
+
+describe("timed campaign progression", () => {
+  it("carries the exact remaining time into the next level", () => {
+    expect(timerProgression(37, 21)).toEqual({
+      kind: "next",
+      level: 22,
+      remainingSeconds: 37,
+    });
+  });
+
+  it("returns to the level map when the clock reaches zero", () => {
+    expect(timerProgression(0, 21)).toEqual({ kind: "finish" });
+  });
+
+  it("returns to the level map after completing Level 80 even with time remaining", () => {
+    expect(timerProgression(37, 80)).toEqual({ kind: "finish" });
+  });
+
+  it("does not advance beyond the final campaign level", () => {
+    expect(timerProgression(120, 80)).toEqual({ kind: "finish" });
   });
 });
