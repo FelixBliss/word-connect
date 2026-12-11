@@ -167,8 +167,7 @@ function getCampaignPlan(): Map<number, CampaignWheelCandidate> {
           // Filter before both fresh-first and fallback searches so fallback
           // cannot silently violate the global diversity limit.
           const availableWords = candidate.requiredWords.filter((word) => (wordUsage.get(word) ?? 0) < 3);
-          const selected = selectCampaignRequiredWords(candidate.wheel, availableWords, count, usedWords)
-            ?? selectCampaignRequiredWords(candidate.wheel, availableWords, count, usedWords);
+          const selected = selectCampaignRequiredWords(candidate.wheel, availableWords, count, usedWords);
           if (selected) {
             chosen = candidate;
             requiredWords = selected;
