@@ -88,6 +88,14 @@ describe("shared submissions", () => {
     expect(submitFriendWord(ready(), "ZZZZ", 100).submission).toEqual({ status: "rejected", reason: "not-found" });
   });
 
+  it("enforces each active player's own deadline", () => {
+    const playerOne = beginFriendTurn(createFriendMatch(puzzle, [10, 15]));
+    const afterPlayerOne = submitFriendWord(playerOne, "CARE", 9999).match;
+    const playerTwo = beginFriendTurn(afterPlayerOne);
+    expect(submitFriendWord(playerTwo, "RATE", 14999).submission.status).toBe("accepted");
+    expect(submitFriendWord(playerTwo, "RATE", 15000).submission).toEqual({ status: "rejected", reason: "turn-closed" });
+  });
+
   it("rejects submissions at or after the deadline", () => {
     expect(submitFriendWord(ready(10), "CARE", 9999).submission.status).toBe("accepted");
     expect(submitFriendWord(ready(10), "CARE", 10000).submission).toEqual({ status: "rejected", reason: "turn-closed" });
