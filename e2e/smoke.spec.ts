@@ -527,15 +527,24 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
       const stage = box(".crossword-stage");
       const cells = [...document.querySelectorAll(".crossword-cell")].map((cell) => cell.getBoundingClientRect());
       const cellsInside = !!stage && cells.every((rect) => rect.left >= stage.left - 0.5 && rect.right <= stage.right + 0.5 && rect.top >= stage.top - 0.5 && rect.bottom <= stage.bottom + 0.5);
+      const wheel = box(".wheel-wrap");
+      const wheelTiles = [...document.querySelectorAll(".wheel-wrap .letter-tile")].map((tile) => tile.getBoundingClientRect());
+      const docks = [...document.querySelectorAll(".wheel-row .side-dock")].map((dock) => dock.getBoundingClientRect());
+      const wheelTilesInView = wheelTiles.every((rect) => rect.left >= 0 && rect.right <= window.innerWidth && rect.top >= 0 && rect.bottom <= window.innerHeight);
+      const controlsAboveWheel = !!wheel && docks.length === 2 && docks.every((rect) => rect.bottom <= wheel.top + 0.5);
       return {
         noScroll: document.documentElement.scrollHeight <= window.innerHeight + 1,
         header: box(".arena-topbar"),
         coins: box(".coin-pill"),
         progress: box(".progress-card"),
         stage,
-        wheel: box(".wheel-wrap"),
+        wheel,
         cellCount: cells.length,
         cellsInside,
+        wheelTileCount: wheelTiles.length,
+        wheelTileMinWidth: Math.min(...wheelTiles.map((rect) => rect.width)),
+        wheelTilesInView,
+        controlsAboveWheel,
         viewportHeight: window.innerHeight,
         viewportWidth: window.innerWidth,
       };
@@ -550,6 +559,10 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
     expect(insideViewport(report.wheel), `${viewport.name} wheel in view`).toBe(true);
     expect(report.cellCount, `${viewport.name} board has cells`).toBeGreaterThan(0);
     expect(report.cellsInside, `${viewport.name} every board cell is inside the board area`).toBe(true);
+    expect(report.wheelTileCount, `${viewport.name} wheel has letter tiles`).toBeGreaterThan(0);
+    expect(report.wheelTileMinWidth, `${viewport.name} letter tiles keep their minimum 54px size`).toBeGreaterThanOrEqual(54);
+    expect(report.wheelTilesInView, `${viewport.name} letter tiles remain inside the viewport`).toBe(true);
+    expect(report.controlsAboveWheel, `${viewport.name} controls reflow above the wheel`).toBe(true);
   }
 });
 
