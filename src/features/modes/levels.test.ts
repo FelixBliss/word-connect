@@ -11,6 +11,9 @@ describe("80-level planetary campaign", () => {
   });
   it("uses the correct wheel sizes and permitted answer lengths", () => {
     expect(levelSpec(1)).toMatchObject({ wheelSize: 3, allowedLengths: [3] });
+    expect(levelSpec(14)).toMatchObject({ wheelSize: 3, allowedLengths: [3] });
+    expect(levelSpec(15)).toMatchObject({ wheelSize: 4, allowedLengths: [3] });
+    expect(levelSpec(20)).toMatchObject({ wheelSize: 4, allowedLengths: [3] });
     expect(levelSpec(21)).toMatchObject({ wheelSize: 4, allowedLengths: [3, 4] });
     expect(levelSpec(41)).toMatchObject({ wheelSize: 5, allowedLengths: [3, 4, 5] });
     expect(levelSpec(61)).toMatchObject({ wheelSize: 6, allowedLengths: [3, 4, 5, 6] });
