@@ -34,9 +34,12 @@ export type FriendPlayer = {
   foundBonus: string[];
 };
 
+export type FriendTurnSettings = [FriendTurnSeconds, FriendTurnSeconds];
+
 export type FriendMatch = {
   puzzle: PuzzleDefinition;
-  turnSeconds: FriendTurnSeconds;
+  /** Independent per-turn limits for Player 1 and Player 2. */
+  turnSeconds: FriendTurnSettings;
   phase: FriendPhase;
   active: FriendPlayerIndex;
   players: [FriendPlayer, FriendPlayer];
@@ -57,16 +60,20 @@ export function isAllowedRequiredCount(count: number): count is FriendRequiredCo
 
 export function createFriendMatch(
   puzzle: PuzzleDefinition,
-  turnSeconds: FriendTurnSeconds,
+  turnSeconds: FriendTurnSettings | FriendTurnSeconds,
   names: [string, string] = ["Player 1", "Player 2"],
 ): FriendMatch {
   if (!isAllowedRequiredCount(puzzle.requiredWords.length)) {
     throw new Error("Play with Friend requires 2, 4 or 6 required words.");
   }
+  const settings: FriendTurnSettings = typeof turnSeconds === "number" ? [turnSeconds, turnSeconds] : [...turnSeconds];
+  if (settings.some((seconds) => !(FRIEND_TURN_OPTIONS as readonly number[]).includes(seconds))) {
+    throw new Error("Each player must choose a supported turn length.");
+  }
   const player = (name: string): FriendPlayer => ({ name, score: 0, foundRequired: [], foundBonus: [] });
   return {
     puzzle,
-    turnSeconds,
+    turnSeconds: settings,
     phase: "handoff",
     active: 0,
     players: [player(names[0]), player(names[1])],
