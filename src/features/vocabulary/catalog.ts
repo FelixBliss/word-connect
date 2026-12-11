@@ -297,6 +297,7 @@ const rows: Seed[] = [
 ["EQUITY","Ownership value in an asset or business after liabilities are deducted.","The partners discussed their equity in the business.","Expert",["Market"]],
 ["FISCAL","Relating to government revenue, taxation or public spending.","The report examined the country's fiscal policy.","Expert",["Market","School"]],
 ["BARTER","The exchange of goods or services without using money.","The traders used barter to exchange produce.","Expert",["Market","General"]]
+// Supplemental register entries preserve puzzle coverage with single-instance wheel letters.
 ["ORE","A naturally occurring solid from which a valuable mineral or metal can be extracted.","The mine produced iron ore.","Expert",["General"]],
 ["ERA","A long and distinct period of history or time.","The discovery marked a new era.","Expert",["General"]],
 ["SHORE","The land along the edge of a sea, lake or river.","They walked along the shore.","Expert",["General"]],
