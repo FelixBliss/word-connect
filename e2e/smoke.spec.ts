@@ -393,6 +393,9 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
   await expect(page.getByRole("alert")).toContainText("TIME'S UP", { timeout: 10000 });
   await expect(page.getByRole("button", { name: "TRY AGAIN" })).toBeVisible();
   await expect(page.getByRole("button", { name: "BACK TO LEVELS" })).toBeVisible();
+  await page.getByRole("button", { name: "TRY AGAIN" }).click();
+  await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", "Time left 1:00");
+  await expect(page.getByRole("alert")).toContainText("TIME'S UP", { timeout: 10000 });
   await page.getByRole("button", { name: "BACK TO LEVELS" }).click();
   await expect(page.locator("#levels-title")).toHaveText("Choose your planet");
   await expect(page.locator(".level-node")).toHaveCount(80);
