@@ -402,7 +402,7 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
     const nativeSetInterval = window.setInterval.bind(window);
     let accelerateTimer = true;
     window.setInterval = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) =>
-      nativeSetInterval(handler, timeout === 1000 ? (accelerateTimer ? 5 : 60000) : timeout, ...args)) as typeof window.setInterval;
+      nativeSetInterval(handler, timeout === 100 ? (accelerateTimer ? 5 : 60000) : timeout, ...args)) as typeof window.setInterval;
     Object.assign(window, { setTimerAcceleration: (enabled: boolean) => { accelerateTimer = enabled; } });
   });
   await page.goto("/");
@@ -528,7 +528,7 @@ test("timer starts the selected level and Back returns to the level map", async 
   await page.addInitScript(() => {
     const nativeSetInterval = window.setInterval.bind(window);
     window.setInterval = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) =>
-      nativeSetInterval(handler, timeout === 1000 ? 60000 : timeout, ...args)) as typeof window.setInterval;
+      nativeSetInterval(handler, timeout === 100 ? 60000 : timeout, ...args)) as typeof window.setInterval;
   });
   await page.goto("/");
   await openModes(page);
