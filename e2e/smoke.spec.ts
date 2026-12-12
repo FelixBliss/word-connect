@@ -339,13 +339,20 @@ test("opens and completes a turn-based computer battle while friend mode stays u
   await page.getByRole("button", { name: "START MATCH" }).click();
 
   await expect(page.locator(".arena-title")).toContainText("VS COMPUTER");
-  await expect(page.locator(".game-layout")).toHaveAttribute("data-campaign-level", /^(?:[1-9]|1\d|20)$/);
+  await expect(page.locator(".battle-connection")).toBeVisible();
+  await expect(page.locator(".battle-connection")).toContainText("Connecting to computer");
+  await expect(page.locator(".battle-connection")).toContainText("LOCAL OPPONENT");
+  await expect(page.locator(".battle-connection")).toHaveCount(0, { timeout: 5000 });
+  await expect(page.locator(".game-layout")).toHaveAttribute("data-campaign-level", /^(?:[1-9]|[1-7]\d|80)$/);
   await expect(page.locator(".battle-turn")).toContainText("YOUR TURN");
   await expect(page.locator(".battle-turn")).toContainText("10s");
 
   // Let the player's turn expire; the computer must then take its own turn and finish the match.
   await expect(page.locator(".battle-turn")).toContainText("COMPUTER", { timeout: 15000 });
   await expect(page.locator(".battle-thinking")).toBeVisible();
+  // The computer must visibly trace actual wheel tiles before its word is scored.
+  await expect(page.locator(".letter-tile.computer-tracing").first()).toBeVisible({ timeout: 15000 });
+  await expect(page.locator(".wheel-connect-path polyline")).toHaveAttribute("points", /,/);
   const resultPanel = page.getByRole("alert").filter({ hasText: "MATCH COMPLETE" });
   await expect(resultPanel).toBeVisible({ timeout: 20000 });
   await expect(resultPanel.getByRole("button", { name: "REMATCH" })).toBeVisible();
@@ -497,10 +504,13 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
   for (const word of candidates) {
     if (Number((await progress.innerText()).split("/")[0]) >= 2) break;
     if (await handoff.isVisible().catch(() => false)) await readyButton.click();
+    const beforeFound = Number((await progress.innerText()).split("/")[0]);
     await submitWord(word);
     await page.waitForTimeout(70);
     const found = Number((await progress.innerText()).split("/")[0]);
-    if (found === 1) {
+    // Only a newly accepted required answer passes the turn. Bonus words and
+    // rejected candidates leave the active player in the same turn.
+    if (found > beforeFound && found < 2) {
       await expect(handoff).toBeVisible();
       await readyButton.click();
     }
