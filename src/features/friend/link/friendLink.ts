@@ -10,6 +10,9 @@ import { parseLinkMessage, type LinkMessage } from "./protocol";
 const ICE_SERVERS: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
 const ICE_TIMEOUT_MS = 8000;
 const OPEN_TIMEOUT_MS = 20000;
+// Browsers can take a long time to report a vanished peer, so each side pings and treats silence as a disconnect.
+const PING_INTERVAL_MS = 3000;
+const SILENCE_LIMIT_MS = 10000;
 
 type SdpPayload = { k: "offer" | "reply"; sdp: string };
 
@@ -46,6 +49,8 @@ export class FriendLink {
   private queue: LinkMessage[] = [];
   private closeHandler: (() => void) | null = null;
   private closedNotified = false;
+  private heartbeat: number | null = null;
+  private lastSeen = 0;
   private readonly pc: RTCPeerConnection;
 
   private constructor(pc: RTCPeerConnection) {
@@ -123,12 +128,18 @@ export class FriendLink {
    */
   onMessage(handler: (message: LinkMessage) => void): () => void {
     this.messageHandler = handler;
-    const pending = this.queue;
-    this.queue = [];
-    pending.forEach((message) => handler(message));
+    // Replay after this call returns, so a handler can safely refer to the unsubscribe it receives.
+    queueMicrotask(() => this.flush());
     return () => {
       if (this.messageHandler === handler) this.messageHandler = null;
     };
+  }
+
+  private flush(): void {
+    while (this.messageHandler && this.queue.length > 0) {
+      const message = this.queue.shift();
+      if (message) this.messageHandler(message);
+    }
   }
 
   onClose(handler: () => void): () => void {
@@ -140,6 +151,7 @@ export class FriendLink {
   }
 
   close(): void {
+    this.stopHeartbeat();
     this.channel?.close();
     this.pc.close();
     this.closedNotified = true;
@@ -147,20 +159,42 @@ export class FriendLink {
 
   private attach(channel: RTCDataChannel): void {
     this.channel = channel;
+    channel.onopen = () => this.startHeartbeat();
+    if (channel.readyState === "open") this.startHeartbeat();
     channel.onmessage = (event) => {
       let raw: unknown;
       try { raw = JSON.parse(String(event.data)); } catch { return; }
       const message = parseLinkMessage(raw);
       if (!message) return;
+      this.lastSeen = Date.now();
+      if (message.t === "ping") return;
       if (this.messageHandler) this.messageHandler(message);
       else this.queue.push(message);
     };
     channel.onclose = () => this.notifyClosed();
   }
 
+  private startHeartbeat(): void {
+    if (this.heartbeat !== null) return;
+    this.lastSeen = Date.now();
+    this.heartbeat = window.setInterval(() => {
+      if (Date.now() - this.lastSeen > SILENCE_LIMIT_MS) {
+        this.notifyClosed();
+        return;
+      }
+      this.send({ t: "ping" });
+    }, PING_INTERVAL_MS);
+  }
+
+  private stopHeartbeat(): void {
+    if (this.heartbeat !== null) window.clearInterval(this.heartbeat);
+    this.heartbeat = null;
+  }
+
   private notifyClosed(): void {
     if (this.closedNotified) return;
     this.closedNotified = true;
+    this.stopHeartbeat();
     this.closeHandler?.();
   }
 }

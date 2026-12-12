@@ -1,4 +1,5 @@
 import type { PuzzleDefinition } from "../../vocabulary/types";
+import type { FriendRequiredCount, FriendTurnSettings } from "../friendMatch";
 
 /**
  * Messages exchanged over the Friend Link data channel. Each side validates what it receives,
@@ -6,9 +7,10 @@ import type { PuzzleDefinition } from "../../vocabulary/types";
  */
 export type LinkMessage =
   | { t: "hello"; name: string }
-  | { t: "match"; puzzle: PuzzleDefinition; turnSeconds: [number, number]; names: [string, string]; requiredCount: number }
+  | { t: "match"; puzzle: PuzzleDefinition; turnSeconds: FriendTurnSettings; names: [string, string]; requiredCount: FriendRequiredCount }
   | { t: "word"; word: string; elapsedMs: number }
-  | { t: "timeout" };
+  | { t: "timeout" }
+  | { t: "ping" };
 
 const MAX_NAME = 12;
 const MAX_WORD = 12;
@@ -41,7 +43,7 @@ export function parseLinkMessage(raw: unknown): LinkMessage | null {
         puzzle: raw.puzzle,
         turnSeconds: [turns[0], turns[1]],
         names: [names[0], names[1]],
-        requiredCount: raw.requiredCount as number,
+        requiredCount: raw.requiredCount as FriendRequiredCount,
       };
     }
     case "word":
@@ -50,6 +52,8 @@ export function parseLinkMessage(raw: unknown): LinkMessage | null {
       return { t: "word", word: raw.word, elapsedMs: raw.elapsedMs };
     case "timeout":
       return { t: "timeout" };
+    case "ping":
+      return { t: "ping" };
     default:
       return null;
   }

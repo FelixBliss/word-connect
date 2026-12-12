@@ -17,7 +17,7 @@ function fromBase64Url(text: string): Uint8Array {
 
 async function transform(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
   const writer = stream.writable.getWriter();
-  void writer.write(bytes);
+  void writer.write(bytes as unknown as BufferSource);
   void writer.close();
   const buffer = await new Response(stream.readable).arrayBuffer();
   return new Uint8Array(buffer);

@@ -68,7 +68,7 @@ export function MatchResult({ headline, tone, sides, requiredTotal, rematchLabel
   sides: [BattleSideSummary, BattleSideSummary];
   requiredTotal: number;
   rematchLabel: string;
-  onRematch: () => void;
+  onRematch?: () => void;
   onHome: () => void;
 }) {
   return (
@@ -86,7 +86,7 @@ export function MatchResult({ headline, tone, sides, requiredTotal, rematchLabel
           ))}
         </div>
         <div className="battle-actions">
-          <button type="button" onClick={onRematch}>{rematchLabel}</button>
+          {onRematch && <button type="button" onClick={onRematch}>{rematchLabel}</button>}
           <button type="button" className="secondary" onClick={onHome}>BACK TO HOME</button>
         </div>
       </div>
