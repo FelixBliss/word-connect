@@ -482,26 +482,31 @@ test("Timer reuses the exact same deterministic puzzle as the selected Solo leve
   await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", `Time left 0:${String(soloRequiredCount * 15).padStart(2, "0")}`);
 });
 
-test("long crossword layouts fit the arena without horizontal or vertical scrolling", async ({ page }) => {
+test("long crossword layouts keep fixed tiles and scroll inside the board viewport", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/");
   await openCampaign(page);
   const metrics = await page.locator(".crossword-stage").evaluate((stage) => {
     const board = stage.querySelector(".crossword-board");
+    const cell = board?.querySelector(".crossword-cell");
     return {
       stageClientWidth: stage.clientWidth,
       stageScrollWidth: stage.scrollWidth,
-      boardClientWidth: board?.clientWidth ?? 0,
-      boardScrollWidth: board?.scrollWidth ?? 0,
+      stageOverflowX: getComputedStyle(stage).overflowX,
+      stageOverflowY: getComputedStyle(stage).overflowY,
+      boardWidth: board?.getBoundingClientRect().width ?? 0,
+      cellWidth: cell?.getBoundingClientRect().width ?? 0,
       documentWidth: document.documentElement.scrollWidth,
       viewportWidth: window.innerWidth,
       documentHeight: document.documentElement.scrollHeight,
       viewportHeight: window.innerHeight,
     };
   });
-  expect(metrics.boardClientWidth).toBeGreaterThan(0);
-  expect(metrics.boardScrollWidth).toBeLessThanOrEqual(metrics.boardClientWidth);
-  expect(metrics.stageScrollWidth).toBeLessThanOrEqual(metrics.stageClientWidth);
+  expect(metrics.stageClientWidth).toBeGreaterThan(0);
+  expect(metrics.boardWidth).toBeGreaterThan(0);
+  expect(metrics.cellWidth).toBe(44);
+  expect(metrics.stageOverflowX).toMatch(/auto|scroll/);
+  expect(metrics.stageOverflowY).toMatch(/auto|scroll/);
   expect(metrics.documentWidth).toBeLessThanOrEqual(metrics.viewportWidth);
   expect(metrics.documentHeight).toBeLessThanOrEqual(metrics.viewportHeight);
 });
@@ -526,7 +531,9 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
       };
       const stage = box(".crossword-stage");
       const cells = [...document.querySelectorAll(".crossword-cell")].map((cell) => cell.getBoundingClientRect());
-      const cellsInside = !!stage && cells.every((rect) => rect.left >= stage.left - 0.5 && rect.right <= stage.right + 0.5 && rect.top >= stage.top - 0.5 && rect.bottom <= stage.bottom + 0.5);
+      const cellSizesPreserved = cells.every((rect) => Math.abs(rect.width - 44) < 0.5 && Math.abs(rect.height - 44) < 0.5);
+      const stageElement = document.querySelector(".crossword-stage");
+      const stageScrollable = !!stageElement && /auto|scroll/.test(getComputedStyle(stageElement).overflowX) && /auto|scroll/.test(getComputedStyle(stageElement).overflowY);
       const wheel = box(".wheel-wrap");
       const wheelTiles = [...document.querySelectorAll(".wheel-wrap .letter-tile")].map((tile) => tile.getBoundingClientRect());
       const docks = [...document.querySelectorAll(".wheel-row .side-dock")].map((dock) => dock.getBoundingClientRect());
@@ -540,7 +547,8 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
         stage,
         wheel,
         cellCount: cells.length,
-        cellsInside,
+        cellSizesPreserved,
+        stageScrollable,
         wheelTileCount: wheelTiles.length,
         wheelTileMinWidth: Math.min(...wheelTiles.map((rect) => rect.width)),
         wheelTilesInView,
@@ -558,7 +566,8 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
     expect(insideViewport(report.stage), `${viewport.name} board in view`).toBe(true);
     expect(insideViewport(report.wheel), `${viewport.name} wheel in view`).toBe(true);
     expect(report.cellCount, `${viewport.name} board has cells`).toBeGreaterThan(0);
-    expect(report.cellsInside, `${viewport.name} every board cell is inside the board area`).toBe(true);
+    expect(report.cellSizesPreserved, `${viewport.name} answer tiles remain 44px square`).toBe(true);
+    expect(report.stageScrollable, `${viewport.name} board scrolls internally when required`).toBe(true);
     expect(report.wheelTileCount, `${viewport.name} wheel has letter tiles`).toBeGreaterThan(0);
     expect(report.wheelTileMinWidth, `${viewport.name} letter tiles keep their minimum 54px size`).toBeGreaterThanOrEqual(54);
     expect(report.wheelTilesInView, `${viewport.name} letter tiles remain inside the viewport`).toBe(true);
