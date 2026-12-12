@@ -497,10 +497,13 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
   for (const word of candidates) {
     if (Number((await progress.innerText()).split("/")[0]) >= 2) break;
     if (await handoff.isVisible().catch(() => false)) await readyButton.click();
+    const before = Number((await progress.innerText()).split("/")[0]);
     await submitWord(word);
     await page.waitForTimeout(70);
     const found = Number((await progress.innerText()).split("/")[0]);
-    if (found === 1) {
+    // Only a newly claimed required word passes the turn. Bonus words leave progress unchanged
+    // and correctly keep the current player active.
+    if (found > before) {
       await expect(handoff).toBeVisible();
       await readyButton.click();
     }
