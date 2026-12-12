@@ -35,7 +35,7 @@ import { vocabulary } from "./features/vocabulary/catalog";
 import { buildVocabularyIndex } from "./features/vocabulary/normalize";
 import { getWordDefinitions } from "./features/vocabulary/definitions";
 import { hintClue } from "./features/hints/clue";
-import type { Difficulty, VocabularyRegister } from "./features/vocabulary/types";
+import type { Difficulty, PuzzleDefinition, VocabularyRegister } from "./features/vocabulary/types";
 import { BackIcon, DefinitionIcon, HintIcon, RestartIcon, ShuffleIcon } from "./components/GameIcons";
 import { Confetti } from "./components/Confetti";
 import { VictoryScreen } from "./components/VictoryScreen";
@@ -45,7 +45,7 @@ import { musicEnabled, setMusicEnabled, startMusic } from "./audio/music";
 import { currentStreak, recordFoundWords, parseSave, recordDailyCompletion, recordLevelCompletion, rateLevelPerformance, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
 
 type PlayMode = "campaign" | "daily" | "computer" | "friend" | "timer";
-type FriendConfig = FriendSettings;
+type FriendConfig = FriendSettings & { puzzle?: PuzzleDefinition };
 type BattleConfig = { difficulty: ComputerDifficulty; turnSeconds: BattleTurnSeconds };
 type GameConfig = { mode: PlayMode; battle?: BattleConfig; friend?: FriendConfig; level?: number; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5 | 6; requiredCount?: 3 | 4 | 5 | 6 | 7 };
 type HomePanel = "modes" | "battle" | "friend" | "levels" | "words" | "daily" | "rewards" | "settings" | null;
@@ -103,7 +103,7 @@ function friendPuzzle(requiredCount: FriendRequiredCount) {
 }
 
 function puzzleFor(config: GameConfig, level: number) {
-  if (config.mode === "friend") return friendPuzzle(config.friend?.requiredCount ?? 4);
+  if (config.mode === "friend") return config.friend?.puzzle ?? friendPuzzle(config.friend?.requiredCount ?? 4);
   if (config.mode === "computer") {
     const selectedLevel = getComputerCampaignLevel(config.battle?.difficulty ?? "medium", Math.random);
     return createCampaignPuzzle(selectedLevel);
@@ -125,6 +125,7 @@ function puzzleFor(config: GameConfig, level: number) {
 function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missionCompleted, streak, foundWords, credits, badges, completedDaily, openLevelsOnMount, initialLevelMode }: { initialLevelMode: "campaign" | "timer"; openLevelsOnMount: boolean; completedDaily: string[]; credits: number; badges: { id: string; title: string; description: string; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; streak: number; foundWords: FoundWordEntry[] }) {
   const todaysMission = missionFor(todayUtc());
   const [panel, setPanel] = useState<HomePanel>(openLevelsOnMount ? "levels" : null);
+  const [friendError, setFriendError] = useState<string | null>(null);
   const [levelSelectionMode, setLevelSelectionMode] = useState<"campaign" | "timer">(initialLevelMode);
   const [heroSelection, setHeroSelection] = useState<number[]>([]);
   const heroSelectionRef = useRef<number[]>([]);
@@ -211,7 +212,16 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
         </nav>
       </section>
       {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={80} onBack={closePanel} onSelect={(mode) => { if (mode === "play-with-computer") { setPanel("battle"); return; } if (mode === "play-with-friend") { setPanel("friend"); return; } setLevelSelectionMode(mode === "solo" ? "campaign" : "timer"); setPanel("levels"); }} /></div>
-        : panel === "friend" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Play with friend setup"><FriendSetupScreen onBack={() => setPanel("modes")} onStart={(settings) => start({ mode: "friend", friend: settings })} /></div>
+        : panel === "friend" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Play with friend setup"><FriendSetupScreen onBack={() => setPanel("modes")} error={friendError} onStart={(settings) => {
+          // Build the puzzle before starting, so a failed build shows a message here instead of crashing the arena.
+          try {
+            const puzzle = friendPuzzle(settings.requiredCount);
+            setFriendError(null);
+            start({ mode: "friend", friend: { ...settings, puzzle } });
+          } catch {
+            setFriendError("Could not build a puzzle with " + settings.requiredCount + " words right now. Try again or choose a different count.");
+          }
+        }} /></div>
         : panel === "battle" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Play with computer setup"><BattleSetupScreen onBack={() => setPanel("modes")} onStart={(difficulty, turnSeconds) => start({ mode: "computer", battle: { difficulty, turnSeconds } })} /></div>
         : panel === "words" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Found words"><FoundWordsScreen entries={foundWords} onBack={closePanel} /></div>
         : panel === "levels" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose a level"><LevelsScreen current={level} starsByLevel={starsByLevel} onBack={() => setPanel("modes")} onPlay={(chosen) => start({ mode: levelSelectionMode, level: chosen })} /></div>
@@ -806,6 +816,19 @@ export default function App() {
   const [returnToLevelsMode, setReturnToLevelsMode] = useState<"campaign" | "timer">("campaign");
   const [timerRemaining, setTimerRemaining] = useState<number | undefined>(undefined);
   const [rematchCount, setRematchCount] = useState(0);
+  // Friend rematches get a fresh puzzle; if generation fails, the same match settings replay with the current puzzle.
+  const rematch = () => {
+    let nextConfig = config;
+    if (config?.mode === "friend" && config.friend) {
+      try {
+        nextConfig = { ...config, friend: { ...config.friend, puzzle: friendPuzzle(config.friend.requiredCount) } };
+      } catch {
+        nextConfig = config;
+      }
+    }
+    setConfig(nextConfig);
+    setRematchCount((count) => count + 1);
+  };
   const startGame = (next: GameConfig) => {
     setReturnToLevels(false);
     setReturnToLevelsMode("campaign");
@@ -877,7 +900,7 @@ export default function App() {
   if (showSplash) return <ConnectSplash onComplete={() => setShowSplash(false)} />;
   if (!config) return <>{toastEl}<HomeScreen completedDaily={save.completedDaily} credits={save.credits} badges={badgeStatus} missionCompleted={save.missionDates.includes(todayUtc())} foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} openLevelsOnMount={returnToLevels} initialLevelMode={returnToLevelsMode}  /></>;
   const activeLevel = config.mode === "campaign" || config.mode === "timer" ? (config.level ?? save.campaignLevel) : 1;
-  return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel + "-" + rematchCount} onRematch={() => setRematchCount((count) => count + 1)} config={config} level={activeLevel} initialTimerSeconds={config.mode === "timer" ? timerRemaining : undefined} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onHome={() => { const returnToMap = config.mode === "campaign" || config.mode === "timer"; setReturnToLevels(returnToMap); if (returnToMap) setReturnToLevelsMode(config.mode as "campaign" | "timer"); setConfig(null); }} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}  /></>;
+  return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel + "-" + rematchCount} onRematch={rematch} config={config} level={activeLevel} initialTimerSeconds={config.mode === "timer" ? timerRemaining : undefined} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onHome={() => { const returnToMap = config.mode === "campaign" || config.mode === "timer"; setReturnToLevels(returnToMap); if (returnToMap) setReturnToLevelsMode(config.mode as "campaign" | "timer"); setConfig(null); }} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}  /></>;
 }
 
 function GearIcon() {

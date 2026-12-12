@@ -12,7 +12,7 @@ function cleanName(value: string, fallback: string): string {
   return trimmed || fallback;
 }
 
-export function FriendSetupScreen({ onStart, onBack }: { onStart: (settings: FriendSettings) => void; onBack: () => void }) {
+export function FriendSetupScreen({ onStart, onBack, error }: { onStart: (settings: FriendSettings) => void; onBack: () => void; error?: string | null }) {
   const [names, setNames] = useState<[string, string]>(["", ""]);
   const [turnSeconds, setTurnSeconds] = useState<FriendTurnSettings>([DEFAULT_FRIEND_TURN_SECONDS, DEFAULT_FRIEND_TURN_SECONDS]);
   const [requiredCount, setRequiredCount] = useState<FriendRequiredCount>(DEFAULT_FRIEND_REQUIRED_COUNT);
@@ -65,6 +65,7 @@ export function FriendSetupScreen({ onStart, onBack }: { onStart: (settings: Fri
         </div>
       </fieldset>
 
+      {error && <p className="battle-error" role="alert">{error}</p>}
       <p className="battle-note">Take turns on one device. A required word passes the turn. Bonus words keep it. Equal scores start a rematch.</p>
       <button type="button" className="battle-start" onClick={() => onStart({
         turnSeconds,
