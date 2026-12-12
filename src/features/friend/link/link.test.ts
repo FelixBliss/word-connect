@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { packCode, unpackCode } from "./code";
 import { parseLinkMessage } from "./protocol";
+import { normalizeIceServers } from "./friendLink";
 
 describe("match codes", () => {
   it("round-trips a payload through a pasteable code", async () => {
@@ -47,5 +48,26 @@ describe("link messages", () => {
     expect(parseLinkMessage({ t: "match", puzzle, turnSeconds: [12, 10], names: ["A", "B"], requiredCount: 4 })).toBeNull();
     expect(parseLinkMessage({ t: "match", puzzle, turnSeconds: [10, 10], names: ["A", "B"], requiredCount: 3 })).toBeNull();
     expect(parseLinkMessage({ t: "match", puzzle: { letters: "CARE" }, turnSeconds: [10, 10], names: ["A", "B"], requiredCount: 4 })).toBeNull();
+  });
+});
+
+describe("ICE server configuration", () => {
+  it("accepts valid TURN and TURNS servers with temporary credentials", () => {
+    expect(normalizeIceServers([
+      { urls: "turn:relay.example.test:3478", username: "temporary-user", credential: "temporary-secret" },
+      { urls: ["turns:relay.example.test:5349", "stun:relay.example.test:3478"], username: "u", credential: "p" },
+    ])).toEqual([
+      { urls: ["turn:relay.example.test:3478"], username: "temporary-user", credential: "temporary-secret" },
+      { urls: ["turns:relay.example.test:5349"], username: "u", credential: "p" },
+    ]);
+  });
+
+  it("rejects malformed entries and never treats STUN as a TURN relay", () => {
+    expect(normalizeIceServers([
+      { urls: "stun:stun.example.test:3478" },
+      { urls: "turn:relay.example.test:3478", username: "missing-credential" },
+      { urls: "https://relay.example.test", username: "u", credential: "p" },
+      null,
+    ])).toEqual([]);
   });
 });
