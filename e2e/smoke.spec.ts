@@ -399,11 +399,19 @@ test("Mercury level 20 uses the same four-tile, four-answer puzzle in Solo and T
 test("timer mode reaches the time-up state and offers retry and exit", async ({ page }) => {
   // Accelerate the first run, then pause the clock to verify retry restores the full budget.
   await page.addInitScript(() => {
-    const nativeSetInterval = window.setInterval.bind(window);
-    let accelerateTimer = true;
-    window.setInterval = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) =>
-      nativeSetInterval(handler, timeout === 100 ? (accelerateTimer ? 5 : 60000) : timeout, ...args)) as typeof window.setInterval;
-    Object.assign(window, { setTimerAcceleration: (enabled: boolean) => { accelerateTimer = enabled; } });
+    const nativeNow = window.performance.now.bind(window.performance);
+    let accelerated = true;
+    let realOrigin = nativeNow();
+    let clockOrigin = realOrigin;
+    const clockNow = () => clockOrigin + (nativeNow() - realOrigin) * (accelerated ? 120 : 1);
+    Object.defineProperty(window.performance, "now", { configurable: true, value: clockNow });
+    Object.assign(window, {
+      setTimerAcceleration: (enabled: boolean) => {
+        clockOrigin = clockNow();
+        realOrigin = nativeNow();
+        accelerated = enabled;
+      },
+    });
   });
   await page.goto("/");
   await openModes(page);
