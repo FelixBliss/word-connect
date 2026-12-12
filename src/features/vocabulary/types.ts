@@ -25,6 +25,8 @@ export type PuzzleDefinition = {
   seed: number;
   /** Stable campaign source level when this puzzle comes from the 80-level set. */
   campaignLevel?: number;
+  /** Marks a two-answer-capable puzzle as belonging exclusively to Play with Friend. */
+  friendMode?: boolean;
   targetLength?: number;
   /** Exact physical wheel size for Campaign puzzles. */
   wheelSize?: number;

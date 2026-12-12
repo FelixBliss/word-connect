@@ -240,6 +240,8 @@ export function createPuzzle(options: {
   allowedLengths?: number[];
   /** Campaign level selects a stable, non-repeating wheel within its 20-level chapter. */
   campaignLevel?: number;
+  /** Explicitly opts into Friend mode's two-answer minimum. */
+  friendMode?: boolean;
 }): PuzzleDefinition {
   const defaultLengths = options.targetLength === 6 ? [3, 4, 5, 6] : [3, 4, 5];
   const allowedLengths = [...new Set(options.allowedLengths ?? defaultLengths)].filter((length) => Number.isInteger(length) && length >= 3 && length <= 6).sort((a, b) => a - b);
@@ -293,7 +295,10 @@ export function createPuzzle(options: {
   }
 
   // Timer and Daily keep their existing fixed-count generation behaviour.
-  const requiredCount = Math.max(3, Math.min(options.requiredCount ?? 3, 7));
+  // Only Friend mode may request two required answers; other modes retain 3–7.
+  const requiredCount = options.friendMode
+    ? Math.max(2, Math.min(options.requiredCount ?? 4, 6))
+    : Math.max(3, Math.min(options.requiredCount ?? 3, 7));
   const filter: VocabularyFilter = {
     ...(options.targetLength === undefined ? {} : { length: options.targetLength }),
     register: options.register,
@@ -351,6 +356,7 @@ export function createPuzzle(options: {
     letters: seededShuffle(letters, random),
     requiredWords,
     bonusWords,
+    ...(options.friendMode ? { friendMode: true } : {}),
   };
 }
 
@@ -372,7 +378,10 @@ export function createCampaignPuzzle(level: number): PuzzleDefinition {
 export function validatePuzzle(puzzle: PuzzleDefinition): string[] {
   const errors: string[] = [];
   const allowedLengths = getAllowedPuzzleLengths(puzzle);
-  if (puzzle.requiredWords.length < (puzzle.wheelSize !== undefined ? 2 : 3)) errors.push(puzzle.wheelSize !== undefined ? "A campaign puzzle needs at least two common required answers." : "A puzzle needs at least three required answers.");
+  // Only explicitly tagged Friend puzzles may use two required answers.
+  const minimumRequired = puzzle.wheelSize !== undefined || puzzle.friendMode ? 2 : 3;
+  if (puzzle.requiredWords.length < minimumRequired) errors.push(puzzle.wheelSize !== undefined ? "A campaign puzzle needs at least two common required answers." : "A puzzle needs at least three required answers.");
+  if (puzzle.friendMode && ![2, 4, 6].includes(puzzle.requiredWords.length)) errors.push("A Friend puzzle needs exactly 2, 4 or 6 required answers.");
   if (puzzle.wheelSize !== undefined && puzzle.letters.length !== puzzle.wheelSize) errors.push("Campaign wheel does not contain the exact chapter tile count.");
   if (new Set(puzzle.letters).size !== puzzle.letters.length) errors.push("Every wheel letter must be unique; duplicate letter tiles are not allowed.");
   if (puzzle.wheelSize !== undefined && allowedLengths.some((length) => length > puzzle.wheelSize!)) errors.push("Campaign answer length exceeds the wheel size.");

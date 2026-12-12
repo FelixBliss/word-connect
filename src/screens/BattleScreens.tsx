@@ -60,6 +60,40 @@ export function BattleSetupScreen({ onStart, onBack }: { onStart: (difficulty: C
 
 export type BattleSideSummary = { label: string; words: string[]; score: number; requiredFound: number };
 
+export type ResultTone = "win" | "lose" | "draw";
+
+export function MatchResult({ headline, tone, sides, requiredTotal, rematchLabel, onRematch, onHome }: {
+  headline: string;
+  tone: ResultTone;
+  sides: [BattleSideSummary, BattleSideSummary];
+  requiredTotal: number;
+  rematchLabel: string;
+  onRematch: () => void;
+  onHome: () => void;
+}) {
+  return (
+    <div role="alert" className="battle-result">
+      <div className="battle-result-card">
+        <span className="battle-eyebrow">MATCH COMPLETE</span>
+        <strong className={"battle-headline " + tone}>{headline}</strong>
+        <div className="battle-sides">
+          {sides.map((side) => (
+            <div className="battle-side" key={side.label}>
+              <h3>{side.label}</h3>
+              <p>{side.score} points · {side.requiredFound}/{requiredTotal} required</p>
+              <div className="battle-words">{side.words.length ? side.words.map((word) => <span key={word}>{word}</span>) : <em>No words this match</em>}</div>
+            </div>
+          ))}
+        </div>
+        <div className="battle-actions">
+          <button type="button" onClick={onRematch}>{rematchLabel}</button>
+          <button type="button" className="secondary" onClick={onHome}>BACK TO HOME</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function BattleResult({ outcome, player, computer, requiredTotal, onRematch, onHome }: {
   outcome: BattleOutcome;
   player: BattleSideSummary;
@@ -69,24 +103,6 @@ export function BattleResult({ outcome, player, computer, requiredTotal, onRemat
   onHome: () => void;
 }) {
   const headline = outcome === "player" ? "YOU WIN" : outcome === "computer" ? "COMPUTER WINS" : "DRAW";
-  const sideList = (side: BattleSideSummary) => (
-    <div className="battle-side">
-      <h3>{side.label}</h3>
-      <p>{side.score} points · {side.requiredFound}/{requiredTotal} required</p>
-      <div className="battle-words">{side.words.length ? side.words.map((word) => <span key={word}>{word}</span>) : <em>No words this turn</em>}</div>
-    </div>
-  );
-  return (
-    <div role="alert" className="battle-result">
-      <div className="battle-result-card">
-        <span className="battle-eyebrow">MATCH COMPLETE</span>
-        <strong className={"battle-headline " + outcome}>{headline}</strong>
-        <div className="battle-sides">{sideList(player)}{sideList(computer)}</div>
-        <div className="battle-actions">
-          <button type="button" onClick={onRematch}>REMATCH</button>
-          <button type="button" className="secondary" onClick={onHome}>BACK TO HOME</button>
-        </div>
-      </div>
-    </div>
-  );
+  const tone: ResultTone = outcome === "player" ? "win" : outcome === "computer" ? "lose" : "draw";
+  return <MatchResult headline={headline} tone={tone} sides={[player, computer]} requiredTotal={requiredTotal} rematchLabel="REMATCH" onRematch={onRematch} onHome={onHome} />;
 }

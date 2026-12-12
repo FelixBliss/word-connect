@@ -38,6 +38,20 @@ describe("shared-wheel puzzle generation", () => {
       expect(validatePuzzle(puzzle)).toEqual([]);
     }
   });
+  it("keeps the two-answer minimum exclusive to explicitly tagged Friend puzzles", () => {
+    const ordinaryTwo = createPuzzle({ register: "General", difficulty: "Beginner", seed: 42, requiredCount: 2 });
+    expect(ordinaryTwo.requiredWords).toHaveLength(3);
+    expect(ordinaryTwo.friendMode).toBeUndefined();
+    expect(validatePuzzle({ ...ordinaryTwo, requiredWords: ordinaryTwo.requiredWords.slice(0, 2) })).toContain("A puzzle needs at least three required answers.");
+  });
+
+  it("builds Play with Friend matches with 2, 4 and 6 required answers", () => {
+    for (const requiredCount of [2, 4, 6]) {
+      const puzzle = createPuzzle({ register: "General", difficulty: "Beginner", seed: 40 + requiredCount, requiredCount, friendMode: true });
+      expect(puzzle.requiredWords).toHaveLength(requiredCount);
+      expect(validatePuzzle(puzzle)).toEqual([]);
+    }
+  });
   it.each([
     { wheelSize: 3 as const, allowedLengths: [3] },
     { wheelSize: 4 as const, allowedLengths: [3, 4] },

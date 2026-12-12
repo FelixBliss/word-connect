@@ -18,7 +18,7 @@
 .battle-result-card { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(100%, 420px); max-height: 100%; overflow-y: auto; text-align: center; }
 .battle-eyebrow { font-size: 10px; font-weight: 900; letter-spacing: 1.6px; color: #b8b5dc; }
 .battle-headline { font-size: 28px; font-weight: 950; letter-spacing: 1px; color: #ffc75e; }
-.battle-headline.computer { color: #c9c6ff; }
+.battle-headline.lose { color: #c9c6ff; }
 .battle-headline.draw { color: #fff; }
 .battle-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
 .battle-side { padding: 12px; border: 1px solid #3b3f72; border-radius: 12px; background: #151a36; text-align: left; }
@@ -41,3 +41,17 @@
 .battle-thinking i:nth-child(3) { animation-delay: .3s; }
 @keyframes battle-dot { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .battle-thinking i { animation: none; opacity: .7; } }
+
+/* Play with Friend: name fields and pass-the-device overlay. */
+.friend-names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.friend-names label { display: flex; flex-direction: column; gap: 6px; color: #b8b5dc; font-size: 11px; font-weight: 900; letter-spacing: .6px; text-transform: uppercase; }
+.friend-names input { padding: 11px 10px; border: 1px solid #3b3f72; border-radius: 10px; background: #151a36; color: #fff; font: inherit; font-weight: 800; }
+.friend-names input:focus-visible { outline: 2px solid #ffe3a0; outline-offset: 2px; }
+.friend-handoff { position: fixed; z-index: 1100; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; background: #080d20f2; color: #fff; }
+.friend-handoff-card { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(100%, 340px); text-align: center; }
+.friend-handoff-card strong { font-size: 26px; font-weight: 950; color: #ffc75e; }
+.friend-handoff-card p { margin: 0; color: #c5c2df; font-size: 13px; line-height: 1.5; }
+.friend-handoff-card button { margin-top: 6px; padding: 14px 22px; border: 1px solid #ffe3a0; border-radius: 12px; background: linear-gradient(105deg, #ffdc83, #ffc75f); color: #30203a; font-weight: 950; letter-spacing: 1px; }
+.friend-handoff-card button:focus-visible { outline: 2px solid #ffe3a0; outline-offset: 2px; }
+
+.battle-error { margin: 0; padding: 10px 12px; border: 1px solid #ff8a8a; border-radius: 10px; background: #3a1630; color: #ffd6d6; font-size: 13px; line-height: 1.4; }

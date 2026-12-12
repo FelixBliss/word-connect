@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { vocabulary } from "../src/features/vocabulary/catalog";
 
 // The animated splash runs before the home screen becomes interactive.
 async function waitForHome(page: import("@playwright/test").Page) {
@@ -421,25 +422,99 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
   await expect(page.locator(".level-node")).toHaveCount(80);
 });
 
-test("Friend coming-soon ribbon remains visible and contained on a narrow phone", async ({ page }) => {
+test("Play with Friend opens setup and keeps independent timer choices usable on a narrow phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/");
   await openModes(page);
-  const friend = page.getByRole("button", { name: "Play with Friend, coming soon" });
+  const friend = page.getByRole("button", { name: /^Play with Friend/ });
   await expect(friend).toBeVisible();
-  await expect(friend).toBeDisabled();
-  const ribbon = friend.locator(".soon-ribbon");
-  await expect(ribbon).toHaveText("COMING SOON");
-  await expect(ribbon).toBeVisible();
-  const [cardBox, ribbonBox] = await Promise.all([friend.boundingBox(), ribbon.boundingBox()]);
-  if (!cardBox || !ribbonBox) throw new Error("Friend card and ribbon must have measurable phone-viewport bounds");
-  expect(ribbonBox.x + ribbonBox.width).toBeGreaterThan(cardBox.x);
-  expect(ribbonBox.x).toBeLessThan(cardBox.x + cardBox.width);
-  const dimensions = await page.evaluate(() => ({
-    width: document.documentElement.scrollWidth,
-    viewportWidth: window.innerWidth,
-  }));
+  await expect(friend).toBeEnabled();
+  await friend.click();
+  await expect(page.locator("#friend-setup-title")).toHaveText("Pass and play");
+  const playerOneTimers = page.getByRole("radiogroup", { name: "Player 1 turn length" });
+  const playerTwoTimers = page.getByRole("radiogroup", { name: "Player 2 turn length" });
+  await expect(playerOneTimers.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
+  await expect(playerTwoTimers.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
+  await playerOneTimers.getByRole("radio", { name: /15 seconds/ }).click();
+  await expect(playerOneTimers.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
+  await expect(playerTwoTimers.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
+  await playerTwoTimers.getByRole("radio", { name: /15 seconds/ }).click();
+  await expect(playerTwoTimers.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
+  const dimensions = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, viewportWidth: window.innerWidth }));
   expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewportWidth);
+});
+
+test("Play with Friend completes a shared match and starts a fresh rematch", async ({ page }) => {
+  const registerByLabel = { GENERAL: "General", MEDICAL: "Medical", SCHOOL: "School", MARKET: "Market" } as const;
+  const difficultyByLabel = { BEGINNER: "Beginner", INTERMEDIATE: "Intermediate", ADVANCED: "Advanced", EXPERT: "Expert" } as const;
+  const handoff = page.getByRole("dialog", { name: "Pass the device" });
+  const readyButton = page.getByRole("button", { name: "I'M READY" });
+  const progress = page.locator(".progress-copy strong");
+  const result = page.getByRole("alert").filter({ hasText: "MATCH COMPLETE" });
+
+  const submitWord = async (word: string) => {
+    const first = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${word[0]}"]`);
+    const firstBox = await first.boundingBox();
+    if (!firstBox) throw new Error("First wheel letter is not visible: " + word[0]);
+    await page.mouse.move(firstBox.x + firstBox.width / 2, firstBox.y + firstBox.height / 2);
+    await page.mouse.down();
+    for (const letter of word.slice(1)) {
+      const tile = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${letter}"]`);
+      const bounds = await tile.boundingBox();
+      if (!bounds) throw new Error("Wheel letter is not visible: " + letter);
+      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { steps: 3 });
+    }
+    await page.mouse.up();
+  };
+
+  await page.goto("/");
+  await openModes(page);
+  await page.getByRole("button", { name: /^Play with Friend/ }).click();
+  await page.getByRole("radio", { name: /2 words/ }).click();
+  for (const player of [1, 2]) {
+    await page.getByRole("radiogroup", { name: `Player ${player} turn length` })
+      .getByRole("radio", { name: /15 seconds/ }).click();
+  }
+  await page.getByRole("button", { name: "START MATCH" }).click();
+  await expect(page.locator(".arena-title")).toHaveText("PASS & PLAY");
+  await expect(handoff).toBeVisible();
+  const previousPuzzle = await page.locator(".game-layout").getAttribute("data-puzzle-id");
+  const gameLabel = (await page.locator(".game-layout").getAttribute("aria-label")) ?? "";
+  const [, registerLabel, difficultyLabel] = gameLabel.split(" ");
+  const register = registerByLabel[registerLabel as keyof typeof registerByLabel];
+  const difficulty = difficultyByLabel[difficultyLabel as keyof typeof difficultyByLabel];
+  if (!register || !difficulty) throw new Error("Could not identify the generated Friend puzzle filter: " + gameLabel);
+  const wheelLetters = (await page.locator(".wheel-wrap .letter-tile").allTextContents()).map((letter) => letter.trim());
+  const candidates = vocabulary
+    .filter((entry) => entry.registers.includes(register) && entry.difficulty === difficulty)
+    .map((entry) => entry.normalized)
+    .filter((word) => word.length >= 3 && word.length <= 5
+      && new Set(word).size === word.length
+      && [...word].every((letter) => wheelLetters.includes(letter)));
+  expect(candidates.length).toBeGreaterThan(0);
+
+  await readyButton.click();
+  for (const word of candidates) {
+    if (Number((await progress.innerText()).split("/")[0]) >= 2) break;
+    if (await handoff.isVisible().catch(() => false)) await readyButton.click();
+    await submitWord(word);
+    await page.waitForTimeout(70);
+    const found = Number((await progress.innerText()).split("/")[0]);
+    if (found === 1) {
+      await expect(handoff).toBeVisible();
+      await readyButton.click();
+    }
+  }
+
+  await expect(progress).toHaveText("2/2");
+  await expect(result).toBeVisible();
+  await expect(result.locator(".battle-side")).toHaveCount(2);
+  // Seed 42 is covered by the Friend generator unit test and guarantees a valid two-answer rematch.
+  await page.evaluate(() => { Math.random = () => 42.25 / 0x7fffffff; });
+  await result.getByRole("button", { name: /^(REMATCH|PLAY AGAIN)$/ }).click();
+  await expect(handoff).toBeVisible();
+  await expect(page.locator(".game-layout")).not.toHaveAttribute("data-puzzle-id", previousPuzzle ?? "");
+  await expect(progress).toHaveText("0/2");
 });
 
 
