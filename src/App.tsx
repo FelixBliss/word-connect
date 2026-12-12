@@ -976,7 +976,7 @@ export default function App() {
     persistSave(next);
     setSave(next);
     if (remainingSeconds > 0 && playedLevel < 80) {
-      setTimerRemaining(remainingSeconds);
+      setTimerRemaining(undefined);
       setConfig({ mode: "timer", level: playedLevel + 1 });
     } else {
       setTimerRemaining(undefined);
