@@ -412,7 +412,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
             return index < 0 ? null : available.splice(index, 1)[0].id;
           }).filter((id): id is string => id !== null);
           if (tilePath.length !== step.word.length) return;
-          tilePath.forEach((tileId, index) => {
+          tilePath.forEach((_, index) => {
             timers.push(window.setTimeout(() => {
               if (battleRef.current?.phase === "computer-turn") setComputerPath(tilePath.slice(0, index + 1));
             }, index * 145));
