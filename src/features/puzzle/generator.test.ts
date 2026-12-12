@@ -107,7 +107,11 @@ describe("shared-wheel puzzle generation", () => {
         expect(shared.length, `levels ${first + 1} and ${second + 1} share too many required answers`).toBeLessThanOrEqual(2);
       }
     }
-    for (const puzzle of puzzles) expect(validatePuzzle(puzzle)).toEqual([]);
+    for (const puzzle of puzzles) {
+      expect(new Set(puzzle.letters).size).toBe(puzzle.letters.length);
+      expect([...puzzle.requiredWords, ...puzzle.bonusWords].every((word) => isWordBuildable(word, puzzle.letters))).toBe(true);
+      expect(validatePuzzle(puzzle)).toEqual([]);
+    }
     expect(puzzles).toEqual(Array.from({ length: 80 }, (_, index) => createCampaignPuzzle(index + 1)));
   }, 20000);
 
@@ -136,9 +140,19 @@ describe("shared-wheel puzzle generation", () => {
     expect(puzzle.bonusWords.every((word) => word.length === 3)).toBe(true);
   });
 
-  it("respects repeated-letter tile multiplicity", () => {
+  it("never allows duplicate wheel letters or words that need a repeated letter", () => {
     expect(isWordBuildable("BEE", ["B", "E"])).toBe(false);
-    expect(isWordBuildable("BEE", ["B", "E", "E"])).toBe(true);
+    expect(isWordBuildable("BEE", ["B", "E", "E"])).toBe(false);
+    expect(isWordBuildable("BED", ["B", "E", "D"])).toBe(true);
+    const puzzle = createPuzzle({ targetLength: 3, register: "General", difficulty: "Beginner", seed: 2718 });
+    expect(validatePuzzle({ ...puzzle, letters: ["B", "E", "E"] })).toContain(
+      "Every wheel letter must be unique; duplicate letter tiles are not allowed.",
+    );
+  });
+  it("keeps every required and bonus answer buildable from a unique-letter wheel", () => {
+    const solo = createPuzzle({ targetLength: 3, register: "General", difficulty: "Beginner", seed: 271828, requiredCount: 3 });
+    expect(new Set(solo.letters).size).toBe(solo.letters.length);
+    expect([...solo.requiredWords, ...solo.bonusWords].every((word) => isWordBuildable(word, solo.letters))).toBe(true);
   });
   it("keeps bonus words optional, complete, buildable and within permitted lengths", () => {
     const puzzle = createPuzzle({ targetLength: 3, register: "General", difficulty: "Beginner", seed: 7 });

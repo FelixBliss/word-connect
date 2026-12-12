@@ -26,7 +26,7 @@ The product must feel like a finished mobile game, not a generic educational app
 
 - Each puzzle presents one shared pool of individual letter tiles arranged around a radial wheel.
 - Players drag across tiles to form words; selected letters receive clear feedback and the center hub previews the current word.
-- A tile may be reused in a later word submission. Within one submission, a tile ID cannot be selected twice. Repeated letters require separate physical tiles in the wheel.
+- Every wheel letter appears exactly once; duplicate letter tiles are never permitted. A word containing the same letter more than once is ineligible for a wheel that contains only one copy of that letter. A tile may be reused in a later word submission, but a tile ID cannot be selected twice within one submission.
 - Submitted spelling is normalized and validated against canonical vocabulary entries and explicitly accepted variants.
 - Required words are tracked separately from eligible bonus discoveries.
 - A required word or bonus word can score only once for that player's puzzle attempt.
@@ -41,7 +41,7 @@ The product must feel like a finished mobile game, not a generic educational app
 
 - A puzzle contains a finite letter-tile pool, a required-answer set and an eligible vocabulary index for bonus discoveries.
 - Required answers may have different lengths within the same puzzle. Required-answer count is independent of each answer's letter count. Random Play, Campaign, Endless and Daily Challenge use mixed eligible lengths (currently 3–5 letters); Custom Play may explicitly constrain answer length to 3, 4 or 5 letters.
-- Each required answer must be formable from the tile pool, respecting tile multiplicity and the puzzle's vocabulary filters.
+- Each required answer must be formable from the unique-letter wheel, using each available letter at most once per word submission and respecting the puzzle's vocabulary filters. The generator must exclude words with repeated letters when they cannot be formed from the unique wheel.
 - **Required-word count is a separate setting from target word length.** Required-word count means how many answers the player must find; target word length means how many letters are in each answer. Never confuse these settings in generation, UI labels or tests.
 - In solo play (Campaign, Random, Custom, Endless and Daily), a level may require **3, 4, 5, 6 or 7 words**. The level/puzzle configuration selects the count; one-word puzzles are not allowed. The count may be odd or even.
 - In competitive play against AI or a friend, the puzzle must contain an **even number of required words**. The selected competitive configuration/level determines the even count; do not silently convert an odd solo puzzle into a competitive puzzle without regenerating and validating it.

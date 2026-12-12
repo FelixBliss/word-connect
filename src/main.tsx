@@ -5,6 +5,7 @@ import "./style.css";
 import "./touch.css";
 import "./arena.css";
 import "./gameplay.css";
+import "./wheel-layout.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode><App /></React.StrictMode>,

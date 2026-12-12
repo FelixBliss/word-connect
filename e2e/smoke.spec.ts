@@ -286,6 +286,23 @@ test("ignores a second finger while the first finger controls the letter wheel",
 });
 
 
+test("keeps answer tiles full-size and wheel letters unique on a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  await openCampaign(page);
+  await expect(page.locator(".crossword-board")).toBeVisible();
+  await expect(page.locator(".wheel-wrap")).toBeVisible();
+  const cell = await page.locator(".crossword-cell").first().boundingBox();
+  if (!cell) throw new Error("Expected a visible crossword tile");
+  expect(cell.width).toBeCloseTo(44, 0);
+  expect(cell.height).toBeCloseTo(44, 0);
+  const letters = await page.locator(".wheel-wrap .letter-tile").allTextContents();
+  expect(new Set(letters.map((letter) => letter.trim())).size).toBe(letters.length);
+  const gem = await page.locator(".wheel-wrap .letter-tile").first().boundingBox();
+  if (!gem) throw new Error("Expected a visible wheel letter tile");
+  expect(gem.width).toBeGreaterThanOrEqual(54);
+});
+
 test("keeps the complete game arena inside a phone viewport without scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -465,26 +482,31 @@ test("Timer reuses the exact same deterministic puzzle as the selected Solo leve
   await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", `Time left 0:${String(soloRequiredCount * 15).padStart(2, "0")}`);
 });
 
-test("long crossword layouts fit the arena without horizontal or vertical scrolling", async ({ page }) => {
+test("long crossword layouts keep fixed tiles and scroll inside the board viewport", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/");
   await openCampaign(page);
   const metrics = await page.locator(".crossword-stage").evaluate((stage) => {
     const board = stage.querySelector(".crossword-board");
+    const cell = board?.querySelector(".crossword-cell");
     return {
       stageClientWidth: stage.clientWidth,
       stageScrollWidth: stage.scrollWidth,
-      boardClientWidth: board?.clientWidth ?? 0,
-      boardScrollWidth: board?.scrollWidth ?? 0,
+      stageOverflowX: getComputedStyle(stage).overflowX,
+      stageOverflowY: getComputedStyle(stage).overflowY,
+      boardWidth: board?.getBoundingClientRect().width ?? 0,
+      cellWidth: cell?.getBoundingClientRect().width ?? 0,
       documentWidth: document.documentElement.scrollWidth,
       viewportWidth: window.innerWidth,
       documentHeight: document.documentElement.scrollHeight,
       viewportHeight: window.innerHeight,
     };
   });
-  expect(metrics.boardClientWidth).toBeGreaterThan(0);
-  expect(metrics.boardScrollWidth).toBeLessThanOrEqual(metrics.boardClientWidth);
-  expect(metrics.stageScrollWidth).toBeLessThanOrEqual(metrics.stageClientWidth);
+  expect(metrics.stageClientWidth).toBeGreaterThan(0);
+  expect(metrics.boardWidth).toBeGreaterThan(0);
+  expect(metrics.cellWidth).toBe(44);
+  expect(metrics.stageOverflowX).toMatch(/auto|scroll/);
+  expect(metrics.stageOverflowY).toMatch(/auto|scroll/);
   expect(metrics.documentWidth).toBeLessThanOrEqual(metrics.viewportWidth);
   expect(metrics.documentHeight).toBeLessThanOrEqual(metrics.viewportHeight);
 });
@@ -508,17 +530,31 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
         return { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
       };
       const stage = box(".crossword-stage");
-      const cells = [...document.querySelectorAll(".crossword-cell")].map((cell) => cell.getBoundingClientRect());
-      const cellsInside = !!stage && cells.every((rect) => rect.left >= stage.left - 0.5 && rect.right <= stage.right + 0.5 && rect.top >= stage.top - 0.5 && rect.bottom <= stage.bottom + 0.5);
+      const cells = [...document.querySelectorAll<HTMLElement>(".crossword-cell")];
+      // offsetWidth/Height measure the actual CSS tile box, excluding the
+      // temporary scale transform used by the reveal animation.
+      const cellSizesPreserved = cells.every((cell) => cell.offsetWidth === 44 && cell.offsetHeight === 44);
+      const stageElement = document.querySelector(".crossword-stage");
+      const stageScrollable = !!stageElement && /auto|scroll/.test(getComputedStyle(stageElement).overflowX) && /auto|scroll/.test(getComputedStyle(stageElement).overflowY);
+      const wheel = box(".wheel-wrap");
+      const wheelTiles = [...document.querySelectorAll(".wheel-wrap .letter-tile")].map((tile) => tile.getBoundingClientRect());
+      const docks = [...document.querySelectorAll(".wheel-row .side-dock")].map((dock) => dock.getBoundingClientRect());
+      const wheelTilesInView = wheelTiles.every((rect) => rect.left >= 0 && rect.right <= window.innerWidth && rect.top >= 0 && rect.bottom <= window.innerHeight);
+      const controlsAboveWheel = !!wheel && docks.length === 2 && docks.every((rect) => rect.bottom <= wheel.top + 0.5);
       return {
         noScroll: document.documentElement.scrollHeight <= window.innerHeight + 1,
         header: box(".arena-topbar"),
         coins: box(".coin-pill"),
         progress: box(".progress-card"),
         stage,
-        wheel: box(".wheel-wrap"),
+        wheel,
         cellCount: cells.length,
-        cellsInside,
+        cellSizesPreserved,
+        stageScrollable,
+        wheelTileCount: wheelTiles.length,
+        wheelTileMinWidth: Math.min(...wheelTiles.map((rect) => rect.width)),
+        wheelTilesInView,
+        controlsAboveWheel,
         viewportHeight: window.innerHeight,
         viewportWidth: window.innerWidth,
       };
@@ -532,7 +568,12 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
     expect(insideViewport(report.stage), `${viewport.name} board in view`).toBe(true);
     expect(insideViewport(report.wheel), `${viewport.name} wheel in view`).toBe(true);
     expect(report.cellCount, `${viewport.name} board has cells`).toBeGreaterThan(0);
-    expect(report.cellsInside, `${viewport.name} every board cell is inside the board area`).toBe(true);
+    expect(report.cellSizesPreserved, `${viewport.name} answer tiles remain 44px square`).toBe(true);
+    expect(report.stageScrollable, `${viewport.name} board scrolls internally when required`).toBe(true);
+    expect(report.wheelTileCount, `${viewport.name} wheel has letter tiles`).toBeGreaterThan(0);
+    expect(report.wheelTileMinWidth, `${viewport.name} letter tiles keep their minimum 54px size`).toBeGreaterThanOrEqual(54);
+    expect(report.wheelTilesInView, `${viewport.name} letter tiles remain inside the viewport`).toBe(true);
+    expect(report.controlsAboveWheel, `${viewport.name} controls reflow above the wheel`).toBe(true);
   }
 });
 
