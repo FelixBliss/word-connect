@@ -67,3 +67,23 @@
 .link-secondary.wide { width: 100%; }
 .link-setup button:disabled { opacity: .55; cursor: not-allowed; }
 .link-setup button:focus-visible, .link-setup textarea:focus-visible, .link-setup input:focus-visible { outline: 2px solid #ffe3a0; outline-offset: 2px; }
+
+
+/* Local computer opponent connection sequence. It is not a network connection. */
+.battle-connection { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 22px; background: rgba(7,7,24,.88); backdrop-filter: blur(12px); }
+.battle-connection-card { width: min(100%,340px); display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 30px 24px 24px; border: 1px solid rgba(174,160,255,.3); border-radius: 24px; background: linear-gradient(155deg,rgba(42,37,83,.98),rgba(16,15,43,.98)); box-shadow: 0 24px 80px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.08); text-align: center; }
+.battle-connection-avatar { position: relative; width: 76px; height: 76px; display: grid; place-items: center; border: 1px solid rgba(201,198,255,.55); border-radius: 50%; background: radial-gradient(circle at 35% 25%,#7770b8,#29254f 70%); color: #fff; font-size: 17px; font-weight: 900; letter-spacing: 1px; box-shadow: 0 0 28px rgba(143,132,255,.24); }
+.battle-connection-avatar i { position: absolute; inset: -7px; border: 2px solid transparent; border-top-color: #c9c6ff; border-right-color: rgba(201,198,255,.25); border-radius: 50%; animation: battle-connect-spin 1.15s linear infinite; }
+.battle-connection-card > strong { color: #fff; font-size: 19px; }
+.battle-connection-card > p { max-width: 250px; margin: 0; color: #c2bfdc; font-size: 13px; line-height: 1.5; }
+.battle-connection-card > small { color: #9994c4; font-size: 9px; font-weight: 800; letter-spacing: 1px; }
+.battle-connection-track { width: min(100%,220px); height: 4px; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.12); }
+.battle-connection-track i { display: block; width: 42%; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#8e85ff,#ffd477); animation: battle-connect-progress 1.8s ease-in-out forwards; }
+@keyframes battle-connect-spin { to { transform: rotate(360deg); } }
+@keyframes battle-connect-progress { from { transform: translateX(-110%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { .battle-connection-avatar i,.battle-connection-track i { animation: none; } .battle-connection-track i { width: 100%; } }
+
+/* Computer opponent visibly traces each selected wheel tile in sequence. */
+.letter-tile.computer-tracing { z-index: 5; border-color: #c9c6ff; background: radial-gradient(circle at 35% 25%,#aaa4ff,#514b9e 72%); color: #fff; box-shadow: 0 0 0 4px rgba(201,198,255,.16),0 0 24px rgba(158,148,255,.8); transform: translate(-50%,-50%) scale(1.12); transition: left .14s ease,top .14s ease,transform .14s ease,box-shadow .14s ease; }
+.wheel-connect-path polyline { filter: drop-shadow(0 0 5px rgba(201,198,255,.95)); }
+@media (prefers-reduced-motion: reduce) { .letter-tile.computer-tracing { transition: none; } }
