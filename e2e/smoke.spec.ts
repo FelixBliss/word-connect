@@ -350,6 +350,9 @@ test("opens and completes a turn-based computer battle while friend mode stays u
   // Let the player's turn expire; the computer must then take its own turn and finish the match.
   await expect(page.locator(".battle-turn")).toContainText("COMPUTER", { timeout: 15000 });
   await expect(page.locator(".battle-thinking")).toBeVisible();
+  // The computer must visibly trace actual wheel tiles before its word is scored.
+  await expect(page.locator(".letter-tile.computer-tracing").first()).toBeVisible({ timeout: 15000 });
+  await expect(page.locator(".wheel-connect-path polyline")).toHaveAttribute("points", /,/);
   const resultPanel = page.getByRole("alert").filter({ hasText: "MATCH COMPLETE" });
   await expect(resultPanel).toBeVisible({ timeout: 20000 });
   await expect(resultPanel.getByRole("button", { name: "REMATCH" })).toBeVisible();
