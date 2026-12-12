@@ -6,7 +6,7 @@ const base = { campaignCompleted: 0, campaignTotal: 48 };
 describe("mode selection tiles", () => {
   it("makes Solo, Timer, Play with Computer and Play with Friend playable", () => {
     const playable = buildModeTiles(base).filter((tile) => tile.playable).map((tile) => tile.id);
-    expect(playable).toEqual(["solo", "timer", "play-with-computer", "play-with-friend"]);
+    expect(playable).toEqual(["solo", "timer", "play-with-computer", "play-with-friend", "friend-link"]);
   });
 
   it("makes Play with Friend playable", () => {
@@ -17,12 +17,11 @@ describe("mode selection tiles", () => {
     expect(isPlayableMode("timer")).toBe(true);
   });
 
-  it("lists Friend Link as a Coming Soon mode that is not playable yet", () => {
+  it("lists Friend Link as a playable online mode", () => {
     const link = buildModeTiles(base).find((tile) => tile.id === "friend-link");
     expect(link?.title).toBe("Friend Link");
-    expect(link?.playable).toBe(false);
-    expect(link?.caption.toLowerCase().includes("coming soon")).toBe(true);
-    expect(isPlayableMode("friend-link")).toBe(false);
+    expect(link?.playable).toBe(true);
+    expect(isPlayableMode("friend-link")).toBe(true);
   });
 
   it("shows solo progress and clamps it to the level total", () => {

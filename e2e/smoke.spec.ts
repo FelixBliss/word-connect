@@ -672,3 +672,26 @@ test("campaign level page groups all 80 levels into the four planetary chapters"
   }
   await expect(page.locator(".level-node")).toHaveCount(80);
 });
+
+
+
+test("Friend Link host setup exposes match configuration", async ({ page }) => {
+  await page.goto("/");
+  await openModes(page);
+  await page.getByRole("button", { name: /^Friend Link/i }).click();
+  await expect(page.getByRole("heading", { name: "Play online by code" })).toBeVisible();
+  await page.getByRole("button", { name: "HOST A MATCH" }).click();
+  await expect(page.getByText("Turn length (both players)")).toBeVisible();
+  await expect(page.getByText("Required words")).toBeVisible();
+  await expect(page.getByRole("button", { name: "CREATE MATCH CODE" })).toBeEnabled();
+});
+
+test("Friend Link guest setup accepts a host code", async ({ page }) => {
+  await page.goto("/");
+  await openModes(page);
+  await page.getByRole("button", { name: /^Friend Link/i }).click();
+  await expect(page.getByRole("heading", { name: "Play online by code" })).toBeVisible();
+  await page.getByRole("button", { name: "JOIN WITH A CODE" }).click();
+  await expect(page.getByLabel("Paste the host's code")).toBeVisible();
+  await expect(page.getByRole("button", { name: "CREATE REPLY CODE" })).toBeDisabled();
+});
