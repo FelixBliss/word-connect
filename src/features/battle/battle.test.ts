@@ -36,48 +36,50 @@ describe("Word Battle turn rules", () => {
     expect(submitBattleWord(state, "player", "RATE", 10000).submission).toEqual({ status: "rejected", reason: "turn-closed" });
     expect(submitBattleWord(state, "player", "TEAR", 10500).submission).toEqual({ status: "rejected", reason: "turn-closed" });
   });
-  it("supports 15-second turns with the same boundary rule", () => {
-    const state = createBattle(puzzle, 15);
-    expect(submitBattleWord(state, "player", "CARE", 14999).submission.status).toBe("accepted");
-    expect(submitBattleWord(state, "player", "CARE", 15000).submission.status).toBe("rejected");
+  it("alternates after one accepted answer from each side", () => {
+    let state = createBattle(puzzle, 15);
+    const playerAnswer = submitBattleWord(state, "player", "CARE", 100);
+    expect(playerAnswer.submission.status).toBe("accepted");
+    state = playerAnswer.state;
+    expect(state.phase).toBe("computer-turn");
+    const computerAnswer = submitBattleWord(state, "computer", "RATE", 100);
+    expect(computerAnswer.submission.status).toBe("accepted");
+    state = computerAnswer.state;
+    expect(state.phase).toBe("player-turn");
+    expect(state.sides.player.foundRequired).toEqual(["CARE"]);
+    expect(state.sides.computer.foundRequired).toEqual(["RATE"]);
   });
-  it("moves from player to computer only when the player turn is closed", () => {
-    const afterPlayer = closeBattleTurn(createBattle(puzzle, 10));
-    expect(afterPlayer.phase).toBe("computer-turn");
-    expect(submitBattleWord(afterPlayer, "player", "RATE", 1).submission).toEqual({ status: "rejected", reason: "not-your-turn" });
-    expect(submitBattleWord(afterPlayer, "computer", "RATE", 1).submission.status).toBe("accepted");
-  });
-  it("rejects everything after the match finishes", () => {
-    const finished = closeBattleTurn(closeBattleTurn(createBattle(puzzle, 10)));
-    expect(finished.phase).toBe("finished");
-    expect(submitBattleWord(finished, "computer", "RATE", 1).submission).toEqual({ status: "rejected", reason: "finished" });
-  });
-  it("scores each side independently and allows overlapping words", () => {
+  it("rejects a word already claimed by the other side", () => {
     let state = submitBattleWord(createBattle(puzzle, 15), "player", "CARE", 100).state;
-    state = closeBattleTurn(state);
-    const computerTry = submitBattleWord(state, "computer", "CARE", 100);
-    expect(computerTry.submission.status).toBe("accepted");
-    expect(computerTry.state.sides.player.score).toBe(40);
-    expect(computerTry.state.sides.computer.score).toBe(40);
-  });
-  it("treats a repeat within one side as a duplicate, not as a score", () => {
-    const state = submitBattleWord(createBattle(puzzle, 15), "player", "CARE", 100).state;
-    const repeat = submitBattleWord(state, "player", "CARE", 200);
+    const repeat = submitBattleWord(state, "computer", "CARE", 100);
     expect(repeat.submission).toEqual({ status: "rejected", reason: "duplicate" });
-    expect(repeat.state.sides.player.score).toBe(40);
+    expect(repeat.state.sides.computer.score).toBe(0);
+    expect(repeat.state.phase).toBe("computer-turn");
   });
-  it("rejects words that cannot be formed or are not dictionary words", () => {
-    expect(submitBattleWord(createBattle(puzzle, 15), "player", "ZZZZ", 1).submission).toEqual({ status: "rejected", reason: "not-found" });
+  it("passes a timed-out turn to the other side without ending the match", () => {
+    let state = closeBattleTurn(createBattle(puzzle, 10));
+    expect(state.phase).toBe("computer-turn");
+    state = closeBattleTurn(state);
+    expect(state.phase).toBe("player-turn");
+    expect(state.outcome).toBeUndefined();
   });
-  it("resolves ties as a draw", () => {
+  it("finishes only when every required answer has been claimed", () => {
+    const smallPuzzle = { ...puzzle, requiredWords: ["CARE", "RATE"] };
+    let state = submitBattleWord(createBattle(smallPuzzle, 10), "player", "CARE", 100).state;
+    expect(state.phase).toBe("computer-turn");
+    state = submitBattleWord(state, "computer", "RATE", 100).state;
+    expect(state.phase).toBe("finished");
+    expect(state.claimedRequired).toEqual(["CARE", "RATE"]);
+    expect(state.outcome).toBe("draw");
+    expect(submitBattleWord(state, "player", "TEAR", 1).submission).toEqual({ status: "rejected", reason: "finished" });
+  });
+  it("resolves ties and score differences", () => {
     expect(resolveBattle(40, 40)).toBe("draw");
     expect(resolveBattle(50, 40)).toBe("player");
     expect(resolveBattle(40, 50)).toBe("computer");
   });
-  it("finishes a no-answer turn for either side without changing the other side", () => {
-    const state = closeBattleTurn(closeBattleTurn(createBattle(puzzle, 10)));
-    expect(state.outcome).toBe("draw");
-    expect(state.sides.player.foundRequired).toEqual([]);
+  it("rejects words that cannot be formed or are not dictionary words", () => {
+    expect(submitBattleWord(createBattle(puzzle, 15), "player", "ZZZZ", 1).submission).toEqual({ status: "rejected", reason: "not-found" });
   });
 });
 
@@ -132,10 +134,13 @@ describe("campaign-wide computer opponent", () => {
     const search = createComputerTurnSearch(sixAnswerPuzzle, "hard", 10, 555);
     expect(advanceComputerTurnSearch(search, 1, 10000)).toBe(true); expect(search.selectedWords).toEqual([]);
   });
-  it("submits through the same battle scoring rules", () => {
+  it("submits one computer answer through the shared battle scoring rules before handing back to the player", () => {
     const plan = planComputerTurn(puzzle, "medium", 15, 777);
-    let state = closeBattleTurn(createBattle(puzzle, 15));
-    for (const step of plan) state = submitBattleWord(state, "computer", step.word, step.atMs).state;
-    expect([...state.sides.computer.foundRequired, ...state.sides.computer.foundBonus].sort()).toEqual(plan.map((step) => step.word).sort());
+    const state = closeBattleTurn(createBattle(puzzle, 15));
+    const first = plan[0];
+    const next = submitBattleWord(state, "computer", first.word, first.atMs);
+    expect(next.submission.status).toBe("accepted");
+    expect(next.state.phase).toBe("player-turn");
+    expect([...next.state.sides.computer.foundRequired, ...next.state.sides.computer.foundBonus]).toContain(first.word);
   });
 });
