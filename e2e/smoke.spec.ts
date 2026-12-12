@@ -347,19 +347,15 @@ test("opens and completes a turn-based computer battle while friend mode stays u
   await expect(page.locator(".battle-turn")).toContainText("YOUR TURN");
   await expect(page.locator(".battle-turn")).toContainText("10s");
 
-  // Let the player's turn expire; the computer must then take its own turn and finish the match.
+  // Let the player's turn expire. The computer gets one turn, then control returns to the player.
   await expect(page.locator(".battle-turn")).toContainText("COMPUTER", { timeout: 15000 });
   await expect(page.locator(".battle-thinking")).toBeVisible();
-  // The computer must visibly trace actual wheel tiles before its word is scored.
+  // The computer must visibly trace actual wheel tiles before its single answer is scored.
   await expect(page.locator(".letter-tile.computer-tracing").first()).toBeVisible({ timeout: 15000 });
   await expect(page.locator(".wheel-connect-path polyline")).toHaveAttribute("points", /,/);
-  const resultPanel = page.getByRole("alert").filter({ hasText: "MATCH COMPLETE" });
-  await expect(resultPanel).toBeVisible({ timeout: 20000 });
-  await expect(resultPanel.getByRole("button", { name: "REMATCH" })).toBeVisible();
-  await expect(resultPanel.getByRole("button", { name: "BACK TO HOME" })).toBeVisible();
-  const computerResult = resultPanel.locator(".battle-side").nth(1);
-  await expect(computerResult.locator(".battle-words")).toBeVisible();
-  // An empty computer turn is a valid, intentionally calibrated outcome.
+  await expect(page.locator(".battle-turn")).toContainText("YOUR TURN", { timeout: 15000 });
+  await expect(page.locator(".battle-turn")).toContainText("10s");
+  await expect(page.getByRole("alert").filter({ hasText: "MATCH COMPLETE" })).toHaveCount(0);
 
 });
 
@@ -625,7 +621,7 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
       const wheelTiles = [...document.querySelectorAll(".wheel-wrap .letter-tile")].map((tile) => tile.getBoundingClientRect());
       const docks = [...document.querySelectorAll(".wheel-row .side-dock")].map((dock) => dock.getBoundingClientRect());
       const wheelTilesInView = wheelTiles.every((rect) => rect.left >= 0 && rect.right <= window.innerWidth && rect.top >= 0 && rect.bottom <= window.innerHeight);
-      const controlsAboveWheel = !!wheel && docks.length === 2 && docks.every((rect) => rect.bottom <= wheel.top + 0.5);
+      const controlsOnBothSides = !!wheel && docks.length === 2 && docks[0].right <= wheel.left + 1 && docks[1].left >= wheel.right - 1;
       return {
         noScroll: document.documentElement.scrollHeight <= window.innerHeight + 1,
         header: box(".arena-topbar"),
@@ -639,7 +635,7 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
         wheelTileCount: wheelTiles.length,
         wheelTileMinWidth: Math.min(...wheelTiles.map((rect) => rect.width)),
         wheelTilesInView,
-        controlsAboveWheel,
+        controlsOnBothSides,
         viewportHeight: window.innerHeight,
         viewportWidth: window.innerWidth,
       };
@@ -656,9 +652,9 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
     expect(report.cellSizesPreserved, `${viewport.name} answer tiles remain 44px square`).toBe(true);
     expect(report.stageScrollable, `${viewport.name} board scrolls internally when required`).toBe(true);
     expect(report.wheelTileCount, `${viewport.name} wheel has letter tiles`).toBeGreaterThan(0);
-    expect(report.wheelTileMinWidth, `${viewport.name} letter tiles keep their minimum 54px size`).toBeGreaterThanOrEqual(54);
+    expect(report.wheelTileMinWidth, `${viewport.name} compact wheel gems remain touchable`).toBeGreaterThanOrEqual(42);
     expect(report.wheelTilesInView, `${viewport.name} letter tiles remain inside the viewport`).toBe(true);
-    expect(report.controlsAboveWheel, `${viewport.name} controls reflow above the wheel`).toBe(true);
+    expect(report.controlsOnBothSides, `${viewport.name} keeps two controls on each side of the wheel`).toBe(true);
   }
 });
 
