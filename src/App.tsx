@@ -323,6 +323,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const [clock, setClock] = useState(() => window.performance.now());
   const battlePhase = battle?.phase;
   const [opponentReady, setOpponentReady] = useState(() => !battleConfig);
+  // Pointer handlers are registered once; keep readiness live so they don't retain the initial false value.
+  const opponentReadyRef = useRef(!battleConfig);
+  opponentReadyRef.current = opponentReady;
   useEffect(() => {
     if (!battleConfig) { setOpponentReady(true); return; }
     setOpponentReady(false);
@@ -350,7 +353,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const battleInputOpen = () => {
     const current = battleRef.current;
     if (!current) return !gameRef.current.completed;
-    return opponentReady && current.phase === "player-turn" && window.performance.now() - playerTurnStartRef.current < battleTurnMs;
+    return opponentReadyRef.current && current.phase === "player-turn" && window.performance.now() - playerTurnStartRef.current < battleTurnMs;
   };
   const closePlayerTurn = () => {
     const current = battleRef.current;
