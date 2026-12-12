@@ -106,6 +106,17 @@ export function closeBattleTurn(state: BattleState): BattleState {
   return state;
 }
 
+/** Return every answer claimed by either side in stable puzzle order. */
+export function getBattleProgress(state: BattleState): SideProgress {
+  const requiredSet = new Set([...state.sides.player.foundRequired, ...state.sides.computer.foundRequired]);
+  const bonusSet = new Set([...state.sides.player.foundBonus, ...state.sides.computer.foundBonus]);
+  return {
+    foundRequired: state.puzzle.requiredWords.filter((word) => requiredSet.has(word)),
+    foundBonus: [...bonusSet].sort((a, b) => a.localeCompare(b)),
+    score: state.sides.player.score + state.sides.computer.score,
+  };
+}
+
 export function resolveBattle(playerScore: number, computerScore: number): BattleOutcome {
   if (playerScore === computerScore) return "draw";
   return playerScore > computerScore ? "player" : "computer";
