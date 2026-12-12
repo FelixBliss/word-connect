@@ -1,7 +1,8 @@
 /* Preserve the classic arena: answer board first, compact wheel below, two controls on each side. */
 .app-shell.arena-play .letter-tile {
-  width: clamp(42px, 18cqw, 52px);
-  font-size: clamp(22px, 8cqw, 28px);
+  width: 54px;
+  height: 54px;
+  font-size: 26px;
 }
 
 .app-shell.arena-play .wheel-row {
@@ -29,9 +30,9 @@
 .app-shell.arena-play .side-right { right: 0; }
 
 .app-shell.arena-play .wheel-wrap {
-  width: min(100%, 26dvh, 160px);
-  min-width: 150px;
-  max-width: 160px;
+  width: min(100%, 26dvh, 170px);
+  min-width: 160px;
+  max-width: 170px;
   aspect-ratio: 1;
   margin: 0 auto;
 }
@@ -71,9 +72,9 @@
 
   .app-shell.arena-play .wheel-wrap {
     grid-area: auto;
-    width: min(100%, 26dvh, 160px);
-    min-width: 150px;
-    max-width: 160px;
+    width: min(100%, 26dvh, 170px);
+    min-width: 160px;
+    max-width: 170px;
   }
 }
 
@@ -84,9 +85,9 @@
   }
 
   .app-shell.arena-play .wheel-wrap {
-    width: 150px;
-    min-width: 150px;
-    max-width: 150px;
+    width: 170px;
+    min-width: 160px;
+    max-width: 170px;
   }
 
   .app-shell.arena-play .side-dock { gap: 4px; }
