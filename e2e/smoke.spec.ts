@@ -321,7 +321,7 @@ test("keeps the complete game arena inside a phone viewport without scrolling", 
 });
 
 
-test("opens and completes a turn-based computer battle while friend mode stays unavailable", async ({ page }) => {
+test("alternates one answer per turn in computer battle while friend mode stays unavailable", async ({ page }) => {
   test.setTimeout(45000);
   await page.goto("/");
   await openModes(page);
@@ -619,7 +619,9 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
       const stageScrollable = !!stageElement && /auto|scroll/.test(getComputedStyle(stageElement).overflowX) && /auto|scroll/.test(getComputedStyle(stageElement).overflowY);
       const wheel = box(".wheel-wrap");
       const wheelTiles = [...document.querySelectorAll(".wheel-wrap .letter-tile")].map((tile) => tile.getBoundingClientRect());
-      const docks = [...document.querySelectorAll(".wheel-row .side-dock")].map((dock) => dock.getBoundingClientRect());
+      const dockElements = [...document.querySelectorAll<HTMLElement>(".wheel-row .side-dock")];
+      const docks = dockElements.map((dock) => dock.getBoundingClientRect());
+      const dockButtonCounts = dockElements.map((dock) => dock.querySelectorAll(".dock-btn").length);
       const wheelTilesInView = wheelTiles.every((rect) => rect.left >= 0 && rect.right <= window.innerWidth && rect.top >= 0 && rect.bottom <= window.innerHeight);
       const controlsOnBothSides = !!wheel && docks.length === 2 && docks[0].right <= wheel.left + 1 && docks[1].left >= wheel.right - 1;
       return {
@@ -636,6 +638,7 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
         wheelTileMinWidth: Math.min(...wheelTiles.map((rect) => rect.width)),
         wheelTilesInView,
         controlsOnBothSides,
+        dockButtonCounts,
         viewportHeight: window.innerHeight,
         viewportWidth: window.innerWidth,
       };
@@ -654,7 +657,8 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
     expect(report.wheelTileCount, `${viewport.name} wheel has letter tiles`).toBeGreaterThan(0);
     expect(report.wheelTileMinWidth, `${viewport.name} compact wheel gems remain touchable`).toBeGreaterThanOrEqual(42);
     expect(report.wheelTilesInView, `${viewport.name} letter tiles remain inside the viewport`).toBe(true);
-    expect(report.controlsOnBothSides, `${viewport.name} keeps two controls on each side of the wheel`).toBe(true);
+    expect(report.controlsOnBothSides, `${viewport.name} keeps control docks on both sides of the wheel`).toBe(true);
+    expect(report.dockButtonCounts, `${viewport.name} keeps two buttons in each side dock`).toEqual([2, 2]);
   }
 });
 
