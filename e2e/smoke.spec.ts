@@ -347,6 +347,20 @@ test("alternates one answer per turn in computer battle while friend mode stays 
   await expect(page.locator(".battle-turn")).toContainText("YOUR TURN");
   await expect(page.locator(".battle-turn")).toContainText("10s");
 
+  // Regression: pointer handlers are installed before the connection overlay closes;
+  // they must read live readiness state rather than retaining the initial false value.
+  const playerTiles = page.locator(".wheel-wrap .letter-tile");
+  const playerBoxes = await Promise.all([0, 1, 2].map((index) => playerTiles.nth(index).boundingBox()));
+  if (playerBoxes.some((box) => !box)) throw new Error("Expected visible computer-battle letter tiles");
+  const playerCenters = playerBoxes.map((box) => ({ x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 }));
+  await page.mouse.move(playerCenters[0].x, playerCenters[0].y);
+  await page.mouse.down();
+  await page.mouse.move(playerCenters[1].x, playerCenters[1].y, { steps: 4 });
+  await page.mouse.move(playerCenters[2].x, playerCenters[2].y, { steps: 4 });
+  await expect(page.locator(".letter-tile.active")).toHaveCount(3);
+  await page.mouse.up();
+  await expect(page.locator(".letter-tile.active")).toHaveCount(0);
+
   // Let the player's turn expire. The computer gets one turn, then control returns to the player.
   await expect(page.locator(".battle-turn")).toContainText("COMPUTER", { timeout: 15000 });
   await expect(page.locator(".battle-thinking")).toBeVisible();
