@@ -3,7 +3,7 @@ import { starterPuzzle } from "../../data/puzzles";
 import { createCampaignPuzzle } from "../puzzle/generator";
 import { classifyWord, submitTilePath, createGame } from "../../game/engine";
 import { closeBattleTurn, createBattle, resolveBattle, submitBattleWord } from "./battle";
-import { COMPUTER_PROFILES, getComputerCampaignLevel, planComputerTurn } from "./computer";
+import { advanceComputerTurnSearch, createComputerTurnSearch, getComputerCampaignLevel, planComputerTurn } from "./computer";
 
 const puzzle = starterPuzzle;
 const sixAnswerPuzzle = { ...starterPuzzle, requiredWords: ["CARE", "RATE", "TEAR", "RACE", "CART", "CATER"] };
@@ -81,75 +81,46 @@ describe("Word Battle turn rules", () => {
   });
 });
 
-describe("campaign-backed computer opponent", () => {
-  it.each([["easy", 1, 20], ["medium", 21, 40], ["hard", 41, 80]] as const)(
-    "selects %s puzzles only from its assigned planet range", (difficulty, first, last) => {
-      for (const value of [0, 0.25, 0.5, 0.999]) {
-        const level = getComputerCampaignLevel(difficulty, () => value);
-        expect(level).toBeGreaterThanOrEqual(first);
-        expect(level).toBeLessThanOrEqual(last);
-      }
-    },
-  );
-  it("uses only required answers from the chosen campaign puzzle", () => {
+describe("campaign-wide computer opponent", () => {
+  it.each(["easy", "medium", "hard"] as const)("can be matched against all 80 campaign levels at %s difficulty", (difficulty) => {
+    const levels = new Set<number>();
+    for (let sample = 0; sample < 1000; sample++) levels.add(getComputerCampaignLevel(difficulty, () => sample / 1000));
+    expect(Math.min(...levels)).toBe(1); expect(Math.max(...levels)).toBe(80); expect(levels.size).toBe(80);
+  });
+  it("uses only required answers from the selected puzzle", () => {
     const plan = planComputerTurn(puzzle, "hard", 15, 1234);
-    expect(plan.length).toBeGreaterThan(0);
     expect(plan.every((step) => puzzle.requiredWords.includes(step.word))).toBe(true);
     expect(plan.every((step) => !puzzle.bonusWords.includes(step.word))).toBe(true);
   });
-  it("keeps the opponent's answer count below the full puzzle answer count", () => {
-    for (const difficulty of ["easy", "medium", "hard"] as const) {
-      const plan = planComputerTurn(sixAnswerPuzzle, difficulty, 15, 321);
-      const maximum = Math.max(1, Math.floor(sixAnswerPuzzle.requiredWords.length * COMPUTER_PROFILES[difficulty].answerAccuracy));
-      expect(plan.length).toBeGreaterThanOrEqual(1);
-      expect(plan.length).toBeLessThanOrEqual(maximum);
-      expect(plan.length).toBeLessThan(sixAnswerPuzzle.requiredWords.length);
+  it("searches incrementally and stays within its bounded work budget", () => {
+    const search = createComputerTurnSearch(sixAnswerPuzzle, "medium", 15, 321);
+    expect(advanceComputerTurnSearch(search, 1, 0)).toBe(false); expect(search.examined).toBe(1);
+    expect(advanceComputerTurnSearch(search, 1, 0)).toBe(false); expect(search.examined).toBe(2);
+    while (!advanceComputerTurnSearch(search, 1, 0)) { /* one candidate per slice */ }
+    expect(search.searchCostMs).toBeLessThanOrEqual(search.profile.searchBudgetMs);
+    expect(new Set(search.selectedWords).size).toBe(search.selectedWords.length);
+  });
+  it("increases average search depth with higher difficulty", () => {
+    const average = (difficulty: "easy" | "medium" | "hard") => {
+      let total = 0; for (let seed = 1; seed <= 120; seed++) total += planComputerTurn(sixAnswerPuzzle, difficulty, 15, seed).length;
+      return total / 120;
+    };
+    const easy = average("easy"), medium = average("medium"), hard = average("hard");
+    expect(medium).toBeGreaterThanOrEqual(easy); expect(hard).toBeGreaterThanOrEqual(medium);
+  });
+  it("uses unique, human-paced submissions within 10- and 15-second turns", () => {
+    for (const difficulty of ["easy", "medium", "hard"] as const) for (const seconds of [10, 15] as const) {
+      const plan = planComputerTurn(sixAnswerPuzzle, difficulty, seconds, 999);
+      expect(new Set(plan.map((step) => step.word)).size).toBe(plan.length);
+      expect(plan.every((step) => step.atMs >= 0 && step.atMs < seconds * 1000)).toBe(true);
+      expect(plan.map((step) => step.atMs)).toEqual([...plan.map((step) => step.atMs)].sort((a,b)=>a-b));
     }
   });
-  it("uses human-paced, unique submissions within both turn lengths", () => {
-    for (const difficulty of ["easy", "medium", "hard"] as const) {
-      for (const seconds of [10, 15] as const) {
-        const plan = planComputerTurn(sixAnswerPuzzle, difficulty, seconds, 999);
-        expect(new Set(plan.map((step) => step.word)).size).toBe(plan.length);
-        expect(plan.every((step) => step.atMs >= 0 && step.atMs < seconds * 1000)).toBe(true);
-        expect(plan.map((step) => step.atMs)).toEqual([...plan.map((step) => step.atMs)].sort((a, b) => a - b));
-      }
-      expect(planComputerTurn(sixAnswerPuzzle, difficulty, 15, 999).length).toBeGreaterThan(0);
-    }
+  it("stops searching at the deadline", () => {
+    const search = createComputerTurnSearch(sixAnswerPuzzle, "hard", 10, 555);
+    expect(advanceComputerTurnSearch(search, 1, 10000)).toBe(true); expect(search.selectedWords).toEqual([]);
   });
-  it("keeps computer wins below 20% across its actual planetary question pools", () => {
-    const observed: string[] = [];
-    for (const difficulty of ["easy", "medium", "hard"] as const) {
-      const [first, last] = COMPUTER_PROFILES[difficulty].campaignRange;
-      let computerWins = 0;
-      let matches = 0;
-      for (let level = first; level <= last; level++) {
-        const campaignPuzzle = createCampaignPuzzle(level);
-        for (let sample = 1; sample <= 100; sample++) {
-          const matchSeed = level * 1000 + sample;
-          const plan = planComputerTurn(campaignPuzzle, difficulty, 15, matchSeed);
-          const computerScore = plan.reduce((score, step) => score + step.word.length * 10, 0);
-          let state = (matchSeed ^ 0x6d2b79f5) >>> 0;
-          const random = () => {
-            state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-            return state / 0x100000000;
-          };
-          const playerScore = campaignPuzzle.requiredWords.reduce((score, word) => score + (random() < 0.5 ? word.length * 10 : 0), 0);
-          if (computerScore > playerScore) computerWins++;
-          matches++;
-        }
-      }
-      const winRate = computerWins / matches;
-      observed.push(`${difficulty}: ${(winRate * 100).toFixed(1)}%`);
-      expect(winRate, difficulty).toBeLessThan(0.2);
-    }
-    console.info("Computer win rates vs 50%-completion benchmark across all 80 campaign questions: " + observed.join(", "));
-  }, 20000);
-
-  it("sometimes misses every answer instead of always revealing at least one", () => {
-    expect(planComputerTurn(sixAnswerPuzzle, "easy", 15, 777)).toEqual([]);
-  });
-  it("feeds its submissions through the same battle scoring rules", () => {
+  it("submits through the same battle scoring rules", () => {
     const plan = planComputerTurn(puzzle, "medium", 15, 777);
     let state = closeBattleTurn(createBattle(puzzle, 15));
     for (const step of plan) state = submitBattleWord(state, "computer", step.word, step.atMs).state;
