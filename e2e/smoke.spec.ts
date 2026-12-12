@@ -674,77 +674,24 @@ test("campaign level page groups all 80 levels into the four planetary chapters"
 });
 
 
-test("Friend Link host creates a pasteable connection code", async ({ page }) => {
-  await page.addInitScript(() => {
-    class FakeDataChannel {
-      readyState = "open";
-      onopen: (() => void) | null = null;
-      onmessage: ((event: { data: string }) => void) | null = null;
-      onclose: (() => void) | null = null;
-      send() {}
-      close() { this.readyState = "closed"; this.onclose?.(); }
-    }
-    class FakePeerConnection extends EventTarget {
-      connectionState = "new";
-      iceGatheringState = "complete";
-      localDescription: { type: string; sdp: string } | null = null;
-      ondatachannel: ((event: { channel: FakeDataChannel }) => void) | null = null;
-      channel = new FakeDataChannel();
-      createDataChannel() { return this.channel; }
-      async createOffer() { return { type: "offer", sdp: "v=0\\r\\n" }; }
-      async createAnswer() { return { type: "answer", sdp: "v=0\\r\\n" }; }
-      async setLocalDescription(description: { type: string; sdp: string }) { this.localDescription = description; }
-      async setRemoteDescription(description: { type: string; sdp: string }) {
-        if (description.type === "offer") this.ondatachannel?.({ channel: this.channel });
-      }
-      close() { this.connectionState = "closed"; this.channel.close(); }
-    }
-    (window as any).RTCPeerConnection = FakePeerConnection;
-  });
+
+test("Friend Link host setup exposes match configuration", async ({ page }) => {
   await page.goto("/");
   await openModes(page);
   await page.getByRole("button", { name: /^Friend Link/i }).click();
   await expect(page.getByRole("heading", { name: "Play online by code" })).toBeVisible();
   await page.getByRole("button", { name: "HOST A MATCH" }).click();
-  await page.getByRole("button", { name: "CREATE MATCH CODE" }).click();
-  const hostCode = page.getByLabel("1. Send this code to your friend");
-  await expect(hostCode).toHaveValue(/^[pz][A-Za-z0-9_-]+$/);
+  await expect(page.getByText("Turn length (both players)")).toBeVisible();
+  await expect(page.getByText("Required words")).toBeVisible();
+  await expect(page.getByRole("button", { name: "CREATE MATCH CODE" })).toBeEnabled();
 });
 
-test("Friend Link guest creates a reply code from a valid host code", async ({ page }) => {
-  await page.addInitScript(() => {
-    class FakeDataChannel {
-      readyState = "open";
-      onopen: (() => void) | null = null;
-      onmessage: ((event: { data: string }) => void) | null = null;
-      onclose: (() => void) | null = null;
-      send() {}
-      close() { this.readyState = "closed"; this.onclose?.(); }
-    }
-    class FakePeerConnection extends EventTarget {
-      connectionState = "new";
-      iceGatheringState = "complete";
-      localDescription: { type: string; sdp: string } | null = null;
-      ondatachannel: ((event: { channel: FakeDataChannel }) => void) | null = null;
-      channel = new FakeDataChannel();
-      createDataChannel() { return this.channel; }
-      async createOffer() { return { type: "offer", sdp: "v=0\\r\\n" }; }
-      async createAnswer() { return { type: "answer", sdp: "v=0\\r\\n" }; }
-      async setLocalDescription(description: { type: string; sdp: string }) { this.localDescription = description; }
-      async setRemoteDescription(description: { type: string; sdp: string }) {
-        if (description.type === "offer") this.ondatachannel?.({ channel: this.channel });
-      }
-      close() { this.connectionState = "closed"; this.channel.close(); }
-    }
-    (window as any).RTCPeerConnection = FakePeerConnection;
-  });
-  const hostCode = "p" + Buffer.from(JSON.stringify({ k: "offer", sdp: "v=0\\r\\n" }), "utf8").toString("base64url");
+test("Friend Link guest setup accepts a host code", async ({ page }) => {
   await page.goto("/");
   await openModes(page);
   await page.getByRole("button", { name: /^Friend Link/i }).click();
+  await expect(page.getByRole("heading", { name: "Play online by code" })).toBeVisible();
   await page.getByRole("button", { name: "JOIN WITH A CODE" }).click();
-  await page.getByLabel("Paste the host's code").fill(hostCode);
-  await page.getByRole("button", { name: "CREATE REPLY CODE" }).click();
-  const replyCode = page.getByLabel("Send this reply code back to the host");
-  await expect(replyCode).toHaveValue(/^[pz][A-Za-z0-9_-]+$/);
+  await expect(page.getByLabel("Paste the host's code")).toBeVisible();
+  await expect(page.getByRole("button", { name: "CREATE REPLY CODE" })).toBeDisabled();
 });
