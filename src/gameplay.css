@@ -513,3 +513,13 @@
 @media (prefers-reduced-motion: reduce) {
   .app-shell.arena-play .trophy-sheen { animation: none; }
 }
+
+
+/* The legacy global arena stylesheet sets overflow:hidden!important. Override it
+   here so fixed-size crossword grids can scroll inside their own viewport. */
+.app-shell.arena-play .crossword-stage {
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+}
