@@ -339,7 +339,11 @@ test("opens and completes a turn-based computer battle while friend mode stays u
   await page.getByRole("button", { name: "START MATCH" }).click();
 
   await expect(page.locator(".arena-title")).toContainText("VS COMPUTER");
-  await expect(page.locator(".game-layout")).toHaveAttribute("data-campaign-level", /^(?:[1-9]|1\d|20)$/);
+  await expect(page.locator(".battle-connection")).toBeVisible();
+  await expect(page.locator(".battle-connection")).toContainText("Connecting to computer");
+  await expect(page.locator(".battle-connection")).toContainText("LOCAL OPPONENT");
+  await expect(page.locator(".battle-connection")).toHaveCount(0, { timeout: 5000 });
+  await expect(page.locator(".game-layout")).toHaveAttribute("data-campaign-level", /^(?:[1-9]|[1-7]\d|80)$/);
   await expect(page.locator(".battle-turn")).toContainText("YOUR TURN");
   await expect(page.locator(".battle-turn")).toContainText("10s");
 
