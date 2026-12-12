@@ -530,8 +530,10 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
         return { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
       };
       const stage = box(".crossword-stage");
-      const cells = [...document.querySelectorAll(".crossword-cell")].map((cell) => cell.getBoundingClientRect());
-      const cellSizesPreserved = cells.every((rect) => Math.abs(rect.width - 44) < 0.5 && Math.abs(rect.height - 44) < 0.5);
+      const cells = [...document.querySelectorAll<HTMLElement>(".crossword-cell")];
+      // offsetWidth/Height measure the actual CSS tile box, excluding the
+      // temporary scale transform used by the reveal animation.
+      const cellSizesPreserved = cells.every((cell) => cell.offsetWidth === 44 && cell.offsetHeight === 44);
       const stageElement = document.querySelector(".crossword-stage");
       const stageScrollable = !!stageElement && /auto|scroll/.test(getComputedStyle(stageElement).overflowX) && /auto|scroll/.test(getComputedStyle(stageElement).overflowY);
       const wheel = box(".wheel-wrap");
