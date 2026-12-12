@@ -406,22 +406,22 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
 
       const plan = createComputerTurnPlan(search, elapsed);
       const active = battleRef.current;
-      const step = plan.find((candidate) =>
+      const nextComputerStep = plan.find((candidate) =>
         !active?.claimedRequired.includes(candidate.word) &&
         !active?.claimedBonus.includes(candidate.word)
       );
       setComputerPath([]);
-      for (const step of step ? [step] : []) {
+      for (const computerStep of nextComputerStep ? [nextComputerStep] : []) {
         timers.push(window.setTimeout(() => {
           const active = battleRef.current;
           if (!active || active.phase !== "computer-turn") return;
           // Trace the actual wheel tiles in word order before submitting, just as a human drag does.
           const available = [...gameRef.current.tiles];
-          const tilePath = [...step.word].map((letter) => {
+          const tilePath = [...computerStep.word].map((letter) => {
             const index = available.findIndex((tile) => tile.letter === letter);
             return index < 0 ? null : available.splice(index, 1)[0].id;
           }).filter((id): id is string => id !== null);
-          if (tilePath.length !== step.word.length) return;
+          if (tilePath.length !== computerStep.word.length) return;
           tilePath.forEach((_, index) => {
             timers.push(window.setTimeout(() => {
               if (battleRef.current?.phase === "computer-turn") setComputerPath(tilePath.slice(0, index + 1));
@@ -431,10 +431,10 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
             const current = battleRef.current;
             if (!current || current.phase !== "computer-turn") return;
             const turnElapsed = window.performance.now() - computerTurnStartRef.current;
-            commitBattle(submitBattleWord(current, "computer", step.word, turnElapsed).state);
+            commitBattle(submitBattleWord(current, "computer", computerStep.word, turnElapsed).state);
             timers.push(window.setTimeout(() => setComputerPath([]), 520));
           }, tilePath.length * 145 + 100));
-        }, Math.max(0, step.atMs - elapsed)));
+        }, Math.max(0, computerStep.atMs - elapsed)));
       }
     };
 
@@ -975,7 +975,7 @@ export default function App() {
     const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore), winRun: save.winRun + 1 };
     persistSave(next);
     setSave(next);
-    if (remainingSeconds > 0 && playedLevel < 80) {
+    if (playedLevel < 80) {
       setTimerRemaining(undefined);
       setConfig({ mode: "timer", level: playedLevel + 1 });
     } else {
