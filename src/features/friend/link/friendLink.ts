@@ -10,7 +10,6 @@ import { parseLinkMessage, type LinkMessage } from "./protocol";
 const ICE_SERVERS: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
 const ICE_TIMEOUT_MS = 8000;
 const OPEN_TIMEOUT_MS = 20000;
-// Browsers can take a long time to report a vanished peer, so each side pings and treats silence as a disconnect.
 const PING_INTERVAL_MS = 3000;
 const SILENCE_LIMIT_MS = 10000;
 
@@ -60,7 +59,6 @@ export class FriendLink {
     };
   }
 
-  /** Host side: creates the match and returns the code to send to the friend. */
   static async host(): Promise<{ link: FriendLink; code: string }> {
     const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
     const link = new FriendLink(pc);
@@ -71,7 +69,6 @@ export class FriendLink {
     return { link, code: await packCode(JSON.stringify(payload)) };
   }
 
-  /** Guest side: reads the host's code and returns the reply code to send back. */
   static async join(hostCode: string): Promise<{ link: FriendLink; code: string }> {
     const sdp = await readCode(hostCode, "offer");
     const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
@@ -84,7 +81,6 @@ export class FriendLink {
     return { link, code: await packCode(JSON.stringify(payload)) };
   }
 
-  /** Host side: applies the friend's reply code. */
   async acceptReply(replyCode: string): Promise<void> {
     const sdp = await readCode(replyCode, "reply");
     await this.pc.setRemoteDescription({ type: "answer", sdp });
@@ -95,12 +91,10 @@ export class FriendLink {
     return new Promise((resolve, reject) => {
       let settled = false;
       const timer = window.setTimeout(() => finish(new Error("The friend did not connect in time. Check that both codes were pasted.")), OPEN_TIMEOUT_MS);
-      const channel = this.channel;
       const cleanup = () => {
         window.clearTimeout(timer);
+        window.clearInterval(poll);
         this.pc.removeEventListener("connectionstatechange", check);
-        channel?.removeEventListener("open", check);
-        channel?.removeEventListener("close", check);
       };
       const finish = (error?: Error) => {
         if (settled) return;
@@ -110,6 +104,7 @@ export class FriendLink {
         else resolve();
       };
       const check = () => {
+        const channel = this.channel;
         if (channel?.readyState === "open") {
           finish();
           return;
@@ -118,9 +113,8 @@ export class FriendLink {
           finish(new Error("The connection could not be made. Try again, or check that both phones are online."));
         }
       };
+      const poll = window.setInterval(check, 100);
       this.pc.addEventListener("connectionstatechange", check);
-      channel?.addEventListener("open", check);
-      channel?.addEventListener("close", check);
       check();
     });
   }
@@ -131,13 +125,8 @@ export class FriendLink {
     return true;
   }
 
-  /**
-   * Receives messages. Messages that arrive before a handler is set are kept and delivered
-   * to the next handler, so a turn sent right after the match starts is not lost.
-   */
   onMessage(handler: (message: LinkMessage) => void): () => void {
     this.messageHandler = handler;
-    // Replay after this call returns, so a handler can safely refer to the unsubscribe it receives.
     queueMicrotask(() => this.flush());
     return () => {
       if (this.messageHandler === handler) this.messageHandler = null;
