@@ -17,8 +17,8 @@ function fromBase64Url(text: string): Uint8Array {
 
 async function transform(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
   const writer = stream.writable.getWriter();
-  void writer.write(bytes as unknown as BufferSource);
-  void writer.close();
+  await writer.write(bytes as unknown as BufferSource);
+  await writer.close();
   const buffer = await new Response(stream.readable).arrayBuffer();
   return new Uint8Array(buffer);
 }
@@ -27,7 +27,13 @@ async function transform(bytes: Uint8Array, stream: CompressionStream | Decompre
 export async function packCode(payload: string): Promise<string> {
   const bytes = new TextEncoder().encode(payload);
   if (typeof CompressionStream === "undefined") return "p" + toBase64Url(bytes);
-  return "z" + toBase64Url(await transform(bytes, new CompressionStream("deflate-raw")));
+  // Some browsers expose CompressionStream but do not implement the deflate-raw format.
+  // Plain base64url is larger, but keeps code exchange usable on those browsers.
+  try {
+    return "z" + toBase64Url(await transform(bytes, new CompressionStream("deflate-raw")));
+  } catch {
+    return "p" + toBase64Url(bytes);
+  }
 }
 
 /** Reverses packCode. Returns null for anything that is not a valid code. */
