@@ -109,7 +109,7 @@ The product must feel like a finished mobile game, not a generic educational app
 - The AI search is local and bounded by its turn deadline. It should search incrementally under a defined compute budget, then submit words with plausible decision delays. It must stop immediately when time expires.
 - Difficulty changes search budget, candidate prioritization and playing style—not the allowed letters, dictionary, score rules or clock.
 - Easy, Medium and Hard are the initial AI profiles. Every profile can be matched against any of the 80 campaign levels; skill changes bounded search budget, candidate ordering and response pacing, never puzzle rules or available letters.
-- The local opponent uses incremental, deadline-bounded candidate search. It may miss answers when its search budget is exhausted; it must not suppress answers using arbitrary random accuracy.
+- The local opponent searches the same wheel-buildable, curated dictionary candidates as the player, including eligible bonus words, and submits through the shared validator/scoring rules. Search is incremental and deadline-bounded; it may miss answers when its budget is exhausted, not because of arbitrary random accuracy.
 - Before the player's clock starts, show a short opponent preparation/connection state labelled as a local opponent; do not imply a network service is being contacted.
 - The AI may miss valid words because of its search limits and prioritization. Do not inject fake random mistakes solely to simulate thinking.
 - Player and computer are independent attempts against the same puzzle. A word found by the player remains eligible for the computer to find during its separate turn, and vice versa; each side's score is calculated independently.
