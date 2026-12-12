@@ -496,6 +496,7 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
   await readyButton.click();
   for (const word of candidates) {
     if (Number((await progress.innerText()).split("/")[0]) >= 2) break;
+    if (await handoff.isVisible().catch(() => false)) await readyButton.click();
     await submitWord(word);
     await page.waitForTimeout(70);
     const found = Number((await progress.innerText()).split("/")[0]);
