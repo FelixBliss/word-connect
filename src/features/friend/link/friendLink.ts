@@ -4,7 +4,7 @@ import { parseLinkMessage, type LinkMessage } from "./protocol";
 /**
  * Direct connection between two browsers for Friend Link. There is no game server: the two
  * players exchange one code each (host offer, then guest reply) and the phones connect directly.
- * The public STUN address only helps each phone discover its network address.
+ * The public STUN address only helps each phone discover their network address.
  */
 
 const ICE_SERVERS: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
@@ -90,29 +90,38 @@ export class FriendLink {
     await this.pc.setRemoteDescription({ type: "answer", sdp });
   }
 
-  /** Resolves once the data channel is open, or rejects after a timeout. */
+  /** Resolves once the data channel is open, or rejects promptly when it closes or times out. */
   waitForOpen(): Promise<void> {
     return new Promise((resolve, reject) => {
-      const timer = window.setTimeout(() => reject(new Error("The friend did not connect in time. Check that both codes were pasted.")), OPEN_TIMEOUT_MS);
-      const check = () => {
-        if (this.channel?.readyState === "open") {
-          window.clearTimeout(timer);
-          resolve();
-          return true;
-        }
-        return false;
+      let settled = false;
+      const timer = window.setTimeout(() => finish(new Error("The friend did not connect in time. Check that both codes were pasted.")), OPEN_TIMEOUT_MS);
+      const channel = this.channel;
+      const cleanup = () => {
+        window.clearTimeout(timer);
+        this.pc.removeEventListener("connectionstatechange", check);
+        channel?.removeEventListener("open", check);
+        channel?.removeEventListener("close", check);
       };
-      if (check()) return;
-      const poll = window.setInterval(() => {
-        if (check() || this.closedNotified) window.clearInterval(poll);
-      }, 100);
-      this.pc.addEventListener("connectionstatechange", () => {
-        if (this.pc.connectionState === "failed") {
-          window.clearTimeout(timer);
-          window.clearInterval(poll);
-          reject(new Error("The connection could not be made. Try again, or check that both phones are online."));
+      const finish = (error?: Error) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        if (error) reject(error);
+        else resolve();
+      };
+      const check = () => {
+        if (channel?.readyState === "open") {
+          finish();
+          return;
         }
-      });
+        if (this.closedNotified || channel?.readyState === "closed" || this.pc.connectionState === "failed" || this.pc.connectionState === "closed") {
+          finish(new Error("The connection could not be made. Try again, or check that both phones are online."));
+        }
+      };
+      this.pc.addEventListener("connectionstatechange", check);
+      channel?.addEventListener("open", check);
+      channel?.addEventListener("close", check);
+      check();
     });
   }
 
