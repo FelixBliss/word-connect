@@ -300,14 +300,18 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const [timerLost, setTimerLost] = useState(false);
   const timerLostRef = useRef(false);
   timerLostRef.current = timerLost;
+  const timerDeadlineRef = useRef(window.performance.now() + timerTotal * 1000);
   useEffect(() => {
     if (config.mode !== "timer" || game.completed || timerLost) return;
-    const id = window.setInterval(() => setTimeLeft((time) => Math.max(0, time - 1)), 1000);
+    const updateRemaining = () => {
+      const remaining = Math.max(0, Math.ceil((timerDeadlineRef.current - window.performance.now()) / 1000));
+      setTimeLeft(remaining);
+      if (remaining === 0) setTimerLost(true);
+    };
+    updateRemaining();
+    const id = window.setInterval(updateRemaining, 100);
     return () => window.clearInterval(id);
   }, [config.mode, game.completed, timerLost]);
-  useEffect(() => {
-    if (config.mode === "timer" && timeLeft === 0 && !game.completed) setTimerLost(true);
-  }, [config.mode, timeLeft, game.completed]);
   // Word Battle (Play with Computer). The player's words stay in `game`; `battle` owns turns and the computer's side.
   const battleConfig = config.mode === "computer" ? config.battle ?? null : null;
   const battleTurnMs = battleConfig ? turnMilliseconds(battleConfig.turnSeconds) : 0;
@@ -334,9 +338,10 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   }, [battleConfig?.difficulty, battleConfig?.turnSeconds]);
   const commitBattle = (next: BattleState) => {
     const previous = battleRef.current;
-    if (previous && previous.phase !== next.phase && next.phase === "computer-turn") {
+    if (previous && previous.phase !== next.phase) {
       const turnStartedAt = window.performance.now();
-      computerTurnStartRef.current = turnStartedAt;
+      if (next.phase === "computer-turn") computerTurnStartRef.current = turnStartedAt;
+      if (next.phase === "player-turn") playerTurnStartRef.current = turnStartedAt;
       setClock(turnStartedAt);
     }
     battleRef.current = next;
@@ -400,8 +405,13 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       }
 
       const plan = createComputerTurnPlan(search, elapsed);
+      const active = battleRef.current;
+      const step = plan.find((candidate) =>
+        !active?.claimedRequired.includes(candidate.word) &&
+        !active?.claimedBonus.includes(candidate.word)
+      );
       setComputerPath([]);
-      for (const step of plan) {
+      for (const step of step ? [step] : []) {
         timers.push(window.setTimeout(() => {
           const active = battleRef.current;
           if (!active || active.phase !== "computer-turn") return;
@@ -595,6 +605,41 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     pathRef.current = [];
     setSelected([]);
     if (!path.length) return;
+    const battleCurrent = battleRef.current;
+    if (battleCurrent) {
+      const word = normalizeWord(path.map((id) => gameRef.current.tiles.find((tile) => tile.id === id)?.letter ?? "").join(""));
+      const elapsed = window.performance.now() - playerTurnStartRef.current;
+      const battleSubmission = submitBattleWord(battleCurrent, "player", word, elapsed);
+      if (battleSubmission.submission.status !== "accepted") {
+        setMessage(battleSubmission.submission.reason === "duplicate" ? word + " has already been claimed." :
+          battleSubmission.submission.reason === "turn-closed" ? "Time is up. Computer's turn." :
+          "That word is not available in this puzzle.");
+        playSfx("miss");
+        if (battleSubmission.submission.reason === "turn-closed") closePlayerTurn();
+        return;
+      }
+      const submitted = submitTilePath(gameRef.current, path);
+      const result = submitted.result;
+      if (result.status !== "required" && result.status !== "bonus") {
+        setMessage("That connection is not a valid answer.");
+        playSfx("miss");
+        return;
+      }
+      commitBattle(battleSubmission.state);
+      setGame(submitted.state);
+      onWordFound(result.word);
+      const coins = wordCredits(result.word, result.status);
+      onCredits(coins);
+      setEarnedCoins((total) => total + coins);
+      setWrongRun(0);
+      setLastFound(result.word);
+      setMessage(result.status === "required"
+        ? result.word + " discovered · +" + result.score + " points. " + (battleSubmission.state.phase === "finished" ? "Match complete." : battleSubmission.state.phase === "computer-turn" ? "Computer's turn." : "Your turn.")
+        : "Bonus " + result.word + " · +" + result.score + " points. Computer's turn.");
+      playSfx(result.status === "required" ? "found" : "bonus");
+      if (navigator.vibrate) navigator.vibrate(12);
+      return;
+    }
     const submitted = submitTilePath(gameRef.current, path);
     const result = submitted.result;
     if (result.status === "required" || result.status === "bonus") onWordFound(result.word);
@@ -604,17 +649,14 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       setEarnedCoins((total) => total + coins);
       setWrongRun(0);
     } else if (result.status === "not-found") {
-      // Every WRONG_RUN wrong guesses in a row costs the value of the last wrong word.
       if (wrongRun + 1 >= WRONG_RUN) {
-        onCredits(-wrongPenalty(path.map((id) => game.tiles.find((tile) => tile.id === id)?.letter ?? "").join("")));
+        onCredits(-wrongPenalty(path.map((id) => game.tiles.find((tile) => tile.id === id)?.letter ?? "").join(""));
         setWrongRun(0);
       } else setWrongRun(wrongRun + 1);
     }
     if (result.status === "required") {
       setLastFound(result.word);
-      setMessage(result.completed
-        ? (battleRef.current ? "Every required word found. Keep searching for bonus words until time runs out." : "Every required word found. Level complete!")
-        : result.word + " discovered · +" + result.score + " points");
+      setMessage(result.completed ? "Every required word found. Level complete!" : result.word + " discovered · +" + result.score + " points");
       playSfx(result.completed ? "complete" : "found");
       if (navigator.vibrate) navigator.vibrate(result.completed ? [18, 35, 24] : 12);
     } else if (result.status === "bonus") {
@@ -732,6 +774,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     setEarnedCoins(0);
     setTimerLost(false);
     setTimeLeft(timerTotal);
+    timerDeadlineRef.current = window.performance.now() + timerTotal * 1000;
     completedRef.current = false;
     setMessage("Puzzle reset. Find every required word.");
   };
