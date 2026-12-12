@@ -17,6 +17,14 @@ describe("mode selection tiles", () => {
     expect(isPlayableMode("timer")).toBe(true);
   });
 
+  it("lists Friend Link as a Coming Soon mode that is not playable yet", () => {
+    const link = buildModeTiles(base).find((tile) => tile.id === "friend-link");
+    expect(link?.title).toBe("Friend Link");
+    expect(link?.playable).toBe(false);
+    expect(link?.caption.toLowerCase().includes("coming soon")).toBe(true);
+    expect(isPlayableMode("friend-link")).toBe(false);
+  });
+
   it("shows solo progress and clamps it to the level total", () => {
     expect(buildModeTiles({ ...base, campaignCompleted: 3 })[0].caption).toBe("3 of 48 levels");
     expect(buildModeTiles({ ...base, campaignCompleted: 99 })[0].caption).toBe("48 of 48 levels");

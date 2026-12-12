@@ -3,7 +3,7 @@
  * Kept free of React and DOM so playable/Coming Soon rules can be unit tested.
  */
 export type PlayableModeId = "solo" | "timer" | "play-with-computer" | "play-with-friend";
-export type ModeTileId = PlayableModeId | "play-with-computer" | "play-with-friend";
+export type ModeTileId = PlayableModeId | "friend-link";
 
 export type ModeTile = {
   id: ModeTileId;
@@ -25,6 +25,7 @@ export function buildModeTiles(input: ModeTileInput): ModeTile[] {
     { id: "timer", title: "Timer", caption: "15 seconds per word", playable: true, featured: false },
     { id: "play-with-computer", title: "Play with Computer", caption: "Turn-based word battle", playable: true, featured: false },
     { id: "play-with-friend", title: "Play with Friend", caption: "Pass and play on one device", playable: true, featured: false },
+    { id: "friend-link", title: "Friend Link", caption: "Online by code · coming soon", playable: false, featured: false },
   ];
 }
 

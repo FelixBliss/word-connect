@@ -11,7 +11,7 @@ export type ModesScreenProps = {
 };
 
 const iconFor = (id: ModeTileId): "solo" | "cpu" | "users" | "timer" =>
-  id === "play-with-computer" ? "cpu" : id === "play-with-friend" ? "users" : id === "timer" ? "timer" : "solo";
+  id === "play-with-computer" ? "cpu" : id === "play-with-friend" || id === "friend-link" ? "users" : id === "timer" ? "timer" : "solo";
 
 export function ModesScreen({ campaignCompleted, campaignTotal, onSelect, onBack }: ModesScreenProps) {
   const tiles = buildModeTiles({ campaignCompleted, campaignTotal });
