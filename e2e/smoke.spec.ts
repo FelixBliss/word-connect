@@ -413,6 +413,8 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
       },
     });
   });
+  // Keep the splash deterministic; the test accelerates only the in-game clock.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await openModes(page);
   await page.getByRole("button", { name: /^timer/i }).click();
@@ -663,7 +665,7 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
     expect(report.cellSizesPreserved, `${viewport.name} answer tiles remain 44px square`).toBe(true);
     expect(report.stageScrollable, `${viewport.name} board scrolls internally when required`).toBe(true);
     expect(report.wheelTileCount, `${viewport.name} wheel has letter tiles`).toBeGreaterThan(0);
-    expect(report.wheelTileMinWidth, `${viewport.name} compact wheel gems remain touchable`).toBeGreaterThanOrEqual(42);
+    expect(report.wheelTileMinWidth, `${viewport.name} wheel gems retain the 54px touch target`).toBeGreaterThanOrEqual(54);
     expect(report.wheelTilesInView, `${viewport.name} letter tiles remain inside the viewport`).toBe(true);
     expect(report.controlsOnBothSides, `${viewport.name} keeps control docks on both sides of the wheel`).toBe(true);
     expect(report.dockButtonCounts, `${viewport.name} keeps two buttons in each side dock`).toEqual([2, 2]);
