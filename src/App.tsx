@@ -318,6 +318,18 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const computerTurnStartRef = useRef(0);
   const [clock, setClock] = useState(() => window.performance.now());
   const battlePhase = battle?.phase;
+  const [opponentReady, setOpponentReady] = useState(() => !battleConfig);
+  useEffect(() => {
+    if (!battleConfig) { setOpponentReady(true); return; }
+    setOpponentReady(false);
+    setMessage("Connecting to computer…");
+    const connection = window.setTimeout(() => {
+      playerTurnStartRef.current = window.performance.now();
+      setOpponentReady(true);
+      setMessage("Computer connected. Your turn — connect letters to find words.");
+    }, 1800);
+    return () => window.clearTimeout(connection);
+  }, [battleConfig?.difficulty, battleConfig?.turnSeconds]);
   const commitBattle = (next: BattleState) => {
     const previous = battleRef.current;
     if (previous && previous.phase !== next.phase && next.phase === "computer-turn") computerTurnStartRef.current = window.performance.now();
@@ -327,7 +339,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const battleInputOpen = () => {
     const current = battleRef.current;
     if (!current) return !gameRef.current.completed;
-    return current.phase === "player-turn" && window.performance.now() - playerTurnStartRef.current < battleTurnMs;
+    return opponentReady && current.phase === "player-turn" && window.performance.now() - playerTurnStartRef.current < battleTurnMs;
   };
   const closePlayerTurn = () => {
     const current = battleRef.current;
@@ -343,7 +355,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     }));
   };
   useEffect(() => {
-    if (!battleConfig || battlePhase === "finished") return;
+    if (!battleConfig || !opponentReady || battlePhase === "finished") return;
     const id = window.setInterval(() => {
       const now = window.performance.now();
       setClock(now);
@@ -352,7 +364,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     return () => window.clearInterval(id);
     // closePlayerTurn only reads refs and stable setters, so the interval is keyed by phase and turn length.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [battlePhase, battleTurnMs, !!battleConfig]);
+  }, [battlePhase, battleTurnMs, !!battleConfig, opponentReady]);
   useEffect(() => {
     if (!battleConfig || battlePhase !== "computer-turn") return;
     // Search only puzzle data, in small slices that yield to rendering between batches.
@@ -377,7 +389,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
 
       const complete = advanceComputerTurnSearch(search, 1, elapsed);
       if (!complete) {
-        searchTimer = window.setTimeout(searchSlice, 0);
+        searchTimer = window.setTimeout(searchSlice, search.profile.searchPauseMs);
         return;
       }
 
@@ -479,7 +491,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   }, [linkConfig?.link]);
 
   // Board locks: during battle only the player's turn accepts input; otherwise the puzzle's completion locks it.
-  const boardLocked = friend ? friend.phase !== "turn" || linkLost || (!!linkConfig && friend.active !== linkConfig.role) : battle ? battle.phase !== "player-turn" : game.completed;
+  const boardLocked = friend ? friend.phase !== "turn" || linkLost || (!!linkConfig && friend.active !== linkConfig.role) : battle ? !opponentReady || battle.phase !== "player-turn" : game.completed;
   const shownProgress = friend ? { foundRequired: sharedFound(friend).required, foundBonus: sharedFound(friend).bonus } : battle?.phase === "computer-turn"
     ? battle.sides.computer
     : { foundRequired: game.foundRequired, foundBonus: game.foundBonus };
@@ -711,11 +723,21 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       </header>
       <section className="game-layout" data-campaign-level={puzzle.campaignLevel} data-puzzle-id={puzzle.id} aria-label={config.mode + " " + game.puzzle.register.toUpperCase() + " " + game.puzzle.difficulty.toUpperCase()}>
         
+        {battle && !opponentReady && <div className="battle-connection" role="status" aria-live="polite">
+          <div className="battle-connection-card">
+            <div className="battle-connection-avatar" aria-hidden="true"><span>CPU</span><i /></div>
+            <span className="battle-eyebrow">OPPONENT MATCHMAKING</span>
+            <strong>Connecting to computer</strong>
+            <p>Preparing your opponent and synchronising the puzzle.</p>
+            <div className="battle-connection-track" aria-hidden="true"><i /></div>
+            <small>LOCAL OPPONENT · NO INTERNET REQUIRED</small>
+          </div>
+        </div>}
         <section className="progress-card" aria-label="Puzzle progress">
           <div className="progress-copy"><strong>{shownProgress.foundRequired.length}<i>/</i>{game.puzzle.requiredWords.length}</strong></div>
           <div className="progress-track"><span style={{ width: percent + "%" }} /></div>
           {friend && <div className="battle-score" aria-label={`${friend.players[0].name} ${friend.players[0].score} points, ${friend.players[1].name} ${friend.players[1].score} points`}><span>{friend.players[0].name} {friend.players[0].score}</span><span className="battle-turn" role="timer">{friend.phase === "finished" ? "FULL TIME" : friend.phase === "handoff" ? (linkConfig ? "WAITING FOR " : "PASS TO ") + friend.players[friend.active].name.toUpperCase() : friend.players[friend.active].name.toUpperCase() + " · " + friendSeconds + "s"}</span><span>{friend.players[1].name} {friend.players[1].score}</span></div>}
-          {battle && <div className="battle-score" aria-label={`You ${game.score} points, computer ${battle.sides.computer.score} points`}><span>YOU {game.score}</span><span className={"battle-turn" + (battle.phase === "computer-turn" ? " computer" : "")} role="timer" aria-label={battle.phase === "finished" ? "Match over" : `${battle.phase === "computer-turn" ? "Computer" : "Your"} time left ${battleSeconds} seconds`}>{battle.phase === "finished" ? "FULL TIME" : (battle.phase === "computer-turn" ? "COMPUTER" : "YOUR TURN") + " · " + battleSeconds + "s"}</span><span>CPU {battle.sides.computer.score}</span></div>}
+          {battle && <div className="battle-score" aria-label={`You ${game.score} points, computer ${battle.sides.computer.score} points`}><span>YOU {game.score}</span><span className={"battle-turn" + (battle.phase === "computer-turn" ? " computer" : "")} role="timer" aria-label={battle.phase === "finished" ? "Match over" : `${battle.phase === "computer-turn" ? "Computer" : "Your"} time left ${battleSeconds} seconds`}>{battle.phase === "finished" ? "FULL TIME" : !opponentReady ? "CONNECTING…" : (battle.phase === "computer-turn" ? "COMPUTER" : "YOUR TURN") + " · " + battleSeconds + "s"}</span><span>CPU {battle.sides.computer.score}</span></div>}
           {battle?.phase === "computer-turn" && <div className="battle-thinking" role="status"><i /><i /><i />Computer is thinking</div>}
         </section>
         <section className="word-panel crossword-panel">
