@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createPuzzle } from "../src/features/puzzle/generator";
+import { vocabulary } from "../src/features/vocabulary/catalog";
 
 // The animated splash runs before the home screen becomes interactive.
 async function waitForHome(page: import("@playwright/test").Page) {
@@ -445,29 +445,13 @@ test("Play with Friend opens setup and keeps independent timer choices usable on
 });
 
 test("Play with Friend completes a shared match and starts a fresh rematch", async ({ page }) => {
-  const registers = ["General", "Medical", "School", "Market"] as const;
-  const difficulties = ["Beginner", "Intermediate", "Advanced", "Expert"] as const;
-  const candidates: { seed: number; words: string[] }[] = [];
-  for (let seed = 42; seed < 500 && candidates.length < 2; seed++) {
-    try {
-      const puzzle = createPuzzle({
-        register: registers[Math.floor(seed / 7) % registers.length],
-        difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
-        requiredCount: 2,
-        friendMode: true,
-        seed,
-      });
-      if (puzzle.requiredWords.length === 2) candidates.push({ seed, words: puzzle.requiredWords });
-    } catch {
-      // Skip seeds whose filtered vocabulary cannot form a connected two-word board.
-    }
-  }
-  expect(candidates).toHaveLength(2);
-  const setSeed = async (seed: number) => {
-    await page.evaluate((value) => {
-      Math.random = () => (value + 0.25) / 0x7fffffff;
-    }, seed);
-  };
+  const registerByLabel = { GENERAL: "General", MEDICAL: "Medical", SCHOOL: "School", MARKET: "Market" } as const;
+  const difficultyByLabel = { BEGINNER: "Beginner", INTERMEDIATE: "Intermediate", ADVANCED: "Advanced", EXPERT: "Expert" } as const;
+  const handoff = page.getByRole("dialog", { name: "Pass the device" });
+  const readyButton = page.getByRole("button", { name: "I'M READY" });
+  const progress = page.locator(".progress-copy strong");
+  const result = page.getByRole("alert").filter({ hasText: "MATCH COMPLETE" });
+
   const submitWord = async (word: string) => {
     const first = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${word[0]}"]`);
     const firstBox = await first.boundingBox();
@@ -487,25 +471,49 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
   await openModes(page);
   await page.getByRole("button", { name: /^Play with Friend/ }).click();
   await page.getByRole("radio", { name: /2 words/ }).click();
-  await setSeed(candidates[0].seed);
+  for (const player of [1, 2]) {
+    await page.getByRole("radiogroup", { name: `Player ${player} turn length` })
+      .getByRole("radio", { name: /15 seconds/ }).click();
+  }
   await page.getByRole("button", { name: "START MATCH" }).click();
   await expect(page.locator(".arena-title")).toHaveText("PASS & PLAY");
-  await expect(page.getByRole("dialog", { name: "Pass the device" })).toBeVisible();
-  await page.getByRole("button", { name: "I'M READY" }).click();
-  await submitWord(candidates[0].words[0]);
-  await expect(page.getByRole("dialog", { name: "Pass the device" })).toBeVisible();
-  await page.getByRole("button", { name: "I'M READY" }).click();
-  await submitWord(candidates[0].words[1]);
+  await expect(handoff).toBeVisible();
+  const previousPuzzle = await page.locator(".game-layout").getAttribute("data-puzzle-id");
+  const gameLabel = (await page.locator(".game-layout").getAttribute("aria-label")) ?? "";
+  const [, registerLabel, difficultyLabel] = gameLabel.split(" ");
+  const register = registerByLabel[registerLabel as keyof typeof registerByLabel];
+  const difficulty = difficultyByLabel[difficultyLabel as keyof typeof difficultyByLabel];
+  if (!register || !difficulty) throw new Error("Could not identify the generated Friend puzzle filter: " + gameLabel);
+  const wheelLetters = (await page.locator(".wheel-wrap .letter-tile").allTextContents()).map((letter) => letter.trim());
+  const candidates = vocabulary
+    .filter((entry) => entry.registers.includes(register) && entry.difficulty === difficulty)
+    .map((entry) => entry.normalized)
+    .filter((word) => word.length >= 3 && word.length <= 5
+      && new Set(word).size === word.length
+      && [...word].every((letter) => wheelLetters.includes(letter)));
+  expect(candidates.length).toBeGreaterThan(0);
 
-  const result = page.getByRole("alert").filter({ hasText: "MATCH COMPLETE" });
+  await readyButton.click();
+  for (const word of candidates) {
+    if (Number((await progress.innerText()).split("/")[0]) >= 2) break;
+    await submitWord(word);
+    await page.waitForTimeout(70);
+    const found = Number((await progress.innerText()).split("/")[0]);
+    if (found === 1) {
+      await expect(handoff).toBeVisible();
+      await readyButton.click();
+    }
+  }
+
+  await expect(progress).toHaveText("2/2");
   await expect(result).toBeVisible();
   await expect(result.locator(".battle-side")).toHaveCount(2);
-  const previousPuzzle = await page.locator(".game-layout").getAttribute("data-puzzle-id");
-  await setSeed(candidates[1].seed);
+  // Seed 42 is covered by the Friend generator unit test and guarantees a valid two-answer rematch.
+  await page.evaluate(() => { Math.random = () => 42.25 / 0x7fffffff; });
   await result.getByRole("button", { name: /^(REMATCH|PLAY AGAIN)$/ }).click();
-  await expect(page.getByRole("dialog", { name: "Pass the device" })).toBeVisible();
+  await expect(handoff).toBeVisible();
   await expect(page.locator(".game-layout")).not.toHaveAttribute("data-puzzle-id", previousPuzzle ?? "");
-  await expect(page.locator(".progress-copy strong")).toHaveText("0/2");
+  await expect(progress).toHaveText("0/2");
 });
 
 
