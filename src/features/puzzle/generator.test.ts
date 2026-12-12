@@ -73,6 +73,18 @@ describe("shared-wheel puzzle generation", () => {
     expect(validatePuzzle(puzzle)).toEqual([]);
   });
 
+  it("uses four-tile wheels for Mercury's final six levels while keeping all answers three letters", () => {
+    for (const level of [15, 16, 17, 18, 19, 20]) {
+      const spec = levelSpec(level);
+      const puzzle = createCampaignPuzzle(level);
+      expect(spec).toMatchObject({ wheelSize: 4, allowedLengths: [3], requiredCount: 4 });
+      expect(puzzle.letters).toHaveLength(4);
+      expect(puzzle.requiredWords).toHaveLength(4);
+      expect(puzzle.requiredWords.every((word) => word.length === 3)).toBe(true);
+      expect(validatePuzzle(puzzle)).toEqual([]);
+    }
+  }, 15000);
+
   it("generates valid campaign puzzles at every chapter boundary and QA checkpoint", () => {
     for (const level of [1, 2, 20, 21, 24, 40, 41, 42, 60, 61, 62, 80]) {
       const chapter = Math.floor((level - 1) / 20);
@@ -109,30 +121,24 @@ describe("shared-wheel puzzle generation", () => {
         expect(shared.length, `levels ${first + 1} and ${second + 1} share too many required answers`).toBeLessThanOrEqual(2);
       }
     }
-    for (const puzzle of puzzles) expect(validatePuzzle(puzzle)).toEqual([]);
+    for (const puzzle of puzzles) {
+      expect(new Set(puzzle.letters).size).toBe(puzzle.letters.length);
+      expect([...puzzle.requiredWords, ...puzzle.bonusWords].every((word) => isWordBuildable(word, puzzle.letters))).toBe(true);
+      expect(validatePuzzle(puzzle)).toEqual([]);
+    }
     expect(puzzles).toEqual(Array.from({ length: 80 }, (_, index) => createCampaignPuzzle(index + 1)));
   }, 20000);
 
   it("assigns a different letter multiset to every level in each 20-level chapter", () => {
-    for (const chapter of [
-      { wheelSize: 3 as const, allowedLengths: [3], difficulty: "Beginner" as const },
-      { wheelSize: 4 as const, allowedLengths: [3, 4], difficulty: "Intermediate" as const },
-      { wheelSize: 5 as const, allowedLengths: [3, 4, 5], difficulty: "Advanced" as const },
-      { wheelSize: 6 as const, allowedLengths: [3, 4, 5, 6], difficulty: "Expert" as const },
-    ]) {
-      const wheels = Array.from({ length: 20 }, (_, index) => {
-        const level = Math.floor((chapter.wheelSize - 3) * 20) + index + 1;
-        const puzzle = createPuzzle({
-          ...chapter,
-          register: "General",
-          campaignLevel: level,
-          requiredCount: levelSpec(level).requiredCount,
-          seed: (level * 104729 + 20261206) >>> 0,
-        });
-        expect(puzzle.requiredWords).toHaveLength(levelSpec(level).requiredCount);
-        return [...puzzle.letters].sort().join("");
+    for (const chapterStart of [1, 21, 41, 61]) {
+      const puzzles = Array.from({ length: 20 }, (_, index) => createCampaignPuzzle(chapterStart + index));
+      expect(new Set(puzzles.map((puzzle) => [...puzzle.letters].sort().join(""))).size).toBe(20);
+      puzzles.forEach((puzzle, index) => {
+        const spec = levelSpec(chapterStart + index);
+        expect(puzzle.letters).toHaveLength(spec.wheelSize);
+        expect(puzzle.requiredWords).toHaveLength(spec.requiredCount);
+        expect(puzzle.requiredWords.every((word) => spec.allowedLengths.includes(word.length))).toBe(true);
       });
-      expect(new Set(wheels).size).toBe(20);
     }
   });
 
@@ -148,9 +154,19 @@ describe("shared-wheel puzzle generation", () => {
     expect(puzzle.bonusWords.every((word) => word.length === 3)).toBe(true);
   });
 
-  it("respects repeated-letter tile multiplicity", () => {
+  it("never allows duplicate wheel letters or words that need a repeated letter", () => {
     expect(isWordBuildable("BEE", ["B", "E"])).toBe(false);
-    expect(isWordBuildable("BEE", ["B", "E", "E"])).toBe(true);
+    expect(isWordBuildable("BEE", ["B", "E", "E"])).toBe(false);
+    expect(isWordBuildable("BED", ["B", "E", "D"])).toBe(true);
+    const puzzle = createPuzzle({ targetLength: 3, register: "General", difficulty: "Beginner", seed: 2718 });
+    expect(validatePuzzle({ ...puzzle, letters: ["B", "E", "E"] })).toContain(
+      "Every wheel letter must be unique; duplicate letter tiles are not allowed.",
+    );
+  });
+  it("keeps every required and bonus answer buildable from a unique-letter wheel", () => {
+    const solo = createPuzzle({ targetLength: 3, register: "General", difficulty: "Beginner", seed: 271828, requiredCount: 3 });
+    expect(new Set(solo.letters).size).toBe(solo.letters.length);
+    expect([...solo.requiredWords, ...solo.bonusWords].every((word) => isWordBuildable(word, solo.letters))).toBe(true);
   });
   it("keeps bonus words optional, complete, buildable and within permitted lengths", () => {
     const puzzle = createPuzzle({ targetLength: 3, register: "General", difficulty: "Beginner", seed: 7 });

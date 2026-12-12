@@ -14,7 +14,7 @@ export type LevelsScreenProps = {
 type Point = { x: number; y: number };
 
 const PLANETS: { planet: CampaignPlanet; start: number; end: number; difficulty: string; wheel: string; description: string }[] = [
-  { planet: "Mercury", start: 1, end: 20, difficulty: "BEGINNER", wheel: "3-LETTER WHEEL", description: "Your journey begins with the first letter challenges." },
+  { planet: "Mercury", start: 1, end: 20, difficulty: "BEGINNER", wheel: "3-LETTER ANSWERS · 3/4 TILES", description: "Your journey begins with the first letter challenges." },
   { planet: "Venus", start: 21, end: 40, difficulty: "INTERMEDIATE", wheel: "4-LETTER WHEEL", description: "Build longer words and sharpen your connections." },
   { planet: "Earth", start: 41, end: 60, difficulty: "ADVANCED", wheel: "5-LETTER WHEEL", description: "Explore more combinations across a wider wheel." },
   { planet: "Mars", start: 61, end: 80, difficulty: "EXPERT", wheel: "6-LETTER WHEEL", description: "Take on the most demanding campaign puzzles." },

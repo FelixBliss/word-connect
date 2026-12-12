@@ -1,0 +1,61 @@
+/* Keep wheel gems at a stable touch size; reflow controls instead of shrinking tiles. */
+.app-shell.arena-play .letter-tile {
+  width: clamp(54px, 21cqw, 64px);
+  font-size: clamp(26px, 9.5cqw, 31px);
+}
+
+@media (max-width: 420px) {
+  .app-shell.arena-play .wheel-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "left right"
+      "wheel wheel";
+    align-items: center;
+    justify-items: center;
+    gap: 12px 8px;
+    padding: 0;
+  }
+
+  .app-shell.arena-play .side-dock {
+    position: static;
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .app-shell.arena-play .side-left { grid-area: left; }
+  .app-shell.arena-play .side-right { grid-area: right; }
+
+  .app-shell.arena-play .wheel-wrap {
+    grid-area: wheel;
+    justify-self: center;
+    width: min(100%, 280px);
+    min-width: min(240px, 100%);
+    max-width: 280px;
+  }
+
+  .app-shell.arena-play .dock-btn {
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+  }
+}
+
+@media (max-height: 640px) {
+  .app-shell.arena-play .wheel-section {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .app-shell.arena-play .wheel-row {
+    row-gap: 8px;
+  }
+
+  .app-shell.arena-play .wheel-wrap {
+    width: min(100%, 240px);
+  }
+}
