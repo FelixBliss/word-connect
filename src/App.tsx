@@ -525,7 +525,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   }, [linkConfig?.link]);
 
   // Board locks: during battle only the player's turn accepts input; otherwise the puzzle's completion locks it.
-  const boardLocked = friend ? friend.phase !== "turn" || linkLost || (!!linkConfig && friend.active !== linkConfig.role) : battle ? !opponentReady || battle.phase !== "player-turn" : game.completed;
+  const boardLocked = friend ? friend.phase !== "turn" || linkLost || (!!linkConfig && friend.active !== linkConfig.role) : battle ? !opponentReady || battle.phase !== "player-turn" : game.completed || timerLost;
   const shownProgress = friend ? { foundRequired: sharedFound(friend).required, foundBonus: sharedFound(friend).bonus } : battle?.phase === "computer-turn"
     ? battle.sides.computer
     : { foundRequired: game.foundRequired, foundBonus: game.foundBonus };
@@ -591,6 +591,13 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
 
   const finishWord = () => {
     if (!dragging.current || timerLostRef.current) return;
+    if (config.mode === "timer" && window.performance.now() >= timerDeadlineRef.current) {
+      setTimerLost(true);
+      dragging.current = false;
+      pathRef.current = [];
+      setSelected([]);
+      return;
+    }
     if (friendRef.current) {
       dragging.current = false;
       const path = pathRef.current;
@@ -679,6 +686,10 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   }, [game.completed]);
 
   const beginWord = (id: string) => {
+    if (timerLostRef.current || (config.mode === "timer" && window.performance.now() >= timerDeadlineRef.current)) {
+      if (config.mode === "timer") setTimerLost(true);
+      return;
+    }
     if (friendRef.current ? !friendInputOpen() : battleRef.current ? !battleInputOpen() : gameRef.current.completed) return;
     if (dragging.current) return;
     setLastFound("");
