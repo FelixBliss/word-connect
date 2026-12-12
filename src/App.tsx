@@ -453,6 +453,11 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     const unsubscribe = linkConfig.link.onMessage((message) => {
       const current = friendRef.current;
       if (!current) return;
+      const remoteRole = linkConfig.role === 0 ? 1 : 0;
+      if ((message.t === "word" || message.t === "timeout") && current.active !== remoteRole) {
+        setMessage("Received an out-of-turn action. Leave and start a new match.");
+        return;
+      }
       if (message.t === "word") {
         const { match, submission } = submitFriendWord(current, normalizeWord(message.word), message.elapsedMs);
         commitFriend(match);
