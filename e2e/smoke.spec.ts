@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { vocabulary } from "../src/features/vocabulary/catalog";
 
 // The animated splash runs before the home screen becomes interactive.
 async function waitForHome(page: import("@playwright/test").Page) {
@@ -71,7 +72,7 @@ test("opens representative levels from all three early chapters for testing", as
   await page.getByRole("button", { name: /solo/i }).click();
   await expect(page.locator(".level-node")).toHaveCount(80);
   await page.getByRole("button", { name: /^Level 20, unlocked for testing$/i }).click();
-  await expect(page.locator(".letter-tile")).toHaveCount(3);
+  await expect(page.locator(".letter-tile")).toHaveCount(4);
 
   await page.getByRole("button", { name: /back to home/i }).click();
   await openSpecificLevel(page, 24);
@@ -286,6 +287,23 @@ test("ignores a second finger while the first finger controls the letter wheel",
 });
 
 
+test("keeps answer tiles full-size and wheel letters unique on a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  await openCampaign(page);
+  await expect(page.locator(".crossword-board")).toBeVisible();
+  await expect(page.locator(".wheel-wrap")).toBeVisible();
+  const cell = await page.locator(".crossword-cell").first().boundingBox();
+  if (!cell) throw new Error("Expected a visible crossword tile");
+  expect(cell.width).toBeCloseTo(44, 0);
+  expect(cell.height).toBeCloseTo(44, 0);
+  const letters = await page.locator(".wheel-wrap .letter-tile").allTextContents();
+  expect(new Set(letters.map((letter) => letter.trim())).size).toBe(letters.length);
+  const gem = await page.locator(".wheel-wrap .letter-tile").first().boundingBox();
+  if (!gem) throw new Error("Expected a visible wheel letter tile");
+  expect(gem.width).toBeGreaterThanOrEqual(54);
+});
+
 test("keeps the complete game arena inside a phone viewport without scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -355,12 +373,34 @@ test("Timer reuses the exact same campaign question as Solo", async ({ page }) =
   await expect(page.locator(".game-layout")).toHaveAttribute("data-puzzle-id", soloPuzzleId!);
 });
 
+test("Mercury level 20 uses the same four-tile, four-answer puzzle in Solo and Timer", async ({ page }) => {
+  await page.goto("/");
+  await openSpecificLevel(page, 20);
+  const soloPuzzleId = await page.locator(".game-layout").getAttribute("data-puzzle-id");
+  const soloLetters = await page.locator(".wheel-wrap .letter-tile").allTextContents();
+  await expect(page.locator(".progress-copy strong")).toHaveText("0/4");
+  expect(soloPuzzleId).toBe("campaign-20");
+  expect(soloLetters).toHaveLength(4);
+
+  await page.getByRole("button", { name: /back to home/i }).click();
+  await openModes(page);
+  await page.getByRole("button", { name: /^Timer/i }).click();
+  await page.getByRole("button", { name: /^Level 20,/i }).click();
+  await expect(page.locator(".game-layout")).toHaveAttribute("data-puzzle-id", soloPuzzleId!);
+  await expect(page.locator(".wheel-wrap .letter-tile")).toHaveCount(4);
+  await expect(page.locator(".progress-copy strong")).toHaveText("0/4");
+  expect(await page.locator(".wheel-wrap .letter-tile").allTextContents()).toEqual(soloLetters);
+  await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", "Time left 1:00");
+});
+
 test("timer mode reaches the time-up state and offers retry and exit", async ({ page }) => {
-  // Accelerate only one-second intervals so the 45–105 second game clock can be tested quickly.
+  // Accelerate the first run, then pause the clock to verify retry restores the full budget.
   await page.addInitScript(() => {
     const nativeSetInterval = window.setInterval.bind(window);
+    let accelerateTimer = true;
     window.setInterval = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) =>
-      nativeSetInterval(handler, timeout === 1000 ? 5 : timeout, ...args)) as typeof window.setInterval;
+      nativeSetInterval(handler, timeout === 1000 ? (accelerateTimer ? 5 : 60000) : timeout, ...args)) as typeof window.setInterval;
+    Object.assign(window, { setTimerAcceleration: (enabled: boolean) => { accelerateTimer = enabled; } });
   });
   await page.goto("/");
   await openModes(page);
@@ -373,7 +413,11 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
   await expect(page.getByRole("alert")).toContainText("TIME'S UP", { timeout: 10000 });
   await expect(page.getByRole("button", { name: "TRY AGAIN" })).toBeVisible();
   await expect(page.getByRole("button", { name: "BACK TO LEVELS" })).toBeVisible();
-  await page.getByRole("button", { name: "BACK TO LEVELS" }).click();
+  await page.evaluate(() => (window as Window & { setTimerAcceleration: (enabled: boolean) => void }).setTimerAcceleration(false));
+  await page.getByRole("button", { name: "TRY AGAIN" }).click();
+  await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", "Time left 0:45");
+  await expect(page.getByRole("button", { name: "TRY AGAIN" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Back to home" }).click();
   await expect(page.locator("#levels-title")).toHaveText("Choose your planet");
   await expect(page.locator(".level-node")).toHaveCount(80);
 });
@@ -387,7 +431,6 @@ test("Play with Friend opens setup and keeps independent timer choices usable on
   await expect(friend).toBeEnabled();
   await friend.click();
   await expect(page.locator("#friend-setup-title")).toHaveText("Pass and play");
-
   const playerOneTimers = page.getByRole("radiogroup", { name: "Player 1 turn length" });
   const playerTwoTimers = page.getByRole("radiogroup", { name: "Player 2 turn length" });
   await expect(playerOneTimers.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
@@ -397,12 +440,84 @@ test("Play with Friend opens setup and keeps independent timer choices usable on
   await expect(playerTwoTimers.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
   await playerTwoTimers.getByRole("radio", { name: /15 seconds/ }).click();
   await expect(playerTwoTimers.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
-
-  const dimensions = await page.evaluate(() => ({
-    width: document.documentElement.scrollWidth,
-    viewportWidth: window.innerWidth,
-  }));
+  const dimensions = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, viewportWidth: window.innerWidth }));
   expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewportWidth);
+});
+
+test("Play with Friend completes a shared match and starts a fresh rematch", async ({ page }) => {
+  const registerByLabel = { GENERAL: "General", MEDICAL: "Medical", SCHOOL: "School", MARKET: "Market" } as const;
+  const difficultyByLabel = { BEGINNER: "Beginner", INTERMEDIATE: "Intermediate", ADVANCED: "Advanced", EXPERT: "Expert" } as const;
+  const handoff = page.getByRole("dialog", { name: "Pass the device" });
+  const readyButton = page.getByRole("button", { name: "I'M READY" });
+  const progress = page.locator(".progress-copy strong");
+  const result = page.getByRole("alert").filter({ hasText: "MATCH COMPLETE" });
+
+  const submitWord = async (word: string) => {
+    const first = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${word[0]}"]`);
+    const firstBox = await first.boundingBox();
+    if (!firstBox) throw new Error("First wheel letter is not visible: " + word[0]);
+    await page.mouse.move(firstBox.x + firstBox.width / 2, firstBox.y + firstBox.height / 2);
+    await page.mouse.down();
+    for (const letter of word.slice(1)) {
+      const tile = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${letter}"]`);
+      const bounds = await tile.boundingBox();
+      if (!bounds) throw new Error("Wheel letter is not visible: " + letter);
+      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { steps: 3 });
+    }
+    await page.mouse.up();
+  };
+
+  await page.goto("/");
+  await openModes(page);
+  await page.getByRole("button", { name: /^Play with Friend/ }).click();
+  await page.getByRole("radio", { name: /2 words/ }).click();
+  for (const player of [1, 2]) {
+    await page.getByRole("radiogroup", { name: `Player ${player} turn length` })
+      .getByRole("radio", { name: /15 seconds/ }).click();
+  }
+  await page.getByRole("button", { name: "START MATCH" }).click();
+  await expect(page.locator(".arena-title")).toHaveText("PASS & PLAY");
+  await expect(handoff).toBeVisible();
+  const previousPuzzle = await page.locator(".game-layout").getAttribute("data-puzzle-id");
+  const gameLabel = (await page.locator(".game-layout").getAttribute("aria-label")) ?? "";
+  const [, registerLabel, difficultyLabel] = gameLabel.split(" ");
+  const register = registerByLabel[registerLabel as keyof typeof registerByLabel];
+  const difficulty = difficultyByLabel[difficultyLabel as keyof typeof difficultyByLabel];
+  if (!register || !difficulty) throw new Error("Could not identify the generated Friend puzzle filter: " + gameLabel);
+  const wheelLetters = (await page.locator(".wheel-wrap .letter-tile").allTextContents()).map((letter) => letter.trim());
+  const candidates = vocabulary
+    .filter((entry) => entry.registers.includes(register) && entry.difficulty === difficulty)
+    .map((entry) => entry.normalized)
+    .filter((word) => word.length >= 3 && word.length <= 5
+      && new Set(word).size === word.length
+      && [...word].every((letter) => wheelLetters.includes(letter)));
+  expect(candidates.length).toBeGreaterThan(0);
+
+  await readyButton.click();
+  for (const word of candidates) {
+    if (Number((await progress.innerText()).split("/")[0]) >= 2) break;
+    if (await handoff.isVisible().catch(() => false)) await readyButton.click();
+    const before = Number((await progress.innerText()).split("/")[0]);
+    await submitWord(word);
+    await page.waitForTimeout(70);
+    const found = Number((await progress.innerText()).split("/")[0]);
+    // Only a newly claimed required word passes the turn. Bonus words leave progress unchanged
+    // and correctly keep the current player active.
+    if (found > before) {
+      await expect(handoff).toBeVisible();
+      await readyButton.click();
+    }
+  }
+
+  await expect(progress).toHaveText("2/2");
+  await expect(result).toBeVisible();
+  await expect(result.locator(".battle-side")).toHaveCount(2);
+  // Seed 42 is covered by the Friend generator unit test and guarantees a valid two-answer rematch.
+  await page.evaluate(() => { Math.random = () => 42.25 / 0x7fffffff; });
+  await result.getByRole("button", { name: /^(REMATCH|PLAY AGAIN)$/ }).click();
+  await expect(handoff).toBeVisible();
+  await expect(page.locator(".game-layout")).not.toHaveAttribute("data-puzzle-id", previousPuzzle ?? "");
+  await expect(progress).toHaveText("0/2");
 });
 
 
@@ -445,26 +560,31 @@ test("Timer reuses the exact same deterministic puzzle as the selected Solo leve
   await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", `Time left 0:${String(soloRequiredCount * 15).padStart(2, "0")}`);
 });
 
-test("long crossword layouts fit the arena without horizontal or vertical scrolling", async ({ page }) => {
+test("long crossword layouts keep fixed tiles and scroll inside the board viewport", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/");
   await openCampaign(page);
   const metrics = await page.locator(".crossword-stage").evaluate((stage) => {
     const board = stage.querySelector(".crossword-board");
+    const cell = board?.querySelector(".crossword-cell");
     return {
       stageClientWidth: stage.clientWidth,
       stageScrollWidth: stage.scrollWidth,
-      boardClientWidth: board?.clientWidth ?? 0,
-      boardScrollWidth: board?.scrollWidth ?? 0,
+      stageOverflowX: getComputedStyle(stage).overflowX,
+      stageOverflowY: getComputedStyle(stage).overflowY,
+      boardWidth: board?.getBoundingClientRect().width ?? 0,
+      cellWidth: cell?.getBoundingClientRect().width ?? 0,
       documentWidth: document.documentElement.scrollWidth,
       viewportWidth: window.innerWidth,
       documentHeight: document.documentElement.scrollHeight,
       viewportHeight: window.innerHeight,
     };
   });
-  expect(metrics.boardClientWidth).toBeGreaterThan(0);
-  expect(metrics.boardScrollWidth).toBeLessThanOrEqual(metrics.boardClientWidth);
-  expect(metrics.stageScrollWidth).toBeLessThanOrEqual(metrics.stageClientWidth);
+  expect(metrics.stageClientWidth).toBeGreaterThan(0);
+  expect(metrics.boardWidth).toBeGreaterThan(0);
+  expect(metrics.cellWidth).toBe(44);
+  expect(metrics.stageOverflowX).toMatch(/auto|scroll/);
+  expect(metrics.stageOverflowY).toMatch(/auto|scroll/);
   expect(metrics.documentWidth).toBeLessThanOrEqual(metrics.viewportWidth);
   expect(metrics.documentHeight).toBeLessThanOrEqual(metrics.viewportHeight);
 });
@@ -488,17 +608,31 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
         return { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
       };
       const stage = box(".crossword-stage");
-      const cells = [...document.querySelectorAll(".crossword-cell")].map((cell) => cell.getBoundingClientRect());
-      const cellsInside = !!stage && cells.every((rect) => rect.left >= stage.left - 0.5 && rect.right <= stage.right + 0.5 && rect.top >= stage.top - 0.5 && rect.bottom <= stage.bottom + 0.5);
+      const cells = [...document.querySelectorAll<HTMLElement>(".crossword-cell")];
+      // offsetWidth/Height measure the actual CSS tile box, excluding the
+      // temporary scale transform used by the reveal animation.
+      const cellSizesPreserved = cells.every((cell) => cell.offsetWidth === 44 && cell.offsetHeight === 44);
+      const stageElement = document.querySelector(".crossword-stage");
+      const stageScrollable = !!stageElement && /auto|scroll/.test(getComputedStyle(stageElement).overflowX) && /auto|scroll/.test(getComputedStyle(stageElement).overflowY);
+      const wheel = box(".wheel-wrap");
+      const wheelTiles = [...document.querySelectorAll(".wheel-wrap .letter-tile")].map((tile) => tile.getBoundingClientRect());
+      const docks = [...document.querySelectorAll(".wheel-row .side-dock")].map((dock) => dock.getBoundingClientRect());
+      const wheelTilesInView = wheelTiles.every((rect) => rect.left >= 0 && rect.right <= window.innerWidth && rect.top >= 0 && rect.bottom <= window.innerHeight);
+      const controlsAboveWheel = !!wheel && docks.length === 2 && docks.every((rect) => rect.bottom <= wheel.top + 0.5);
       return {
         noScroll: document.documentElement.scrollHeight <= window.innerHeight + 1,
         header: box(".arena-topbar"),
         coins: box(".coin-pill"),
         progress: box(".progress-card"),
         stage,
-        wheel: box(".wheel-wrap"),
+        wheel,
         cellCount: cells.length,
-        cellsInside,
+        cellSizesPreserved,
+        stageScrollable,
+        wheelTileCount: wheelTiles.length,
+        wheelTileMinWidth: Math.min(...wheelTiles.map((rect) => rect.width)),
+        wheelTilesInView,
+        controlsAboveWheel,
         viewportHeight: window.innerHeight,
         viewportWidth: window.innerWidth,
       };
@@ -512,7 +646,12 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
     expect(insideViewport(report.stage), `${viewport.name} board in view`).toBe(true);
     expect(insideViewport(report.wheel), `${viewport.name} wheel in view`).toBe(true);
     expect(report.cellCount, `${viewport.name} board has cells`).toBeGreaterThan(0);
-    expect(report.cellsInside, `${viewport.name} every board cell is inside the board area`).toBe(true);
+    expect(report.cellSizesPreserved, `${viewport.name} answer tiles remain 44px square`).toBe(true);
+    expect(report.stageScrollable, `${viewport.name} board scrolls internally when required`).toBe(true);
+    expect(report.wheelTileCount, `${viewport.name} wheel has letter tiles`).toBeGreaterThan(0);
+    expect(report.wheelTileMinWidth, `${viewport.name} letter tiles keep their minimum 54px size`).toBeGreaterThanOrEqual(54);
+    expect(report.wheelTilesInView, `${viewport.name} letter tiles remain inside the viewport`).toBe(true);
+    expect(report.controlsAboveWheel, `${viewport.name} controls reflow above the wheel`).toBe(true);
   }
 });
 
