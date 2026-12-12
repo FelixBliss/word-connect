@@ -32,7 +32,7 @@ function eligibleCandidates(puzzle: PuzzleDefinition): string[] {
   // Campaign bonusWords omits familiar commonWords because those words are
   // normally selected as required answers. Re-add that shared curated set so
   // the opponent searches the same eligible dictionary as the player.
-  const pool = new Set([...puzzle.requiredWords, ...puzzle.bonusWords, ...commonWords]);
+  const pool = new Set([...puzzle.bonusWords, ...commonWords]);
   return [...pool].filter((word) => {
     const result = classifyWord(puzzle, word, { required: [], bonus: [] });
     return result.status === "required" || result.status === "bonus";
