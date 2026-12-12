@@ -387,7 +387,10 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
 
     const closeAtDeadline = window.setTimeout(() => {
       const current = battleRef.current;
-      if (current?.phase === "computer-turn") commitBattle(closeBattleTurn(current));
+      if (current?.phase === "computer-turn") {
+        commitBattle(closeBattleTurn(current));
+        setMessage("Computer's time is up. Your turn.");
+      }
     }, turnMilliseconds(battleConfig.turnSeconds));
     timers.push(closeAtDeadline);
 
@@ -431,7 +434,13 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
             const current = battleRef.current;
             if (!current || current.phase !== "computer-turn") return;
             const turnElapsed = window.performance.now() - computerTurnStartRef.current;
-            commitBattle(submitBattleWord(current, "computer", computerStep.word, turnElapsed).state);
+            const submission = submitBattleWord(current, "computer", computerStep.word, turnElapsed);
+            if (submission.submission.status === "accepted") {
+              commitBattle(submission.state);
+              setMessage(submission.state.phase === "finished"
+                ? "Computer found " + computerStep.word + ". Match complete."
+                : "Computer found " + computerStep.word + ". Your turn.");
+            }
             timers.push(window.setTimeout(() => setComputerPath([]), 520));
           }, tilePath.length * 145 + 100));
         }, Math.max(0, computerStep.atMs - elapsed)));
