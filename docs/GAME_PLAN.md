@@ -82,50 +82,47 @@ The product must feel like a finished mobile game, not a generic educational app
 
 ### 5.5 Word Battle: Player vs Computer
 
-**This is a turn-based match, not simultaneous play.** The player always takes the first turn; the computer takes its turn only after the player's timer expires.
+**This is an alternating, one-answer-per-turn match.** The player takes the opening turn. A valid answer immediately hands control to the other side; the match continues Player → Computer → Player until every required answer has been claimed.
 
 #### Match setup
 - Both sides receive the exact same puzzle, letter tiles, required-word set, vocabulary rules and scoring rules.
-- Battle required-word count must always be even. Start with four required words as the initial default; design the engine to support other even counts for later level/configuration tuning. Never use an odd required-word count in Player vs Computer.
+- The match supports the campaign puzzle's required-word count, provided it has at least two required answers.
 - Initial turn duration: 15 seconds per side. Support a 10-second option as a faster match setting; both sides always receive the same configured duration.
 - The player moves first.
 
 #### Turn sequence
-1. Start the player's countdown when the playable turn begins.
-2. The player drags letters and submits valid words until time expires.
-3. At zero, immediately lock player input and finalize the player's turn. Do not accept late submissions.
-4. Transition to the computer turn only after the player turn is closed.
-5. Start a fresh countdown for the computer with the same duration.
-6. The computer searches for and submits its own words during its turn. Show a visible, restrained thinking/search state so it feels like an opponent considering moves, not an instant answer reveal.
-7. At zero, stop the computer, reject late submissions and finalize the match.
-8. Show both word lists, word counts, scores and the match result.
+1. Start the player's countdown when the local opponent preparation sequence finishes.
+2. The active side may submit one accepted answer during its turn.
+3. Every accepted required or eligible bonus answer immediately passes control to the other side and starts that side's full configured countdown.
+4. A word can be claimed only once across the entire match; the first side to submit it receives its score.
+5. If a side's timer reaches zero without an accepted answer, lock that side and pass control to the other side. A timeout does not end the match.
+6. The computer searches incrementally during its turn, visibly traces one selected answer across the actual wheel tiles, then submits through the shared validator and scoring rules.
+7. End the match only when all required answers have been claimed. Show both word lists, word counts, scores and the result.
 
 #### FairPlay AI rules
 - The AI receives the same puzzle data and letter pool as the player.
-- The AI uses the same curated dictionary, eligibility filters, word validator, duplicate policy and scoring function.
+- The AI uses the same curated dictionary, eligibility filters, word validator, global duplicate policy and scoring function.
 - The AI must not read the player's submitted/discovered words, player event stream or private turn state while choosing its own words.
 - The AI has no extra time, hints, extra letters or privileged scoring.
 - The AI must not submit a word it cannot form from the supplied tiles.
-- The AI search is local and bounded by its turn deadline. It should search incrementally under a defined compute budget, then submit words with plausible decision delays. It must stop immediately when time expires.
+- The AI search is local and bounded by its turn deadline. It searches incrementally under a defined compute budget, then submits at most one accepted answer per turn. It must stop immediately when time expires.
 - Difficulty changes search budget, candidate prioritization and playing style—not the allowed letters, dictionary, score rules or clock.
-- Easy, Medium and Hard are the initial AI profiles. Every profile can be matched against any of the 80 campaign levels; skill changes bounded search budget, candidate ordering and response pacing, never puzzle rules or available letters.
-- The local opponent searches the same wheel-buildable, curated dictionary candidates as the player, including eligible bonus words, and submits through the shared validator/scoring rules. Search is incremental and deadline-bounded; it may miss answers when its budget is exhausted, not because of arbitrary random accuracy.
-- During each computer submission, visibly trace the selected word across the actual letter-wheel tiles in sequence, draw the connecting path, then submit and score the word. The computer must look like it is playing the same wheel, not merely updating a score or showing a thinking label.
-- Before the player's clock starts, show a short opponent preparation/connection state labelled as a local opponent; do not imply a network service is being contacted.
+- Easy, Medium and Hard are available across all 80 campaign levels.
+- Before the player's clock starts, show a short opponent preparation sequence labelled as a local opponent; do not imply a network service is being contacted.
 - The AI may miss valid words because of its search limits and prioritization. Do not inject fake random mistakes solely to simulate thinking.
-- Player and computer are independent attempts against the same puzzle. A word found by the player remains eligible for the computer to find during its separate turn, and vice versa; each side's score is calculated independently.
-- Match resolution uses the same score function for both sides. A tie must be displayed as a draw, not forced into a win/loss.
+- A tie must be displayed as a draw, not forced into a win/loss.
 
 #### Battle acceptance tests
-- Player always acts before the computer.
-- Computer turn never begins before player timer reaches zero or the player explicitly ends the turn if that option is later added.
+- Player always takes the first turn.
+- Each accepted answer passes control to the opposite side; accepted answers cannot be claimed twice.
+- A timed-out turn passes control without ending the match.
 - Both clocks use the same configured duration and reliable monotonic timing.
 - Inputs and AI submissions are rejected after their respective deadlines.
 - AI has no access to player discoveries or events.
 - Both sides receive identical puzzle and scoring inputs.
 - Every AI answer passes the same validator as a human answer.
 - Search is bounded and does not freeze the UI or delay the player's turn.
-- Tests cover 10- and 15-second settings, timeout boundaries, duplicate words, overlapping words between opponents, no-answer turns, ties and all difficulty profiles.
+- Tests cover 10- and 15-second settings, alternating turns, timeout boundaries, global duplicates, match completion, ties and all difficulty profiles.
 
 ### 5.6 Future modes
 
