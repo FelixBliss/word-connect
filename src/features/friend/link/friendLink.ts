@@ -50,7 +50,7 @@ export async function loadIceServers(fetcher: typeof fetch = fetch): Promise<RTC
     window.clearTimeout(timeout);
   }
 }
-const ICE_TIMEOUT_MS = 8000;
+const ICE_TIMEOUT_MS = 12000;
 const OPEN_TIMEOUT_MS = 20000;
 const PING_INTERVAL_MS = 3000;
 const SILENCE_LIMIT_MS = 10000;
