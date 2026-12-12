@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { createPuzzle } from "../src/features/puzzle/generator";
 
 // The animated splash runs before the home screen becomes interactive.
 async function waitForHome(page: import("@playwright/test").Page) {
@@ -441,6 +442,70 @@ test("Play with Friend opens setup and keeps independent timer choices usable on
   await expect(playerTwoTimers.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
   const dimensions = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, viewportWidth: window.innerWidth }));
   expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewportWidth);
+});
+
+test("Play with Friend completes a shared match and starts a fresh rematch", async ({ page }) => {
+  const registers = ["General", "Medical", "School", "Market"] as const;
+  const difficulties = ["Beginner", "Intermediate", "Advanced", "Expert"] as const;
+  const candidates: { seed: number; words: string[] }[] = [];
+  for (let seed = 42; seed < 500 && candidates.length < 2; seed++) {
+    try {
+      const puzzle = createPuzzle({
+        register: registers[Math.floor(seed / 7) % registers.length],
+        difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
+        requiredCount: 2,
+        friendMode: true,
+        seed,
+      });
+      if (puzzle.requiredWords.length === 2) candidates.push({ seed, words: puzzle.requiredWords });
+    } catch {
+      // Skip seeds whose filtered vocabulary cannot form a connected two-word board.
+    }
+  }
+  expect(candidates).toHaveLength(2);
+  const setSeed = async (seed: number) => {
+    await page.evaluate((value) => {
+      Math.random = () => (value + 0.25) / 0x7fffffff;
+    }, seed);
+  };
+  const submitWord = async (word: string) => {
+    const first = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${word[0]}"]`);
+    const firstBox = await first.boundingBox();
+    if (!firstBox) throw new Error("First wheel letter is not visible: " + word[0]);
+    await page.mouse.move(firstBox.x + firstBox.width / 2, firstBox.y + firstBox.height / 2);
+    await page.mouse.down();
+    for (const letter of word.slice(1)) {
+      const tile = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${letter}"]`);
+      const bounds = await tile.boundingBox();
+      if (!bounds) throw new Error("Wheel letter is not visible: " + letter);
+      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { steps: 3 });
+    }
+    await page.mouse.up();
+  };
+
+  await page.goto("/");
+  await openModes(page);
+  await page.getByRole("button", { name: /^Play with Friend/ }).click();
+  await page.getByRole("radio", { name: /2 words/ }).click();
+  await setSeed(candidates[0].seed);
+  await page.getByRole("button", { name: "START MATCH" }).click();
+  await expect(page.locator(".arena-title")).toHaveText("PASS & PLAY");
+  await expect(page.getByRole("dialog", { name: "Pass the device" })).toBeVisible();
+  await page.getByRole("button", { name: "I'M READY" }).click();
+  await submitWord(candidates[0].words[0]);
+  await expect(page.getByRole("dialog", { name: "Pass the device" })).toBeVisible();
+  await page.getByRole("button", { name: "I'M READY" }).click();
+  await submitWord(candidates[0].words[1]);
+
+  const result = page.getByRole("alert").filter({ hasText: "MATCH COMPLETE" });
+  await expect(result).toBeVisible();
+  await expect(result.locator(".battle-side")).toHaveCount(2);
+  const previousPuzzle = await page.locator(".game-layout").getAttribute("data-puzzle-id");
+  await setSeed(candidates[1].seed);
+  await result.getByRole("button", { name: /^(REMATCH|PLAY AGAIN)$/ }).click();
+  await expect(page.getByRole("dialog", { name: "Pass the device" })).toBeVisible();
+  await expect(page.locator(".game-layout")).not.toHaveAttribute("data-puzzle-id", previousPuzzle ?? "");
+  await expect(page.locator(".progress-copy strong")).toHaveText("0/2");
 });
 
 
