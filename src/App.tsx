@@ -970,7 +970,7 @@ export default function App() {
     setTimerRemaining(undefined);
     setConfig(next);
   };
-  const completeTimer = (remainingSeconds: number, score: number, baseScore: number) => {
+  const completeTimer = (_remainingSeconds: number, score: number, baseScore: number) => {
     const playedLevel = config?.level ?? save.campaignLevel;
     const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore), winRun: save.winRun + 1 };
     persistSave(next);
