@@ -22,8 +22,10 @@ const json = (body: Record<string, unknown>, status: number): Response =>
 
 export async function onRequestGet({ request, env }: PagesContext): Promise<Response> {
   const origin = request.headers.get("Origin");
-  if (!origin || origin !== new URL(request.url).origin
-    || request.headers.get("Sec-Fetch-Site") === "cross-site") {
+  const fetchSite = request.headers.get("Sec-Fetch-Site");
+  if ((origin !== null && origin !== new URL(request.url).origin)
+    || (origin === null && fetchSite !== "same-origin")
+    || fetchSite === "cross-site") {
     return json({ error: "Forbidden" }, 403);
   }
 
@@ -35,6 +37,8 @@ export async function onRequestGet({ request, env }: PagesContext): Promise<Resp
   const accountSid = env.TWILIO_ACCOUNT_SID;
   const auth = btoa(`${accountSid}:${env.TWILIO_AUTH_TOKEN}`);
   let upstream: Response;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
   try {
     upstream = await fetch(
       `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(accountSid)}/Tokens.json`,
@@ -45,10 +49,13 @@ export async function onRequestGet({ request, env }: PagesContext): Promise<Resp
           "content-type": "application/x-www-form-urlencoded",
         },
         body: new URLSearchParams(),
+        signal: controller.signal,
       },
     );
   } catch {
     return json({ error: "TURN credential service unavailable" }, 502);
+  } finally {
+    clearTimeout(timeout);
   }
 
   if (!upstream.ok) return json({ error: "TURN credential service rejected the request" }, 502);
