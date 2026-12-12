@@ -400,12 +400,30 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       }
 
       const plan = createComputerTurnPlan(search, elapsed);
+      setComputerPath([]);
       for (const step of plan) {
         timers.push(window.setTimeout(() => {
           const active = battleRef.current;
           if (!active || active.phase !== "computer-turn") return;
-          const turnElapsed = window.performance.now() - computerTurnStartRef.current;
-          commitBattle(submitBattleWord(active, "computer", step.word, turnElapsed).state);
+          // Trace the actual wheel tiles in word order before submitting, just as a human drag does.
+          const available = [...gameRef.current.tiles];
+          const tilePath = [...step.word].map((letter) => {
+            const index = available.findIndex((tile) => tile.letter === letter);
+            return index < 0 ? null : available.splice(index, 1)[0].id;
+          }).filter((id): id is string => id !== null);
+          if (tilePath.length !== step.word.length) return;
+          tilePath.forEach((tileId, index) => {
+            timers.push(window.setTimeout(() => {
+              if (battleRef.current?.phase === "computer-turn") setComputerPath(tilePath.slice(0, index + 1));
+            }, index * 145));
+          });
+          timers.push(window.setTimeout(() => {
+            const current = battleRef.current;
+            if (!current || current.phase !== "computer-turn") return;
+            const turnElapsed = window.performance.now() - computerTurnStartRef.current;
+            commitBattle(submitBattleWord(current, "computer", step.word, turnElapsed).state);
+            timers.push(window.setTimeout(() => setComputerPath([]), 520));
+          }, tilePath.length * 145 + 100));
         }, Math.max(0, step.atMs - elapsed)));
       }
     };
@@ -507,15 +525,17 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [meaningOpen, setMeaningOpen] = useState(false);
   const wheelRef = useRef<HTMLDivElement>(null);
+  const [computerPath, setComputerPath] = useState<string[]>([]);
   const activePointerId = useRef<number | null>(null);
   const dragging = useRef(false);
   const pathRef = useRef<string[]>([]);
   const completedRef = useRef(false);
-  const currentWord = selected.map((id) => game.tiles.find((tile) => tile.id === id)?.letter ?? "").join("");
+  const currentWord = (battle?.phase === "computer-turn" ? computerPath : selected).map((id) => game.tiles.find((tile) => tile.id === id)?.letter ?? "").join("");
   const percent = Math.round((shownProgress.foundRequired.length / game.puzzle.requiredWords.length) * 100);
   const crossword = useMemo(() => buildCrosswordLayout(game.puzzle.requiredWords), [game.puzzle.requiredWords]);
   const wheelPositions = positions(game.tiles.length);
-  const selectedPath = selected.map((id) => {
+  const visiblePath = battle?.phase === "computer-turn" ? computerPath : selected;
+  const selectedPath = visiblePath.map((id) => {
     const index = game.tiles.findIndex((tile) => tile.id === id);
     const point = wheelPositions[index];
     return point ? `${Number.parseFloat(point.left)},${Number.parseFloat(point.top)}` : "";
@@ -783,7 +803,8 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
             {game.tiles.map((tile, index) => {
               const pos = wheelPositions[index];
               const active = selected.includes(tile.id);
-              return <button className={"letter-tile " + (active ? "active" : "")} style={{ left: pos.left, top: pos.top }} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
+              const computerActive = battle?.phase === "computer-turn" && computerPath.includes(tile.id);
+              return <button className={"letter-tile " + (active ? "active " : "") + (computerActive ? "computer-tracing" : "")} style={{ left: pos.left, top: pos.top }} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
                 onClick={(event) => {
                   if (event.detail !== 0 || boardLocked) return;
                   const next = [...pathRef.current, tile.id];
