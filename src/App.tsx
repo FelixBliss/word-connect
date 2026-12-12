@@ -453,7 +453,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const pathRef = useRef<string[]>([]);
   const completedRef = useRef(false);
   const currentWord = selected.map((id) => game.tiles.find((tile) => tile.id === id)?.letter ?? "").join("");
-  const percent = Math.round((game.foundRequired.length / game.puzzle.requiredWords.length) * 100);
+  const percent = Math.round((shownProgress.foundRequired.length / game.puzzle.requiredWords.length) * 100);
   const crossword = useMemo(() => buildCrosswordLayout(game.puzzle.requiredWords), [game.puzzle.requiredWords]);
   const wheelPositions = positions(game.tiles.length);
   const selectedPath = selected.map((id) => {
@@ -677,7 +677,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           {battle?.phase === "computer-turn" && <div className="battle-thinking" role="status"><i /><i /><i />Computer is thinking</div>}
         </section>
         <section className="word-panel crossword-panel">
-          <div className="section-heading">{config.mode === "timer" && <span className={"timer-chip" + (timeLeft <= 10 ? " low" : "")} aria-label={`Time left ${formatTime(timeLeft)}`}>{formatTime(timeLeft)}</span>}<span className="board-count">{game.foundRequired.length}/{game.puzzle.requiredWords.length} words</span><span className="bonus-chip" aria-label={"Bonus words found: " + game.foundBonus.length}>Bonus {game.foundBonus.length}</span></div>
+          <div className="section-heading">{config.mode === "timer" && <span className={"timer-chip" + (timeLeft <= 10 ? " low" : "")} aria-label={`Time left ${formatTime(timeLeft)}`}>{formatTime(timeLeft)}</span>}<span className="board-count">{shownProgress.foundRequired.length}/{game.puzzle.requiredWords.length} words</span><span className="bonus-chip" aria-label={"Bonus words found: " + shownProgress.foundBonus.length}>Bonus {shownProgress.foundBonus.length}</span></div>
           {crossword ? <div className="crossword-stage" aria-label="Interconnected word board. Shared letters are single junction tiles.">
             <div className="crossword-board" style={{ "--cols": crossword.width, "--rows": crossword.height } as CSSProperties}>
               {crossword.cells.map((cell) => {
