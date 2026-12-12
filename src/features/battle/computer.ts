@@ -11,7 +11,7 @@ export type ComputerProfile = {
 export const COMPUTER_PROFILES: Record<ComputerDifficulty, ComputerProfile> = {
   easy: { label: "Easy", searchBudgetMs: 1800, searchPauseMs: 420, candidateOrder: "short-first", openingMs: [2200, 3200], thinkMs: [2300, 3400] },
   medium: { label: "Medium", searchBudgetMs: 3400, searchPauseMs: 300, candidateOrder: "balanced", openingMs: [1800, 2700], thinkMs: [1900, 2900] },
-  hard: { label: "Hard", searchBudgetMs: 5700, searchPauseMs: 210, candidateOrder: "long-first", openingMs: [1400, 2200], thinkMs: [1500, 2400] },
+  hard: { label: "Hard", searchBudgetMs: 7000, searchPauseMs: 210, candidateOrder: "long-first", openingMs: [1400, 2200], thinkMs: [1500, 2400] },
 };
 export type PlannedSubmission = { word: string; atMs: number };
 export type ComputerTurnSearch = {
