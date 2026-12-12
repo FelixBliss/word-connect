@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { starterPuzzle } from "../../data/puzzles";
+import { createCampaignPuzzle } from "../puzzle/generator";
 import { classifyWord, submitTilePath, createGame } from "../../game/engine";
 import { closeBattleTurn, createBattle, resolveBattle, submitBattleWord } from "./battle";
 import { advanceComputerTurnSearch, createComputerTurnSearch, getComputerCampaignLevel, planComputerTurn } from "./computer";
@@ -86,6 +87,18 @@ describe("campaign-wide computer opponent", () => {
     for (let sample = 0; sample < 1000; sample++) levels.add(getComputerCampaignLevel(difficulty, () => sample / 1000));
     expect(Math.min(...levels)).toBe(1); expect(Math.max(...levels)).toBe(80); expect(levels.size).toBe(80);
   });
+  it("runs valid bounded opponent searches across all 80 campaign puzzles at every skill level", () => {
+    const difficulties = ["easy", "medium", "hard"] as const;
+    for (let level = 1; level <= 80; level++) {
+      const campaignPuzzle = createCampaignPuzzle(level);
+      for (const difficulty of difficulties) {
+        const plan = planComputerTurn(campaignPuzzle, difficulty, 15, level * 1000 + difficulties.indexOf(difficulty));
+        expect(plan.length, `level ${level} / ${difficulty} should find at least one candidate`).toBeGreaterThan(0);
+        expect(plan.every((step) => ["required", "bonus"].includes(classifyWord(campaignPuzzle, step.word, { required: [], bonus: [] }).status))).toBe(true);
+        expect(plan.every((step) => step.atMs >= 0 && step.atMs < 15000)).toBe(true);
+      }
+    }
+  }, 30000);
   it("searches words accepted by the same required/bonus validator as the player", () => {
     const plan = planComputerTurn(puzzle, "hard", 15, 1234);
     expect(plan.length).toBeGreaterThan(0);
