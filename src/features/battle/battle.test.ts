@@ -86,10 +86,10 @@ describe("campaign-wide computer opponent", () => {
     for (let sample = 0; sample < 1000; sample++) levels.add(getComputerCampaignLevel(difficulty, () => sample / 1000));
     expect(Math.min(...levels)).toBe(1); expect(Math.max(...levels)).toBe(80); expect(levels.size).toBe(80);
   });
-  it("uses only required answers from the selected puzzle", () => {
+  it("searches words accepted by the same required/bonus validator as the player", () => {
     const plan = planComputerTurn(puzzle, "hard", 15, 1234);
-    expect(plan.every((step) => puzzle.requiredWords.includes(step.word))).toBe(true);
-    expect(plan.every((step) => !puzzle.bonusWords.includes(step.word))).toBe(true);
+    expect(plan.length).toBeGreaterThan(0);
+    expect(plan.every((step) => ["required", "bonus"].includes(classifyWord(puzzle, step.word, { required: [], bonus: [] }).status))).toBe(true);
   });
   it("searches incrementally and stays within its bounded work budget", () => {
     const search = createComputerTurnSearch(sixAnswerPuzzle, "medium", 15, 321);
@@ -123,7 +123,6 @@ describe("campaign-wide computer opponent", () => {
     const plan = planComputerTurn(puzzle, "medium", 15, 777);
     let state = closeBattleTurn(createBattle(puzzle, 15));
     for (const step of plan) state = submitBattleWord(state, "computer", step.word, step.atMs).state;
-    expect(state.sides.computer.foundRequired).toEqual(plan.map((step) => step.word));
-    expect(state.sides.computer.foundBonus).toEqual([]);
+    expect([...state.sides.computer.foundRequired, ...state.sides.computer.foundBonus].sort()).toEqual(plan.map((step) => step.word).sort());
   });
 });
