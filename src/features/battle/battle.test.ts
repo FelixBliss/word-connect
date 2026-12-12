@@ -49,6 +49,24 @@ describe("Word Battle turn rules", () => {
     expect(state.sides.player.foundRequired).toEqual(["CARE"]);
     expect(state.sides.computer.foundRequired).toEqual(["RATE"]);
   });
+  it("continues alternating for multiple rounds until the required set is exhausted", () => {
+    const multiRoundPuzzle = { ...puzzle, requiredWords: ["CARE", "RATE", "TEAR", "RACE"] };
+    let state = createBattle(multiRoundPuzzle, 10);
+    const turns = [
+      ["player", "CARE"],
+      ["computer", "RATE"],
+      ["player", "TEAR"],
+      ["computer", "RACE"],
+    ] as const;
+    for (const [side, word] of turns) {
+      const result = submitBattleWord(state, side, word, 100);
+      expect(result.submission.status).toBe("accepted");
+      state = result.state;
+    }
+    expect(state.phase).toBe("finished");
+    expect(state.sides.player.foundRequired).toEqual(["CARE", "TEAR"]);
+    expect(state.sides.computer.foundRequired).toEqual(["RATE", "RACE"]);
+  });
   it("rejects a word already claimed by the other side", () => {
     let state = submitBattleWord(createBattle(puzzle, 15), "player", "CARE", 100).state;
     const repeat = submitBattleWord(state, "computer", "CARE", 100);
