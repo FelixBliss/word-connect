@@ -24,7 +24,7 @@ function lastSevenDays(completed: string[], today: string) {
 import { createGame, submitTilePath, updateTilePath, type GameState } from "./game/engine";
 import { createCampaignPuzzle, createPuzzle } from "./features/puzzle/generator";
 import { shuffleTiles } from "./features/puzzle/shuffle";
-import { closeBattleTurn, createBattle, submitBattleWord, turnMilliseconds, type BattleState, type BattleTurnSeconds } from "./features/battle/battle";
+import { closeBattleTurn, createBattle, getBattleProgress, submitBattleWord, turnMilliseconds, type BattleState, type BattleTurnSeconds } from "./features/battle/battle";
 import { advanceComputerTurnSearch, COMPUTER_PROFILES, createComputerTurnPlan, createComputerTurnSearch, getComputerCampaignLevel, type ComputerDifficulty } from "./features/battle/computer";
 import { BattleResult, BattleSetupScreen, MatchResult } from "./screens/BattleScreens";
 import { FriendSetupScreen, PassDeviceOverlay, type FriendSettings } from "./screens/FriendScreens";
@@ -538,8 +538,8 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
 
   // Board locks: during battle only the player's turn accepts input; otherwise the puzzle's completion locks it.
   const boardLocked = friend ? friend.phase !== "turn" || linkLost || (!!linkConfig && friend.active !== linkConfig.role) : battle ? !opponentReady || battle.phase !== "player-turn" : game.completed || timerLost;
-  const shownProgress = friend ? { foundRequired: sharedFound(friend).required, foundBonus: sharedFound(friend).bonus } : battle?.phase === "computer-turn"
-    ? battle.sides.computer
+  const shownProgress = friend ? { foundRequired: sharedFound(friend).required, foundBonus: sharedFound(friend).bonus } : battle
+    ? getBattleProgress(battle)
     : { foundRequired: game.foundRequired, foundBonus: game.foundBonus };
   const battleSeconds = battle && battle.phase !== "finished"
     ? Math.ceil(Math.max(0, (battle.phase === "computer-turn" ? computerTurnStartRef.current : playerTurnStartRef.current) + battleTurnMs - clock) / 1000)
