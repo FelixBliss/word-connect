@@ -82,3 +82,8 @@
 @keyframes battle-connect-spin { to { transform: rotate(360deg); } }
 @keyframes battle-connect-progress { from { transform: translateX(-110%); } to { transform: translateX(250%); } }
 @media (prefers-reduced-motion: reduce) { .battle-connection-avatar i,.battle-connection-track i { animation: none; } .battle-connection-track i { width: 100%; } }
+
+/* Computer opponent visibly traces each selected wheel tile in sequence. */
+.letter-tile.computer-tracing { z-index: 5; border-color: #c9c6ff; background: radial-gradient(circle at 35% 25%,#aaa4ff,#514b9e 72%); color: #fff; box-shadow: 0 0 0 4px rgba(201,198,255,.16),0 0 24px rgba(158,148,255,.8); transform: translate(-50%,-50%) scale(1.12); transition: left .14s ease,top .14s ease,transform .14s ease,box-shadow .14s ease; }
+.wheel-connect-path polyline { filter: drop-shadow(0 0 5px rgba(201,198,255,.95)); }
+@media (prefers-reduced-motion: reduce) { .letter-tile.computer-tracing { transition: none; } }
