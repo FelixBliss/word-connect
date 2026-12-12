@@ -641,6 +641,7 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
         progress: box(".progress-card"),
         stage,
         wheel,
+        wheelWidth: wheel ? wheel.right - wheel.left : 0,
         cellCount: cells.length,
         cellSizesPreserved,
         stageScrollable,
@@ -661,6 +662,7 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
     expect(insideViewport(report.progress), `${viewport.name} progress in view`).toBe(true);
     expect(insideViewport(report.stage), `${viewport.name} board in view`).toBe(true);
     expect(insideViewport(report.wheel), `${viewport.name} wheel in view`).toBe(true);
+    expect(report.wheelWidth, `${viewport.name} wheel stays compact at 170px maximum`).toBeLessThanOrEqual(171);
     expect(report.cellCount, `${viewport.name} board has cells`).toBeGreaterThan(0);
     expect(report.cellSizesPreserved, `${viewport.name} answer tiles remain 44px square`).toBe(true);
     expect(report.stageScrollable, `${viewport.name} board scrolls internally when required`).toBe(true);
