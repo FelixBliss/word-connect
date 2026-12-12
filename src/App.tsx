@@ -650,7 +650,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       setWrongRun(0);
     } else if (result.status === "not-found") {
       if (wrongRun + 1 >= WRONG_RUN) {
-        onCredits(-wrongPenalty(path.map((id) => game.tiles.find((tile) => tile.id === id)?.letter ?? "").join(""));
+        onCredits(-wrongPenalty(path.map((id) => game.tiles.find((tile) => tile.id === id)?.letter ?? "").join("")));
         setWrongRun(0);
       } else setWrongRun(wrongRun + 1);
     }
