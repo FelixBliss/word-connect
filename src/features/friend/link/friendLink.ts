@@ -18,11 +18,17 @@ type SdpPayload = { k: "offer" | "reply"; sdp: string };
 async function waitForIce(pc: RTCPeerConnection): Promise<void> {
   if (pc.iceGatheringState === "complete") return;
   await new Promise<void>((resolve, reject) => {
-    const timer = window.setTimeout(() => reject(new Error("Could not prepare the connection code. Check your network and try again.")), ICE_TIMEOUT_MS);
-    const done = () => {
-      if (pc.iceGatheringState !== "complete") return;
+    const cleanup = () => {
       window.clearTimeout(timer);
       pc.removeEventListener("icegatheringstatechange", done);
+    };
+    const timer = window.setTimeout(() => {
+      cleanup();
+      reject(new Error("Could not prepare the connection code. Check your network and try again."));
+    }, ICE_TIMEOUT_MS);
+    const done = () => {
+      if (pc.iceGatheringState !== "complete") return;
+      cleanup();
       resolve();
     };
     pc.addEventListener("icegatheringstatechange", done);
@@ -62,23 +68,33 @@ export class FriendLink {
   static async host(): Promise<{ link: FriendLink; code: string }> {
     const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
     const link = new FriendLink(pc);
-    link.attach(pc.createDataChannel("friend-link", { ordered: true }));
-    await pc.setLocalDescription(await pc.createOffer());
-    await waitForIce(pc);
-    const payload: SdpPayload = { k: "offer", sdp: pc.localDescription?.sdp ?? "" };
-    return { link, code: await packCode(JSON.stringify(payload)) };
+    try {
+      link.attach(pc.createDataChannel("friend-link", { ordered: true }));
+      await pc.setLocalDescription(await pc.createOffer());
+      await waitForIce(pc);
+      const payload: SdpPayload = { k: "offer", sdp: pc.localDescription?.sdp ?? "" };
+      return { link, code: await packCode(JSON.stringify(payload)) };
+    } catch (error) {
+      link.close();
+      throw error;
+    }
   }
 
   static async join(hostCode: string): Promise<{ link: FriendLink; code: string }> {
     const sdp = await readCode(hostCode, "offer");
     const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
     const link = new FriendLink(pc);
-    pc.ondatachannel = (event) => link.attach(event.channel);
-    await pc.setRemoteDescription({ type: "offer", sdp });
-    await pc.setLocalDescription(await pc.createAnswer());
-    await waitForIce(pc);
-    const payload: SdpPayload = { k: "reply", sdp: pc.localDescription?.sdp ?? "" };
-    return { link, code: await packCode(JSON.stringify(payload)) };
+    try {
+      pc.ondatachannel = (event) => link.attach(event.channel);
+      await pc.setRemoteDescription({ type: "offer", sdp });
+      await pc.setLocalDescription(await pc.createAnswer());
+      await waitForIce(pc);
+      const payload: SdpPayload = { k: "reply", sdp: pc.localDescription?.sdp ?? "" };
+      return { link, code: await packCode(JSON.stringify(payload)) };
+    } catch (error) {
+      link.close();
+      throw error;
+    }
   }
 
   async acceptReply(replyCode: string): Promise<void> {
