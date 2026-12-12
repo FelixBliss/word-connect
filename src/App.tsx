@@ -324,7 +324,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     setOpponentReady(false);
     setMessage("Connecting to computer…");
     const connection = window.setTimeout(() => {
-      playerTurnStartRef.current = window.performance.now();
+      const readyAt = window.performance.now();
+      playerTurnStartRef.current = readyAt;
+      setClock(readyAt);
       setOpponentReady(true);
       setMessage("Computer connected. Your turn — connect letters to find words.");
     }, 1800);
@@ -332,7 +334,11 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   }, [battleConfig?.difficulty, battleConfig?.turnSeconds]);
   const commitBattle = (next: BattleState) => {
     const previous = battleRef.current;
-    if (previous && previous.phase !== next.phase && next.phase === "computer-turn") computerTurnStartRef.current = window.performance.now();
+    if (previous && previous.phase !== next.phase && next.phase === "computer-turn") {
+      const turnStartedAt = window.performance.now();
+      computerTurnStartRef.current = turnStartedAt;
+      setClock(turnStartedAt);
+    }
     battleRef.current = next;
     setBattle(next);
   };
