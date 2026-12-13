@@ -197,7 +197,8 @@ test("campaign chapter one uses exactly three tiles and dynamic required-answer 
   await page.goto("/");
   await openCampaign(page);
   await expect(page.locator(".game-layout")).toHaveAttribute("aria-label", /MARKET.*BEGINNER/);
-  await expect(page.locator(".letter-tile")).toHaveCount(3);  await expect(page.locator(".progress-copy strong")).toHaveText(/^0\/\d+$/);
+  await expect(page.locator(".letter-tile")).toHaveCount(3);
+  await expect(page.locator(".progress-copy strong")).toHaveText(/^0\/\d+$/);
 });
 
 
@@ -595,7 +596,8 @@ test("long crossword layouts keep fixed tiles and scroll inside the board viewpo
     return {
       stageClientWidth: stage.clientWidth,
       stageScrollWidth: stage.scrollWidth,
-      stageOverflowX: getComputedStyle(stage).overflowX,      stageOverflowY: getComputedStyle(stage).overflowY,
+      stageOverflowX: getComputedStyle(stage).overflowX,
+      stageOverflowY: getComputedStyle(stage).overflowY,
       boardWidth: board?.getBoundingClientRect().width ?? 0,
       cellWidth: cell?.getBoundingClientRect().width ?? 0,
       documentWidth: document.documentElement.scrollWidth,
