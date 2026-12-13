@@ -4,7 +4,7 @@ import { parseLinkMessage } from "./protocol";
 
 describe("match codes", () => {
   it("round-trips a payload through a pasteable code", async () => {
-    const payload = JSON.stringify({ sdp: "v=0\r\no=- 123 2 IN IP4 127.0.0.1\r\n".repeat(20) });
+    const payload = JSON.stringify({ sdp: "v=0\\r\\no=- 123 2 IN IP4 127.0.0.1\\r\\n".repeat(20) });
     const code = await packCode(payload);
     expect(/^[zp][A-Za-z0-9_-]+$/.test(code)).toBe(true);
     expect(await unpackCode(code)).toBe(payload);
@@ -12,7 +12,7 @@ describe("match codes", () => {
 
   it("tolerates whitespace from copy and paste", async () => {
     const code = await packCode("hello friend");
-    expect(await unpackCode("  " + code.slice(0, 5) + "\n" + code.slice(5) + "  ")).toBe("hello friend");
+    expect(await unpackCode("  " + code.slice(0, 5) + "\\n" + code.slice(5) + "  ")).toBe("hello friend");
   });
 
   it("rejects text that is not a code", async () => {
@@ -42,6 +42,16 @@ describe("link messages", () => {
     expect(parseLinkMessage({ t: "word", word: "CARE", elapsedMs: Number.NaN })).toBeNull();
     expect(parseLinkMessage({ t: "word", word: "X".repeat(40), elapsedMs: 1 })).toBeNull();
     expect(parseLinkMessage({ t: "hello", name: "Y".repeat(30) })).toBeNull();
+  });
+
+  it("rejects malformed, oversized, and internally inconsistent match puzzles", () => {
+    const match = { t: "match", puzzle, turnSeconds: [10, 15], names: ["A", "B"], requiredCount: 2 };
+    expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, letters: ["C".repeat(1000000)] } })).toBeNull();
+    expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, requiredWords: ["CARE", "RACE", "TRACE"] } })).toBeNull();
+    expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, requiredWords: ["CARE", "CARE"] } })).toBeNull();
+    expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, bonusWords: Array(1001).fill("CARE") } })).toBeNull();
+    expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, seed: Number.NaN } })).toBeNull();
+    expect(parseLinkMessage({ ...match, requiredCount: 4 })).toBeNull();
   });
 
   it("rejects match messages with unsupported settings", () => {
