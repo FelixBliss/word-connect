@@ -6,7 +6,7 @@ import type { FriendRequiredCount, FriendTurnSettings } from "../friendMatch";
  * so a malformed message is ignored rather than applied to the match.
  */
 export type LinkMessage =
-  | { t: "hello"; name: string }
+  | { t: "hello"; name: string; turnSeconds: 10 | 15 }
   | { t: "match"; puzzle: PuzzleDefinition; turnSeconds: FriendTurnSettings; names: [string, string]; requiredCount: FriendRequiredCount }
   | { t: "word"; word: string; elapsedMs: number }
   | { t: "timeout" }
@@ -30,7 +30,7 @@ export function parseLinkMessage(raw: unknown): LinkMessage | null {
   if (!isRecord(raw) || typeof raw.t !== "string") return null;
   switch (raw.t) {
     case "hello":
-      return typeof raw.name === "string" && raw.name.length <= MAX_NAME ? { t: "hello", name: raw.name } : null;
+      return typeof raw.name === "string" && raw.name.length <= MAX_NAME && (raw.turnSeconds === 10 || raw.turnSeconds === 15) ? { t: "hello", name: raw.name, turnSeconds: raw.turnSeconds } : null;
     case "match": {
       const turns = raw.turnSeconds;
       const names = raw.names;
