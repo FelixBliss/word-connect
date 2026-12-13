@@ -716,7 +716,10 @@ test("Friend Link host setup exposes match configuration", async ({ page }) => {
   await page.getByRole("button", { name: /^Friend Link/i }).click();
   await expect(page.getByRole("heading", { name: "Play online by code" })).toBeVisible();
   await page.getByRole("button", { name: "HOST A MATCH" }).click();
-  await expect(page.getByText("Your turn length")).toBeVisible();
+  const hostTimer = page.getByRole("radiogroup", { name: "Your turn length" });
+  await expect(hostTimer.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
+  await hostTimer.getByRole("radio", { name: /15 seconds/ }).click();
+  await expect(hostTimer.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByText("Required words")).toBeVisible();
   await expect(page.getByRole("button", { name: "CREATE MATCH CODE" })).toBeEnabled();
 });
@@ -727,7 +730,10 @@ test("Friend Link guest setup accepts a host code", async ({ page }) => {
   await page.getByRole("button", { name: /^Friend Link/i }).click();
   await expect(page.getByRole("heading", { name: "Play online by code" })).toBeVisible();
   await page.getByRole("button", { name: "JOIN WITH A CODE" }).click();
-  await expect(page.getByRole("radiogroup", { name: "Your turn length" })).toBeVisible();
+  const guestTimer = page.getByRole("radiogroup", { name: "Your turn length" });
+  await expect(guestTimer.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
+  await guestTimer.getByRole("radio", { name: /15 seconds/ }).click();
+  await expect(guestTimer.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByLabel("Paste the host's code")).toBeVisible();
   await expect(page.getByRole("button", { name: "CREATE REPLY CODE" })).toBeDisabled();
 });
