@@ -194,7 +194,7 @@ describe("Friend Link code and message validation", () => {
       const code = await packCode(payload);
       expect(code[0]).toMatch(/[pz]/);
       expect(await unpackCode(code)).toBe(payload);
-      expect(await unpackCode(code.slice(0, 5) + " \\n " + code.slice(5))).toBe(payload);
+      expect(await unpackCode(code.slice(0, 5) + " \n " + code.slice(5))).toBe(payload);
     }
   });
 
