@@ -65,6 +65,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle }: {
   const [step, setStep] = useState<Step>("choose");
   const [name, setName] = useState("");
   const [turnSeconds, setTurnSeconds] = useState<FriendTurnSeconds>(10);
+  const [guestTurnSeconds, setGuestTurnSeconds] = useState<FriendTurnSeconds>(10);
   const [requiredCount, setRequiredCount] = useState<FriendRequiredCount>(DEFAULT_FRIEND_REQUIRED_COUNT);
   const [hostCode, setHostCode] = useState("");
   const [pastedHostCode, setPastedHostCode] = useState("");
@@ -104,20 +105,21 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle }: {
     try {
       await link.acceptReply(pastedReply);
       await link.waitForOpen();
-      const hello = await new Promise<string>((resolve, reject) => {
+      const hello = await new Promise<{ name: string; turnSeconds: FriendTurnSeconds }>((resolve, reject) => {
         const timer = window.setTimeout(() => reject(new Error("Your friend did not send their name. Try connecting again.")), 20000);
         const unsubscribe = link.onMessage((message) => {
           if (message.t !== "hello") return;
           window.clearTimeout(timer);
           unsubscribe();
-          resolve(message.name);
+          resolve({ name: message.name, turnSeconds: message.turnSeconds });
         });
       });
       const puzzle = makePuzzle(requiredCount);
-      const names: [string, string] = [cleanName(name, "Host"), cleanName(hello, "Friend")];
-      link.send({ t: "match", puzzle, turnSeconds: [turnSeconds, turnSeconds], names, requiredCount });
+      const names: [string, string] = [cleanName(name, "Host"), cleanName(hello.name, "Friend")];
+      const matchTurns: FriendTurnSettings = [turnSeconds, hello.turnSeconds];
+      link.send({ t: "match", puzzle, turnSeconds: matchTurns, names, requiredCount });
       finishedRef.current = true;
-      onReady({ link, role: 0, puzzle, turnSeconds: [turnSeconds, turnSeconds], names, requiredCount });
+      onReady({ link, role: 0, puzzle, turnSeconds: matchTurns, names, requiredCount });
     } catch (failure) { fail(failure); }
   };
 
@@ -130,7 +132,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle }: {
       setReplyCode(code);
       setStep("guest-reply");
       await link.waitForOpen();
-      link.send({ t: "hello", name: cleanName(name, "Friend") });
+      link.send({ t: "hello", name: cleanName(name, "Friend"), turnSeconds: guestTurnSeconds });
       const match = await new Promise<Extract<ReturnType<typeof parseLinkMessage>, { t: "match" }>>((resolve, reject) => {
         const timer = window.setTimeout(() => reject(new Error("The host did not start the match. Check the codes and try again.")), 30000);
         const unsubscribe = link.onMessage((message) => {
@@ -169,7 +171,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle }: {
             <input className="link-name" value={name} maxLength={12} placeholder="Host" onChange={(event) => setName(event.target.value)} />
           </fieldset>
           <fieldset className="battle-group">
-            <legend>Turn length (both players)</legend>
+            <legend>Your turn length</legend>
             <div className="battle-options" role="radiogroup" aria-label="Turn length">
               {FRIEND_TURN_OPTIONS.map((seconds) => (
                 <button key={seconds} type="button" role="radio" aria-checked={turnSeconds === seconds}
@@ -209,6 +211,17 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle }: {
           <fieldset className="battle-group">
             <legend>Your name</legend>
             <input className="link-name" value={name} maxLength={12} placeholder="Friend" onChange={(event) => setName(event.target.value)} />
+          </fieldset>
+          <fieldset className="battle-group">
+            <legend>Your turn length</legend>
+            <div className="battle-options" role="radiogroup" aria-label="Your turn length">
+              {FRIEND_TURN_OPTIONS.map((seconds) => (
+                <button key={seconds} type="button" role="radio" aria-checked={guestTurnSeconds === seconds}
+                  className={"battle-option" + (guestTurnSeconds === seconds ? " selected" : "")} onClick={() => setGuestTurnSeconds(seconds)}>
+                  <strong>{seconds} seconds</strong>
+                </button>
+              ))}
+            </div>
           </fieldset>
           <CodeBox label="Paste the host's code" value={pastedHostCode} onChange={setPastedHostCode} placeholder="Paste host code" />
           {error && <p className="battle-error" role="alert">{error}</p>}
