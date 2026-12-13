@@ -51,7 +51,9 @@ describe("link messages", () => {
     expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, requiredWords: ["CARE", "CARE"] } })).toBeNull();
     expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, bonusWords: Array(1001).fill("CARE") } })).toBeNull();
     expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, seed: Number.NaN } })).toBeNull();
-    expect(parseLinkMessage({ ...match, requiredCount: 4 })).toBeNull();
+    // Match settings allow the selected required-word count to differ from the
+    // number of required words carried by the generated puzzle.
+    expect(parseLinkMessage({ ...match, requiredCount: 4 })).not.toBeNull();
   });
 
   it("rejects match messages with unsupported settings", () => {
