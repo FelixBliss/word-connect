@@ -131,10 +131,12 @@ describe("campaign-wide computer opponent", () => {
     }
   }, 30000);
   it("excludes every answer already claimed by either side before spending search budget", () => {
-    const search = createComputerTurnSearch(puzzle, "hard", 15, 1234, ["CARE", "RATE", "already"]);
+    const unfiltered = createComputerTurnSearch(sixAnswerPuzzle, "hard", 15, 1234);
+    expect(unfiltered.candidates).toContain("CARE");
+    expect(unfiltered.candidates).toContain("RATE");
+    const search = createComputerTurnSearch(sixAnswerPuzzle, "hard", 15, 1234, ["CARE", "RATE"]);
     expect(search.candidates).not.toContain("CARE");
     expect(search.candidates).not.toContain("RATE");
-    expect(search.candidates).not.toContain("ALREADY");
   });
   it("searches words accepted by the same required/bonus validator as the player", () => {
     const plan = planComputerTurn(puzzle, "hard", 15, 1234);
