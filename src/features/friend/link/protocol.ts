@@ -14,16 +14,37 @@ export type LinkMessage =
 
 const MAX_NAME = 12;
 const MAX_WORD = 12;
+const MAX_WHEEL_LETTERS = 12;
+const MAX_BONUS_WORDS = 1000;
+const WORD_PATTERN = /^[A-Z]+$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function isWordList(value: unknown, maximum: number): value is string[] {
+  return Array.isArray(value)
+    && value.length <= maximum
+    && value.every((word) => typeof word === "string"
+      && word.length >= 3
+      && word.length <= MAX_WORD
+      && WORD_PATTERN.test(word));
+}
+
 function isPuzzleShape(value: unknown): value is PuzzleDefinition {
   if (!isRecord(value)) return false;
-  const strings = (list: unknown) => Array.isArray(list) && list.every((item) => typeof item === "string");
-  return strings(value.letters) && strings(value.requiredWords) && strings(value.bonusWords)
-    && Array.isArray(value.letters) && typeof value.seed === "number";
+  const letters = value.letters;
+  const requiredWords = value.requiredWords;
+  const bonusWords = value.bonusWords;
+  return Array.isArray(letters)
+    && letters.length >= 3
+    && letters.length <= MAX_WHEEL_LETTERS
+    && letters.every((letter) => typeof letter === "string" && /^[A-Z]$/.test(letter))
+    && isWordList(requiredWords, 6)
+    && requiredWords.length > 0
+    && new Set(requiredWords).size === requiredWords.length
+    && isWordList(bonusWords, MAX_BONUS_WORDS)
+    && Number.isSafeInteger(value.seed);
 }
 
 export function parseLinkMessage(raw: unknown): LinkMessage | null {
@@ -37,7 +58,7 @@ export function parseLinkMessage(raw: unknown): LinkMessage | null {
       if (!isPuzzleShape(raw.puzzle)) return null;
       if (!Array.isArray(turns) || turns.length !== 2 || !turns.every((seconds) => seconds === 10 || seconds === 15)) return null;
       if (!Array.isArray(names) || names.length !== 2 || !names.every((name) => typeof name === "string" && name.length <= MAX_NAME)) return null;
-      if (![2, 4, 6].includes(raw.requiredCount as number)) return null;
+      if (![2, 4, 6].includes(raw.requiredCount as number) || raw.puzzle.requiredWords.length !== raw.requiredCount) return null;
       return {
         t: "match",
         puzzle: raw.puzzle,
