@@ -820,11 +820,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         {battle && !opponentReady && <div className="battle-connection" role="status" aria-live="polite">
           <div className="battle-connection-card">
             <div className="battle-connection-avatar" aria-hidden="true"><span>CPU</span><i /></div>
-            <span className="battle-eyebrow">OPPONENT MATCHMAKING</span>
-            <strong>Connecting to computer</strong>
-            <p>Preparing your opponent and synchronising the puzzle.</p>
+            <span className="battle-eyebrow">GETTING READY</span>
+            <strong>Preparing match</strong>
             <div className="battle-connection-track" aria-hidden="true"><i /></div>
-            <small>LOCAL OPPONENT · NO INTERNET REQUIRED</small>
           </div>
         </div>}
         <section className="progress-card" aria-label="Puzzle progress">
