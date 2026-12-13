@@ -321,7 +321,7 @@ test("keeps the complete game arena inside a phone viewport without scrolling", 
 });
 
 
-test("opens and completes a turn-based computer battle while friend mode stays unavailable", async ({ page }) => {
+test("alternates one answer per turn in computer battle while friend mode stays unavailable", async ({ page }) => {
   test.setTimeout(45000);
   await page.goto("/");
   await openModes(page);
@@ -339,20 +339,37 @@ test("opens and completes a turn-based computer battle while friend mode stays u
   await page.getByRole("button", { name: "START MATCH" }).click();
 
   await expect(page.locator(".arena-title")).toContainText("VS COMPUTER");
-  await expect(page.locator(".game-layout")).toHaveAttribute("data-campaign-level", /^(?:[1-9]|1\d|20)$/);
+  await expect(page.locator(".battle-connection")).toBeVisible();
+  await expect(page.locator(".battle-connection")).toContainText("Connecting to computer");
+  await expect(page.locator(".battle-connection")).toContainText("LOCAL OPPONENT");
+  await expect(page.locator(".battle-connection")).toHaveCount(0, { timeout: 5000 });
+  await expect(page.locator(".game-layout")).toHaveAttribute("data-campaign-level", /^(?:[1-9]|[1-7]\d|80)$/);
   await expect(page.locator(".battle-turn")).toContainText("YOUR TURN");
   await expect(page.locator(".battle-turn")).toContainText("10s");
 
-  // Let the player's turn expire; the computer must then take its own turn and finish the match.
+  // Regression: pointer handlers are installed before the connection overlay closes;
+  // they must read live readiness state rather than retaining the initial false value.
+  const playerTiles = page.locator(".wheel-wrap .letter-tile");
+  const playerBoxes = await Promise.all([0, 1, 2].map((index) => playerTiles.nth(index).boundingBox()));
+  if (playerBoxes.some((box) => !box)) throw new Error("Expected visible computer-battle letter tiles");
+  const playerCenters = playerBoxes.map((box) => ({ x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 }));
+  await page.mouse.move(playerCenters[0].x, playerCenters[0].y);
+  await page.mouse.down();
+  await page.mouse.move(playerCenters[1].x, playerCenters[1].y, { steps: 4 });
+  await page.mouse.move(playerCenters[2].x, playerCenters[2].y, { steps: 4 });
+  await expect(page.locator(".letter-tile.active")).toHaveCount(3);
+  await page.mouse.up();
+  await expect(page.locator(".letter-tile.active")).toHaveCount(0);
+
+  // Let the player's turn expire. The computer gets one turn, then control returns to the player.
   await expect(page.locator(".battle-turn")).toContainText("COMPUTER", { timeout: 15000 });
   await expect(page.locator(".battle-thinking")).toBeVisible();
-  const resultPanel = page.getByRole("alert").filter({ hasText: "MATCH COMPLETE" });
-  await expect(resultPanel).toBeVisible({ timeout: 20000 });
-  await expect(resultPanel.getByRole("button", { name: "REMATCH" })).toBeVisible();
-  await expect(resultPanel.getByRole("button", { name: "BACK TO HOME" })).toBeVisible();
-  const computerResult = resultPanel.locator(".battle-side").nth(1);
-  await expect(computerResult.locator(".battle-words")).toBeVisible();
-  // An empty computer turn is a valid, intentionally calibrated outcome.
+  // The computer must visibly trace actual wheel tiles before its single answer is scored.
+  await expect(page.locator(".letter-tile.computer-tracing").first()).toBeVisible({ timeout: 15000 });
+  await expect(page.locator(".wheel-connect-path polyline")).toHaveAttribute("points", /,/);
+  await expect(page.locator(".battle-turn")).toContainText("YOUR TURN", { timeout: 15000 });
+  await expect(page.locator(".battle-turn")).toContainText("10s");
+  await expect(page.getByRole("alert").filter({ hasText: "MATCH COMPLETE" })).toHaveCount(0);
 
 });
 
@@ -396,12 +413,22 @@ test("Mercury level 20 uses the same four-tile, four-answer puzzle in Solo and T
 test("timer mode reaches the time-up state and offers retry and exit", async ({ page }) => {
   // Accelerate the first run, then pause the clock to verify retry restores the full budget.
   await page.addInitScript(() => {
-    const nativeSetInterval = window.setInterval.bind(window);
-    let accelerateTimer = true;
-    window.setInterval = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) =>
-      nativeSetInterval(handler, timeout === 1000 ? (accelerateTimer ? 5 : 60000) : timeout, ...args)) as typeof window.setInterval;
-    Object.assign(window, { setTimerAcceleration: (enabled: boolean) => { accelerateTimer = enabled; } });
+    const nativeNow = window.performance.now.bind(window.performance);
+    let accelerated = true;
+    let realOrigin = nativeNow();
+    let clockOrigin = realOrigin;
+    const clockNow = () => clockOrigin + (nativeNow() - realOrigin) * (accelerated ? 120 : 1);
+    Object.defineProperty(window.performance, "now", { configurable: true, value: clockNow });
+    Object.assign(window, {
+      setTimerAcceleration: (enabled: boolean) => {
+        clockOrigin = clockNow();
+        realOrigin = nativeNow();
+        accelerated = enabled;
+      },
+    });
   });
+  // Keep the splash deterministic; the test accelerates only the in-game clock.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await openModes(page);
   await page.getByRole("button", { name: /^timer/i }).click();
@@ -497,10 +524,13 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
   for (const word of candidates) {
     if (Number((await progress.innerText()).split("/")[0]) >= 2) break;
     if (await handoff.isVisible().catch(() => false)) await readyButton.click();
+    const beforeFound = Number((await progress.innerText()).split("/")[0]);
     await submitWord(word);
     await page.waitForTimeout(70);
     const found = Number((await progress.innerText()).split("/")[0]);
-    if (found === 1) {
+    // Only a newly accepted required answer passes the turn. Bonus words and
+    // rejected candidates leave the active player in the same turn.
+    if (found > beforeFound && found < 2) {
       await expect(handoff).toBeVisible();
       await readyButton.click();
     }
@@ -522,7 +552,7 @@ test("timer starts the selected level and Back returns to the level map", async 
   await page.addInitScript(() => {
     const nativeSetInterval = window.setInterval.bind(window);
     window.setInterval = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) =>
-      nativeSetInterval(handler, timeout === 1000 ? 60000 : timeout, ...args)) as typeof window.setInterval;
+      nativeSetInterval(handler, timeout === 100 ? 60000 : timeout, ...args)) as typeof window.setInterval;
   });
   await page.goto("/");
   await openModes(page);
@@ -613,9 +643,11 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
       const stageScrollable = !!stageElement && /auto|scroll/.test(getComputedStyle(stageElement).overflowX) && /auto|scroll/.test(getComputedStyle(stageElement).overflowY);
       const wheel = box(".wheel-wrap");
       const wheelTiles = [...document.querySelectorAll(".wheel-wrap .letter-tile")].map((tile) => tile.getBoundingClientRect());
-      const docks = [...document.querySelectorAll(".wheel-row .side-dock")].map((dock) => dock.getBoundingClientRect());
+      const dockElements = [...document.querySelectorAll<HTMLElement>(".wheel-row .side-dock")];
+      const docks = dockElements.map((dock) => dock.getBoundingClientRect());
+      const dockButtonCounts = dockElements.map((dock) => dock.querySelectorAll(".dock-btn").length);
       const wheelTilesInView = wheelTiles.every((rect) => rect.left >= 0 && rect.right <= window.innerWidth && rect.top >= 0 && rect.bottom <= window.innerHeight);
-      const controlsAboveWheel = !!wheel && docks.length === 2 && docks.every((rect) => rect.bottom <= wheel.top + 0.5);
+      const controlsOnBothSides = !!wheel && docks.length === 2 && docks[0].right <= wheel.left + 1 && docks[1].left >= wheel.right - 1;
       return {
         noScroll: document.documentElement.scrollHeight <= window.innerHeight + 1,
         header: box(".arena-topbar"),
@@ -623,13 +655,15 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
         progress: box(".progress-card"),
         stage,
         wheel,
+        wheelWidth: wheel ? wheel.right - wheel.left : 0,
         cellCount: cells.length,
         cellSizesPreserved,
         stageScrollable,
         wheelTileCount: wheelTiles.length,
         wheelTileMinWidth: Math.min(...wheelTiles.map((rect) => rect.width)),
         wheelTilesInView,
-        controlsAboveWheel,
+        controlsOnBothSides,
+        dockButtonCounts,
         viewportHeight: window.innerHeight,
         viewportWidth: window.innerWidth,
       };
@@ -642,13 +676,15 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
     expect(insideViewport(report.progress), `${viewport.name} progress in view`).toBe(true);
     expect(insideViewport(report.stage), `${viewport.name} board in view`).toBe(true);
     expect(insideViewport(report.wheel), `${viewport.name} wheel in view`).toBe(true);
+    expect(report.wheelWidth, `${viewport.name} wheel stays compact at 170px maximum`).toBeLessThanOrEqual(171);
     expect(report.cellCount, `${viewport.name} board has cells`).toBeGreaterThan(0);
     expect(report.cellSizesPreserved, `${viewport.name} answer tiles remain 44px square`).toBe(true);
     expect(report.stageScrollable, `${viewport.name} board scrolls internally when required`).toBe(true);
     expect(report.wheelTileCount, `${viewport.name} wheel has letter tiles`).toBeGreaterThan(0);
-    expect(report.wheelTileMinWidth, `${viewport.name} letter tiles keep their minimum 54px size`).toBeGreaterThanOrEqual(54);
+    expect(report.wheelTileMinWidth, `${viewport.name} wheel gems retain the 54px touch target`).toBeGreaterThanOrEqual(54);
     expect(report.wheelTilesInView, `${viewport.name} letter tiles remain inside the viewport`).toBe(true);
-    expect(report.controlsAboveWheel, `${viewport.name} controls reflow above the wheel`).toBe(true);
+    expect(report.controlsOnBothSides, `${viewport.name} keeps control docks on both sides of the wheel`).toBe(true);
+    expect(report.dockButtonCounts, `${viewport.name} keeps two buttons in each side dock`).toEqual([2, 2]);
   }
 });
 

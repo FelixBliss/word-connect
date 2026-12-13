@@ -1,61 +1,94 @@
-/* Keep wheel gems at a stable touch size; reflow controls instead of shrinking tiles. */
+/* Preserve the classic arena: answer board first, compact wheel below, two controls on each side. */
 .app-shell.arena-play .letter-tile {
-  width: clamp(54px, 21cqw, 64px);
-  font-size: clamp(26px, 9.5cqw, 31px);
+  width: 54px;
+  height: 54px;
+  font-size: 26px;
+}
+
+.app-shell.arena-play .wheel-row {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0 58px;
+  min-height: 0;
+}
+
+.app-shell.arena-play .side-dock {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 52px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-shell.arena-play .side-left { left: 0; }
+.app-shell.arena-play .side-right { right: 0; }
+
+.app-shell.arena-play .wheel-wrap {
+  width: min(100%, 26dvh, 170px);
+  min-width: 160px;
+  max-width: 170px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+
+.app-shell.arena-play .wheel-section {
+  flex: 0 0 auto;
+  padding: 5px 4px 4px;
+}
+
+.app-shell.arena-play .dock-btn {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
 }
 
 @media (max-width: 420px) {
   .app-shell.arena-play .wheel-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      "left right"
-      "wheel wheel";
-    align-items: center;
-    justify-items: center;
-    gap: 12px 8px;
-    padding: 0;
+    display: flex;
+    grid-template-areas: none;
+    grid-template-columns: none;
+    gap: 0;
+    padding: 0 54px;
   }
 
   .app-shell.arena-play .side-dock {
-    position: static;
-    width: 100%;
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    align-items: center;
-    gap: 10px;
+    position: absolute;
+    width: 48px;
+    top: 0;
+    bottom: 0;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
   }
 
-  .app-shell.arena-play .side-left { grid-area: left; }
-  .app-shell.arena-play .side-right { grid-area: right; }
+  .app-shell.arena-play .side-left { grid-area: auto; left: 0; }
+  .app-shell.arena-play .side-right { grid-area: auto; right: 0; }
 
   .app-shell.arena-play .wheel-wrap {
-    grid-area: wheel;
-    justify-self: center;
-    width: min(100%, 280px);
-    min-width: min(240px, 100%);
-    max-width: 280px;
-  }
-
-  .app-shell.arena-play .dock-btn {
-    flex: 0 0 48px;
-    width: 48px;
-    height: 48px;
+    grid-area: auto;
+    width: min(100%, 26dvh, 170px);
+    min-width: 160px;
+    max-width: 170px;
   }
 }
 
 @media (max-height: 640px) {
   .app-shell.arena-play .wheel-section {
-    padding-top: 6px;
-    padding-bottom: 6px;
-  }
-
-  .app-shell.arena-play .wheel-row {
-    row-gap: 8px;
+    padding-top: 3px;
+    padding-bottom: 3px;
   }
 
   .app-shell.arena-play .wheel-wrap {
-    width: min(100%, 240px);
+    width: 170px;
+    min-width: 160px;
+    max-width: 170px;
   }
+
+  .app-shell.arena-play .side-dock { gap: 4px; }
 }

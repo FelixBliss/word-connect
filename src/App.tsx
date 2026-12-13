@@ -24,7 +24,7 @@ function lastSevenDays(completed: string[], today: string) {
 import { createGame, submitTilePath, updateTilePath, type GameState } from "./game/engine";
 import { createCampaignPuzzle, createPuzzle } from "./features/puzzle/generator";
 import { shuffleTiles } from "./features/puzzle/shuffle";
-import { closeBattleTurn, createBattle, submitBattleWord, turnMilliseconds, type BattleState, type BattleTurnSeconds } from "./features/battle/battle";
+import { closeBattleTurn, createBattle, getBattleProgress, submitBattleWord, turnMilliseconds, type BattleState, type BattleTurnSeconds } from "./features/battle/battle";
 import { advanceComputerTurnSearch, COMPUTER_PROFILES, createComputerTurnPlan, createComputerTurnSearch, getComputerCampaignLevel, type ComputerDifficulty } from "./features/battle/computer";
 import { BattleResult, BattleSetupScreen, MatchResult } from "./screens/BattleScreens";
 import { FriendSetupScreen, PassDeviceOverlay, type FriendSettings } from "./screens/FriendScreens";
@@ -300,14 +300,18 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const [timerLost, setTimerLost] = useState(false);
   const timerLostRef = useRef(false);
   timerLostRef.current = timerLost;
+  const timerDeadlineRef = useRef(window.performance.now() + timerTotal * 1000);
   useEffect(() => {
     if (config.mode !== "timer" || game.completed || timerLost) return;
-    const id = window.setInterval(() => setTimeLeft((time) => Math.max(0, time - 1)), 1000);
+    const updateRemaining = () => {
+      const remaining = Math.max(0, Math.ceil((timerDeadlineRef.current - window.performance.now()) / 1000));
+      setTimeLeft(remaining);
+      if (remaining === 0) setTimerLost(true);
+    };
+    updateRemaining();
+    const id = window.setInterval(updateRemaining, 100);
     return () => window.clearInterval(id);
   }, [config.mode, game.completed, timerLost]);
-  useEffect(() => {
-    if (config.mode === "timer" && timeLeft === 0 && !game.completed) setTimerLost(true);
-  }, [config.mode, timeLeft, game.completed]);
   // Word Battle (Play with Computer). The player's words stay in `game`; `battle` owns turns and the computer's side.
   const battleConfig = config.mode === "computer" ? config.battle ?? null : null;
   const battleTurnMs = battleConfig ? turnMilliseconds(battleConfig.turnSeconds) : 0;
@@ -318,16 +322,38 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const computerTurnStartRef = useRef(0);
   const [clock, setClock] = useState(() => window.performance.now());
   const battlePhase = battle?.phase;
+  const [opponentReady, setOpponentReady] = useState(() => !battleConfig);
+  // Pointer handlers are registered once; keep readiness live so they don't retain the initial false value.
+  const opponentReadyRef = useRef(!battleConfig);
+  opponentReadyRef.current = opponentReady;
+  useEffect(() => {
+    if (!battleConfig) { setOpponentReady(true); return; }
+    setOpponentReady(false);
+    setMessage("Connecting to computer…");
+    const connection = window.setTimeout(() => {
+      const readyAt = window.performance.now();
+      playerTurnStartRef.current = readyAt;
+      setClock(readyAt);
+      setOpponentReady(true);
+      setMessage("Computer connected. Your turn — connect letters to find words.");
+    }, 1800);
+    return () => window.clearTimeout(connection);
+  }, [battleConfig?.difficulty, battleConfig?.turnSeconds]);
   const commitBattle = (next: BattleState) => {
     const previous = battleRef.current;
-    if (previous && previous.phase !== next.phase && next.phase === "computer-turn") computerTurnStartRef.current = window.performance.now();
+    if (previous && previous.phase !== next.phase) {
+      const turnStartedAt = window.performance.now();
+      if (next.phase === "computer-turn") computerTurnStartRef.current = turnStartedAt;
+      if (next.phase === "player-turn") playerTurnStartRef.current = turnStartedAt;
+      setClock(turnStartedAt);
+    }
     battleRef.current = next;
     setBattle(next);
   };
   const battleInputOpen = () => {
     const current = battleRef.current;
     if (!current) return !gameRef.current.completed;
-    return current.phase === "player-turn" && window.performance.now() - playerTurnStartRef.current < battleTurnMs;
+    return opponentReadyRef.current && current.phase === "player-turn" && window.performance.now() - playerTurnStartRef.current < battleTurnMs;
   };
   const closePlayerTurn = () => {
     const current = battleRef.current;
@@ -343,7 +369,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     }));
   };
   useEffect(() => {
-    if (!battleConfig || battlePhase === "finished") return;
+    if (!battleConfig || !opponentReady || battlePhase === "finished") return;
     const id = window.setInterval(() => {
       const now = window.performance.now();
       setClock(now);
@@ -352,7 +378,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     return () => window.clearInterval(id);
     // closePlayerTurn only reads refs and stable setters, so the interval is keyed by phase and turn length.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [battlePhase, battleTurnMs, !!battleConfig]);
+  }, [battlePhase, battleTurnMs, !!battleConfig, opponentReady]);
   useEffect(() => {
     if (!battleConfig || battlePhase !== "computer-turn") return;
     // Search only puzzle data, in small slices that yield to rendering between batches.
@@ -364,7 +390,10 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
 
     const closeAtDeadline = window.setTimeout(() => {
       const current = battleRef.current;
-      if (current?.phase === "computer-turn") commitBattle(closeBattleTurn(current));
+      if (current?.phase === "computer-turn") {
+        commitBattle(closeBattleTurn(current));
+        setMessage("Computer's time is up. Your turn.");
+      }
     }, turnMilliseconds(battleConfig.turnSeconds));
     timers.push(closeAtDeadline);
 
@@ -377,18 +406,47 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
 
       const complete = advanceComputerTurnSearch(search, 1, elapsed);
       if (!complete) {
-        searchTimer = window.setTimeout(searchSlice, 0);
+        searchTimer = window.setTimeout(searchSlice, search.profile.searchPauseMs);
         return;
       }
 
       const plan = createComputerTurnPlan(search, elapsed);
-      for (const step of plan) {
+      const active = battleRef.current;
+      const nextComputerStep = plan.find((candidate) =>
+        !active?.claimedRequired.includes(candidate.word) &&
+        !active?.claimedBonus.includes(candidate.word)
+      );
+      setComputerPath([]);
+      for (const computerStep of nextComputerStep ? [nextComputerStep] : []) {
         timers.push(window.setTimeout(() => {
           const active = battleRef.current;
           if (!active || active.phase !== "computer-turn") return;
-          const turnElapsed = window.performance.now() - computerTurnStartRef.current;
-          commitBattle(submitBattleWord(active, "computer", step.word, turnElapsed).state);
-        }, Math.max(0, step.atMs - elapsed)));
+          // Trace the actual wheel tiles in word order before submitting, just as a human drag does.
+          const available = [...gameRef.current.tiles];
+          const tilePath = [...computerStep.word].map((letter) => {
+            const index = available.findIndex((tile) => tile.letter === letter);
+            return index < 0 ? null : available.splice(index, 1)[0].id;
+          }).filter((id): id is string => id !== null);
+          if (tilePath.length !== computerStep.word.length) return;
+          tilePath.forEach((_, index) => {
+            timers.push(window.setTimeout(() => {
+              if (battleRef.current?.phase === "computer-turn") setComputerPath(tilePath.slice(0, index + 1));
+            }, index * 145));
+          });
+          timers.push(window.setTimeout(() => {
+            const current = battleRef.current;
+            if (!current || current.phase !== "computer-turn") return;
+            const turnElapsed = window.performance.now() - computerTurnStartRef.current;
+            const submission = submitBattleWord(current, "computer", computerStep.word, turnElapsed);
+            if (submission.submission.status === "accepted") {
+              commitBattle(submission.state);
+              setMessage(submission.state.phase === "finished"
+                ? "Computer found " + computerStep.word + ". Match complete."
+                : "Computer found " + computerStep.word + ". Your turn.");
+            }
+            timers.push(window.setTimeout(() => setComputerPath([]), 520));
+          }, tilePath.length * 145 + 100));
+        }, Math.max(0, computerStep.atMs - elapsed)));
       }
     };
 
@@ -479,9 +537,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   }, [linkConfig?.link]);
 
   // Board locks: during battle only the player's turn accepts input; otherwise the puzzle's completion locks it.
-  const boardLocked = friend ? friend.phase !== "turn" || linkLost || (!!linkConfig && friend.active !== linkConfig.role) : battle ? battle.phase !== "player-turn" : game.completed;
-  const shownProgress = friend ? { foundRequired: sharedFound(friend).required, foundBonus: sharedFound(friend).bonus } : battle?.phase === "computer-turn"
-    ? battle.sides.computer
+  const boardLocked = friend ? friend.phase !== "turn" || linkLost || (!!linkConfig && friend.active !== linkConfig.role) : battle ? !opponentReady || battle.phase !== "player-turn" : game.completed || timerLost;
+  const shownProgress = friend ? { foundRequired: sharedFound(friend).required, foundBonus: sharedFound(friend).bonus } : battle
+    ? getBattleProgress(battle)
     : { foundRequired: game.foundRequired, foundBonus: game.foundBonus };
   const battleSeconds = battle && battle.phase !== "finished"
     ? Math.ceil(Math.max(0, (battle.phase === "computer-turn" ? computerTurnStartRef.current : playerTurnStartRef.current) + battleTurnMs - clock) / 1000)
@@ -489,15 +547,17 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [meaningOpen, setMeaningOpen] = useState(false);
   const wheelRef = useRef<HTMLDivElement>(null);
+  const [computerPath, setComputerPath] = useState<string[]>([]);
   const activePointerId = useRef<number | null>(null);
   const dragging = useRef(false);
   const pathRef = useRef<string[]>([]);
   const completedRef = useRef(false);
-  const currentWord = selected.map((id) => game.tiles.find((tile) => tile.id === id)?.letter ?? "").join("");
+  const currentWord = (battle?.phase === "computer-turn" ? computerPath : selected).map((id) => game.tiles.find((tile) => tile.id === id)?.letter ?? "").join("");
   const percent = Math.round((shownProgress.foundRequired.length / game.puzzle.requiredWords.length) * 100);
   const crossword = useMemo(() => buildCrosswordLayout(game.puzzle.requiredWords), [game.puzzle.requiredWords]);
   const wheelPositions = positions(game.tiles.length);
-  const selectedPath = selected.map((id) => {
+  const visiblePath = battle?.phase === "computer-turn" ? computerPath : selected;
+  const selectedPath = visiblePath.map((id) => {
     const index = game.tiles.findIndex((tile) => tile.id === id);
     const point = wheelPositions[index];
     return point ? `${Number.parseFloat(point.left)},${Number.parseFloat(point.top)}` : "";
@@ -543,6 +603,13 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
 
   const finishWord = () => {
     if (!dragging.current || timerLostRef.current) return;
+    if (config.mode === "timer" && window.performance.now() >= timerDeadlineRef.current) {
+      setTimerLost(true);
+      dragging.current = false;
+      pathRef.current = [];
+      setSelected([]);
+      return;
+    }
     if (friendRef.current) {
       dragging.current = false;
       const path = pathRef.current;
@@ -557,6 +624,41 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     pathRef.current = [];
     setSelected([]);
     if (!path.length) return;
+    const battleCurrent = battleRef.current;
+    if (battleCurrent) {
+      const word = normalizeWord(path.map((id) => gameRef.current.tiles.find((tile) => tile.id === id)?.letter ?? "").join(""));
+      const elapsed = window.performance.now() - playerTurnStartRef.current;
+      const battleSubmission = submitBattleWord(battleCurrent, "player", word, elapsed);
+      if (battleSubmission.submission.status !== "accepted") {
+        setMessage(battleSubmission.submission.reason === "duplicate" ? word + " has already been claimed." :
+          battleSubmission.submission.reason === "turn-closed" ? "Time is up. Computer's turn." :
+          "That word is not available in this puzzle.");
+        playSfx("miss");
+        if (battleSubmission.submission.reason === "turn-closed") closePlayerTurn();
+        return;
+      }
+      const submitted = submitTilePath(gameRef.current, path);
+      const result = submitted.result;
+      if (result.status !== "required" && result.status !== "bonus") {
+        setMessage("That connection is not a valid answer.");
+        playSfx("miss");
+        return;
+      }
+      commitBattle(battleSubmission.state);
+      setGame(submitted.state);
+      onWordFound(result.word);
+      const coins = wordCredits(result.word, result.status);
+      onCredits(coins);
+      setEarnedCoins((total) => total + coins);
+      setWrongRun(0);
+      setLastFound(result.word);
+      setMessage(result.status === "required"
+        ? result.word + " discovered · +" + result.score + " points. " + (battleSubmission.state.phase === "finished" ? "Match complete." : battleSubmission.state.phase === "computer-turn" ? "Computer's turn." : "Your turn.")
+        : "Bonus " + result.word + " · +" + result.score + " points. Computer's turn.");
+      playSfx(result.status === "required" ? "found" : "bonus");
+      if (navigator.vibrate) navigator.vibrate(12);
+      return;
+    }
     const submitted = submitTilePath(gameRef.current, path);
     const result = submitted.result;
     if (result.status === "required" || result.status === "bonus") onWordFound(result.word);
@@ -566,7 +668,6 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       setEarnedCoins((total) => total + coins);
       setWrongRun(0);
     } else if (result.status === "not-found") {
-      // Every WRONG_RUN wrong guesses in a row costs the value of the last wrong word.
       if (wrongRun + 1 >= WRONG_RUN) {
         onCredits(-wrongPenalty(path.map((id) => game.tiles.find((tile) => tile.id === id)?.letter ?? "").join("")));
         setWrongRun(0);
@@ -574,9 +675,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     }
     if (result.status === "required") {
       setLastFound(result.word);
-      setMessage(result.completed
-        ? (battleRef.current ? "Every required word found. Keep searching for bonus words until time runs out." : "Every required word found. Level complete!")
-        : result.word + " discovered · +" + result.score + " points");
+      setMessage(result.completed ? "Every required word found. Level complete!" : result.word + " discovered · +" + result.score + " points");
       playSfx(result.completed ? "complete" : "found");
       if (navigator.vibrate) navigator.vibrate(result.completed ? [18, 35, 24] : 12);
     } else if (result.status === "bonus") {
@@ -599,6 +698,10 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   }, [game.completed]);
 
   const beginWord = (id: string) => {
+    if (timerLostRef.current || (config.mode === "timer" && window.performance.now() >= timerDeadlineRef.current)) {
+      if (config.mode === "timer") setTimerLost(true);
+      return;
+    }
     if (friendRef.current ? !friendInputOpen() : battleRef.current ? !battleInputOpen() : gameRef.current.completed) return;
     if (dragging.current) return;
     setLastFound("");
@@ -694,6 +797,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     setEarnedCoins(0);
     setTimerLost(false);
     setTimeLeft(timerTotal);
+    timerDeadlineRef.current = window.performance.now() + timerTotal * 1000;
     completedRef.current = false;
     setMessage("Puzzle reset. Find every required word.");
   };
@@ -711,11 +815,21 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       </header>
       <section className="game-layout" data-campaign-level={puzzle.campaignLevel} data-puzzle-id={puzzle.id} aria-label={config.mode + " " + game.puzzle.register.toUpperCase() + " " + game.puzzle.difficulty.toUpperCase()}>
         
+        {battle && !opponentReady && <div className="battle-connection" role="status" aria-live="polite">
+          <div className="battle-connection-card">
+            <div className="battle-connection-avatar" aria-hidden="true"><span>CPU</span><i /></div>
+            <span className="battle-eyebrow">OPPONENT MATCHMAKING</span>
+            <strong>Connecting to computer</strong>
+            <p>Preparing your opponent and synchronising the puzzle.</p>
+            <div className="battle-connection-track" aria-hidden="true"><i /></div>
+            <small>LOCAL OPPONENT · NO INTERNET REQUIRED</small>
+          </div>
+        </div>}
         <section className="progress-card" aria-label="Puzzle progress">
           <div className="progress-copy"><strong>{shownProgress.foundRequired.length}<i>/</i>{game.puzzle.requiredWords.length}</strong></div>
           <div className="progress-track"><span style={{ width: percent + "%" }} /></div>
           {friend && <div className="battle-score" aria-label={`${friend.players[0].name} ${friend.players[0].score} points, ${friend.players[1].name} ${friend.players[1].score} points`}><span>{friend.players[0].name} {friend.players[0].score}</span><span className="battle-turn" role="timer">{friend.phase === "finished" ? "FULL TIME" : friend.phase === "handoff" ? (linkConfig ? "WAITING FOR " : "PASS TO ") + friend.players[friend.active].name.toUpperCase() : friend.players[friend.active].name.toUpperCase() + " · " + friendSeconds + "s"}</span><span>{friend.players[1].name} {friend.players[1].score}</span></div>}
-          {battle && <div className="battle-score" aria-label={`You ${game.score} points, computer ${battle.sides.computer.score} points`}><span>YOU {game.score}</span><span className={"battle-turn" + (battle.phase === "computer-turn" ? " computer" : "")} role="timer" aria-label={battle.phase === "finished" ? "Match over" : `${battle.phase === "computer-turn" ? "Computer" : "Your"} time left ${battleSeconds} seconds`}>{battle.phase === "finished" ? "FULL TIME" : (battle.phase === "computer-turn" ? "COMPUTER" : "YOUR TURN") + " · " + battleSeconds + "s"}</span><span>CPU {battle.sides.computer.score}</span></div>}
+          {battle && <div className="battle-score" aria-label={`You ${game.score} points, computer ${battle.sides.computer.score} points`}><span>YOU {game.score}</span><span className={"battle-turn" + (battle.phase === "computer-turn" ? " computer" : "")} role="timer" aria-label={battle.phase === "finished" ? "Match over" : `${battle.phase === "computer-turn" ? "Computer" : "Your"} time left ${battleSeconds} seconds`}>{battle.phase === "finished" ? "FULL TIME" : !opponentReady ? "CONNECTING…" : (battle.phase === "computer-turn" ? "COMPUTER" : "YOUR TURN") + " · " + battleSeconds + "s"}</span><span>CPU {battle.sides.computer.score}</span></div>}
           {battle?.phase === "computer-turn" && <div className="battle-thinking" role="status"><i /><i /><i />Computer is thinking</div>}
         </section>
         <section className="word-panel crossword-panel">
@@ -755,7 +869,8 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
             {game.tiles.map((tile, index) => {
               const pos = wheelPositions[index];
               const active = selected.includes(tile.id);
-              return <button className={"letter-tile " + (active ? "active" : "")} style={{ left: pos.left, top: pos.top }} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
+              const computerActive = battle?.phase === "computer-turn" && computerPath.includes(tile.id);
+              return <button className={"letter-tile " + (active ? "active " : "") + (computerActive ? "computer-tracing" : "")} style={{ left: pos.left, top: pos.top }} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
                 onClick={(event) => {
                   if (event.detail !== 0 || boardLocked) return;
                   const next = [...pathRef.current, tile.id];
@@ -878,13 +993,13 @@ export default function App() {
     setTimerRemaining(undefined);
     setConfig(next);
   };
-  const completeTimer = (remainingSeconds: number, score: number, baseScore: number) => {
+  const completeTimer = (_remainingSeconds: number, score: number, baseScore: number) => {
     const playedLevel = config?.level ?? save.campaignLevel;
     const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore), winRun: save.winRun + 1 };
     persistSave(next);
     setSave(next);
-    if (remainingSeconds > 0 && playedLevel < 80) {
-      setTimerRemaining(remainingSeconds);
+    if (playedLevel < 80) {
+      setTimerRemaining(undefined);
       setConfig({ mode: "timer", level: playedLevel + 1 });
     } else {
       setTimerRemaining(undefined);
