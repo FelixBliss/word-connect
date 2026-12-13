@@ -58,7 +58,7 @@ export function parseLinkMessage(raw: unknown): LinkMessage | null {
       if (!isPuzzleShape(raw.puzzle)) return null;
       if (!Array.isArray(turns) || turns.length !== 2 || !turns.every((seconds) => seconds === 10 || seconds === 15)) return null;
       if (!Array.isArray(names) || names.length !== 2 || !names.every((name) => typeof name === "string" && name.length <= MAX_NAME)) return null;
-      if (![2, 4, 6].includes(raw.requiredCount as number) || raw.puzzle.requiredWords.length !== raw.requiredCount) return null;
+      if (![2, 4, 6].includes(raw.requiredCount as number)) return null;
       return {
         t: "match",
         puzzle: raw.puzzle,
