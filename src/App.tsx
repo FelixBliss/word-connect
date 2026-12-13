@@ -804,7 +804,21 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     setMessage("Puzzle reset. Find every required word.");
   };
   const curatedFoundEntry = lastFound ? wordIndex.get(lastFound) : undefined;
-  const foundMeanings = curatedFoundEntry ? [curatedFoundEntry.definition] : lastFound ? getWordDefinitions(lastFound) : [];
+  const [fallbackMeanings, setFallbackMeanings] = useState<string[]>([]);
+  useEffect(() => {
+    let active = true;
+    if (!meaningOpen || !lastFound || curatedFoundEntry) {
+      setFallbackMeanings([]);
+      return;
+    }
+    getWordDefinitions(lastFound).then((meanings) => {
+      if (active) setFallbackMeanings(meanings);
+    }).catch(() => {
+      if (active) setFallbackMeanings([]);
+    });
+    return () => { active = false; };
+  }, [meaningOpen, lastFound, curatedFoundEntry]);
+  const foundMeanings = curatedFoundEntry ? [curatedFoundEntry.definition] : fallbackMeanings;
   const foundEntry = lastFound ? { spelling: curatedFoundEntry?.spelling ?? lastFound, definition: foundMeanings[0] ?? "Meaning not yet available in the offline dictionary.", meanings: foundMeanings, example: curatedFoundEntry?.example ?? "" } : undefined;
 
   return (
@@ -1052,8 +1066,8 @@ export default function App() {
   const badgeStatus = BADGES.map((badge) => ({ id: badge.id, title: badge.title, description: badge.description, earned: save.badges.includes(badge.id) }));
   const foundWords: FoundWordEntry[] = save.foundWords.map((word) => {
     const entry = wordIndex.get(word);
-    const meanings = entry ? [entry.definition] : getWordDefinitions(word);
-    return { spelling: entry?.spelling ?? word, definition: meanings[0] ?? "Meaning not yet available in the offline dictionary.", meanings, example: entry?.example ?? "" };
+    const meanings = entry ? [entry.definition] : [];
+    return { spelling: entry?.spelling ?? word, definition: meanings[0] ?? "Open a word during gameplay to load its offline dictionary meaning.", meanings, example: entry?.example ?? "" };
   });
   if (showSplash) return <ConnectSplash onComplete={() => setShowSplash(false)} />;
   if (!config) return <>{toastEl}<HomeScreen completedDaily={save.completedDaily} credits={save.credits} badges={badgeStatus} missionCompleted={save.missionDates.includes(todayUtc())} foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} openLevelsOnMount={returnToLevels} initialLevelMode={returnToLevelsMode}  /></>;
