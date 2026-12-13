@@ -26,7 +26,8 @@ describe("link messages", () => {
   const puzzle = { letters: ["C", "A", "R", "E"], requiredWords: ["CARE", "RACE"], bonusWords: [], seed: 7 };
 
   it("accepts well-formed messages", () => {
-    expect(parseLinkMessage({ t: "hello", name: "Ama" })).toEqual({ t: "hello", name: "Ama" });
+    expect(parseLinkMessage({ t: "hello", name: "Ama", turnSeconds: 15 })).toEqual({ t: "hello", name: "Ama", turnSeconds: 15 });
+    expect(parseLinkMessage({ t: "hello", name: "Ama", turnSeconds: 12 })).toBeNull();
     expect(parseLinkMessage({ t: "word", word: "CARE", elapsedMs: 1200 })).toEqual({ t: "word", word: "CARE", elapsedMs: 1200 });
     expect(parseLinkMessage({ t: "timeout" })).toEqual({ t: "timeout" });
     expect(parseLinkMessage({ t: "match", puzzle, turnSeconds: [10, 15], names: ["A", "B"], requiredCount: 2 })).not.toBeNull();
