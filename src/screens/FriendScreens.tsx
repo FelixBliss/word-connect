@@ -4,9 +4,6 @@ import { FRIEND_REQUIRED_OPTIONS, FRIEND_TURN_OPTIONS, DEFAULT_FRIEND_REQUIRED_C
 
 export type FriendSettings = { turnSeconds: FriendTurnSettings; requiredCount: FriendRequiredCount; names: [string, string] };
 
-const TURN_NOTES: Record<FriendTurnSeconds, string> = { 10: "Quick turns", 15: "Relaxed turns" };
-const REQUIRED_NOTES: Record<FriendRequiredCount, string> = { 2: "Short match", 4: "Standard", 6: "Long match" };
-
 function cleanName(value: string, fallback: string): string {
   const trimmed = value.trim().slice(0, 12);
   return trimmed || fallback;
@@ -27,14 +24,14 @@ export function FriendSetupScreen({ onStart, onBack, error }: { onStart: (settin
       <fieldset className="battle-group">
         <legend>Players</legend>
         <div className="friend-names">
-          <label>Player 1<input value={names[0]} maxLength={12} placeholder="Player 1" onChange={(event) => setNames([event.target.value, names[1]])} /></label>
-          <label>Player 2<input value={names[1]} maxLength={12} placeholder="Player 2" onChange={(event) => setNames([names[0], event.target.value])} /></label>
+          <label>Player 1 name<input value={names[0]} maxLength={12} placeholder="Enter name" onChange={(event) => setNames([event.target.value, names[1]])} /></label>
+          <label>Player 2 name<input value={names[1]} maxLength={12} placeholder="Enter name" onChange={(event) => setNames([names[0], event.target.value])} /></label>
         </div>
       </fieldset>
 
       {([0, 1] as const).map((playerIndex) => (
         <fieldset className="battle-group" key={playerIndex}>
-          <legend>Player {playerIndex + 1} turn length</legend>
+          <legend>Player {playerIndex + 1} time</legend>
           <div className="battle-options" role="radiogroup" aria-label={`Player ${playerIndex + 1} turn length`}>
             {FRIEND_TURN_OPTIONS.map((seconds) => (
               <button key={seconds} type="button" role="radio" aria-checked={turnSeconds[playerIndex] === seconds}
@@ -45,7 +42,6 @@ export function FriendSetupScreen({ onStart, onBack, error }: { onStart: (settin
                   return next;
                 })}>
                 <strong>{seconds} seconds</strong>
-                <small>{TURN_NOTES[seconds]}</small>
               </button>
             ))}
           </div>
@@ -59,14 +55,12 @@ export function FriendSetupScreen({ onStart, onBack, error }: { onStart: (settin
             <button key={count} type="button" role="radio" aria-checked={requiredCount === count}
               className={"battle-option" + (requiredCount === count ? " selected" : "")} onClick={() => setRequiredCount(count)}>
               <strong>{count} words</strong>
-              <small>{REQUIRED_NOTES[count]}</small>
             </button>
           ))}
         </div>
       </fieldset>
 
       {error && <p className="battle-error" role="alert">{error}</p>}
-      <p className="battle-note">Take turns on one device. A required word passes the turn. Bonus words keep it. Equal scores start a rematch.</p>
       <button type="button" className="battle-start" onClick={() => onStart({
         turnSeconds,
         requiredCount,
