@@ -28,12 +28,14 @@ function between(random: () => number, [min, max]: readonly [number, number]): n
 export function getComputerCampaignLevel(_difficulty: ComputerDifficulty, random: () => number = Math.random): number {
   return 1 + Math.min(79, Math.floor(Math.max(0, Math.min(0.999999999, random())) * 80));
 }
-function eligibleCandidates(puzzle: PuzzleDefinition): string[] {
+function eligibleCandidates(puzzle: PuzzleDefinition, claimedWords: readonly string[] = []): string[] {
   // Campaign bonusWords omits familiar commonWords because those words are
   // normally selected as required answers. Re-add that shared curated set so
   // the opponent searches the same eligible dictionary as the player.
   const pool = new Set([...puzzle.bonusWords, ...commonWords]);
+  const claimed = new Set(claimedWords.map((word) => word.trim().toUpperCase()));
   return [...pool].filter((word) => {
+    if (claimed.has(word.toUpperCase())) return false;
     const result = classifyWord(puzzle, word, { required: [], bonus: [] });
     return result.status === "required" || result.status === "bonus";
   });
@@ -52,10 +54,16 @@ function rankCandidates(words: readonly string[], profile: ComputerProfile, rand
   });
   return ranked.map(({ word }) => word);
 }
-export function createComputerTurnSearch(puzzle: PuzzleDefinition, difficulty: ComputerDifficulty, turnSeconds: BattleTurnSeconds, matchSeed = puzzle.seed): ComputerTurnSearch {
+export function createComputerTurnSearch(
+  puzzle: PuzzleDefinition,
+  difficulty: ComputerDifficulty,
+  turnSeconds: BattleTurnSeconds,
+  matchSeed = puzzle.seed,
+  claimedWords: readonly string[] = [],
+): ComputerTurnSearch {
   const random = mulberry32((puzzle.seed ^ matchSeed ^ (difficulty === "easy" ? 0x13579bdf : difficulty === "medium" ? 0x2468ace0 : 0x5f3759df) ^ turnSeconds) >>> 0);
   const profile = COMPUTER_PROFILES[difficulty];
-  return { puzzle, difficulty, turnSeconds, profile, matchSeed: matchSeed >>> 0, candidates: rankCandidates(eligibleCandidates(puzzle), profile, random), cursor: 0, examined: 0, searchCostMs: 0, selectedWords: [], done: false, random };
+  return { puzzle, difficulty, turnSeconds, profile, matchSeed: matchSeed >>> 0, candidates: rankCandidates(eligibleCandidates(puzzle, claimedWords), profile, random), cursor: 0, examined: 0, searchCostMs: 0, selectedWords: [], done: false, random };
 }
 /** Incremental, deterministic, deadline-bounded search; no player discoveries or private state. */
 export function advanceComputerTurnSearch(search: ComputerTurnSearch, maxCandidates: number, elapsedMs: number): boolean {
