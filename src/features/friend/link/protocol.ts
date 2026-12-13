@@ -31,6 +31,17 @@ function isWordList(value: unknown, maximum: number): value is string[] {
       && WORD_PATTERN.test(word));
 }
 
+function canBuildWord(word: string, letters: string[]): boolean {
+  const available = new Map<string, number>();
+  for (const letter of letters) available.set(letter, (available.get(letter) ?? 0) + 1);
+  for (const letter of word) {
+    const count = available.get(letter) ?? 0;
+    if (count === 0) return false;
+    available.set(letter, count - 1);
+  }
+  return true;
+}
+
 function isPuzzleShape(value: unknown): value is PuzzleDefinition {
   if (!isRecord(value)) return false;
   const letters = value.letters;
@@ -44,6 +55,8 @@ function isPuzzleShape(value: unknown): value is PuzzleDefinition {
     && requiredWords.length > 0
     && new Set(requiredWords).size === requiredWords.length
     && isWordList(bonusWords, MAX_BONUS_WORDS)
+    && requiredWords.every((word) => canBuildWord(word, letters))
+    && bonusWords.every((word) => canBuildWord(word, letters))
     && Number.isSafeInteger(value.seed);
 }
 
