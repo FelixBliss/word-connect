@@ -1,6 +1,6 @@
 import { useState } from "react";
 import "./battle.css";
-import { FRIEND_REQUIRED_OPTIONS, FRIEND_TURN_OPTIONS, DEFAULT_FRIEND_REQUIRED_COUNT, DEFAULT_FRIEND_TURN_SECONDS, type FriendRequiredCount, type FriendTurnSettings, type FriendTurnSeconds } from "../features/friend/friendMatch";
+import { FRIEND_REQUIRED_OPTIONS, FRIEND_TURN_OPTIONS, DEFAULT_FRIEND_REQUIRED_COUNT, DEFAULT_FRIEND_TURN_SECONDS, type FriendRequiredCount, type FriendTurnSettings } from "../features/friend/friendMatch";
 
 export type FriendSettings = { turnSeconds: FriendTurnSettings; requiredCount: FriendRequiredCount; names: [string, string] };
 
