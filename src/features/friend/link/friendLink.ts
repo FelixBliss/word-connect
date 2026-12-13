@@ -61,7 +61,9 @@ export class FriendLink {
   private constructor(pc: RTCPeerConnection) {
     this.pc = pc;
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === "failed" || pc.connectionState === "closed" || pc.connectionState === "disconnected") this.notifyClosed();
+      // ICE can briefly report `disconnected` while a mobile network changes. Let the
+      // data-channel heartbeat decide whether that interruption becomes a real loss.
+      if (pc.connectionState === "failed" || pc.connectionState === "closed") this.notifyClosed();
     };
   }
 
