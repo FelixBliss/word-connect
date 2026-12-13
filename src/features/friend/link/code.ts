@@ -38,7 +38,7 @@ export async function packCode(payload: string): Promise<string> {
 
 /** Reverses packCode. Returns null for anything that is not a valid code. */
 export async function unpackCode(code: string): Promise<string | null> {
-  const trimmed = code.trim().replace(/\s+/g, "");
+  const trimmed = code.trim().replace(/\\[rn]/g, "").replace(/\s+/g, "");
   if (!trimmed) return null;
   try {
     if (trimmed[0] === "p") return new TextDecoder().decode(fromBase64Url(trimmed.slice(1)));
