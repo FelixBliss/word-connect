@@ -172,7 +172,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle }: {
           </fieldset>
           <fieldset className="battle-group">
             <legend>Your turn length</legend>
-            <div className="battle-options" role="radiogroup" aria-label="Turn length">
+            <div className="battle-options" role="radiogroup" aria-label="Your turn length">
               {FRIEND_TURN_OPTIONS.map((seconds) => (
                 <button key={seconds} type="button" role="radio" aria-checked={turnSeconds === seconds}
                   className={"battle-option" + (turnSeconds === seconds ? " selected" : "")} onClick={() => setTurnSeconds(seconds)}>
