@@ -382,7 +382,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   useEffect(() => {
     if (!battleConfig || battlePhase !== "computer-turn") return;
     // Search only puzzle data, in small slices that yield to rendering between batches.
-    const search = createComputerTurnSearch(puzzle, battleConfig.difficulty, battleConfig.turnSeconds, computerMatchSeedRef.current);
+    const currentBattle = battleRef.current;
+    const claimedWords = currentBattle ? [...currentBattle.claimedRequired, ...currentBattle.claimedBonus] : [];
+    const search = createComputerTurnSearch(puzzle, battleConfig.difficulty, battleConfig.turnSeconds, computerMatchSeedRef.current, claimedWords);
     const timers: number[] = [];
     let searchTimer = 0;
     let cancelled = false;
