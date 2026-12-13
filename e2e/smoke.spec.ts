@@ -197,8 +197,7 @@ test("campaign chapter one uses exactly three tiles and dynamic required-answer 
   await page.goto("/");
   await openCampaign(page);
   await expect(page.locator(".game-layout")).toHaveAttribute("aria-label", /MARKET.*BEGINNER/);
-  await expect(page.locator(".letter-tile")).toHaveCount(3);
-  await expect(page.locator(".progress-copy strong")).toHaveText(/^0\/\d+$/);
+  await expect(page.locator(".letter-tile")).toHaveCount(3);  await expect(page.locator(".progress-copy strong")).toHaveText(/^0\/\d+$/);
 });
 
 
@@ -340,8 +339,8 @@ test("alternates one answer per turn in computer battle while friend mode stays 
 
   await expect(page.locator(".arena-title")).toContainText("VS COMPUTER");
   await expect(page.locator(".battle-connection")).toBeVisible();
-  await expect(page.locator(".battle-connection")).toContainText("Connecting to computer");
-  await expect(page.locator(".battle-connection")).toContainText("LOCAL OPPONENT");
+  await expect(page.locator(".battle-connection")).toContainText("GETTING READY");
+  await expect(page.locator(".battle-connection")).toContainText("Preparing match");
   await expect(page.locator(".battle-connection")).toHaveCount(0, { timeout: 5000 });
   await expect(page.locator(".game-layout")).toHaveAttribute("data-campaign-level", /^(?:[1-9]|[1-7]\d|80)$/);
   await expect(page.locator(".battle-turn")).toContainText("YOUR TURN");
@@ -398,7 +397,6 @@ test("Mercury level 20 uses the same four-tile, four-answer puzzle in Solo and T
   await expect(page.locator(".progress-copy strong")).toHaveText("0/4");
   expect(soloPuzzleId).toBe("campaign-20");
   expect(soloLetters).toHaveLength(4);
-
   await page.getByRole("button", { name: /back to home/i }).click();
   await openModes(page);
   await page.getByRole("button", { name: /^Timer/i }).click();
@@ -597,8 +595,7 @@ test("long crossword layouts keep fixed tiles and scroll inside the board viewpo
     return {
       stageClientWidth: stage.clientWidth,
       stageScrollWidth: stage.scrollWidth,
-      stageOverflowX: getComputedStyle(stage).overflowX,
-      stageOverflowY: getComputedStyle(stage).overflowY,
+      stageOverflowX: getComputedStyle(stage).overflowX,      stageOverflowY: getComputedStyle(stage).overflowY,
       boardWidth: board?.getBoundingClientRect().width ?? 0,
       cellWidth: cell?.getBoundingClientRect().width ?? 0,
       documentWidth: document.documentElement.scrollWidth,
