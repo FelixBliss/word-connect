@@ -492,7 +492,11 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       if (current?.phase === "turn" && now - friendTurnStartRef.current >= friendTurnMs) {
         const next = closeFriendTurn(current);
         commitFriend(next);
-        linkConfig?.link.send({ t: "timeout" });
+        if (linkConfig && !linkConfig.link.send({ t: "timeout" })) {
+          setLinkLost(true);
+          setMessage("Your friend disconnected.");
+          return;
+        }
         setMessage("Time is up. " + next.players[next.active].name + " to play.");
         playSfx("miss");
       }
@@ -519,7 +523,11 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         return;
       }
       if (message.t === "word") {
-        const { match, submission } = submitFriendWord(current, normalizeWord(message.word), message.elapsedMs);
+        // Never trust the peer's elapsedMs for deadline enforcement: a modified client
+        // could send zero after its timer expires. Measure against this device's
+        // synchronized start of the remote player's turn instead.
+        const receivedElapsedMs = Math.max(0, window.performance.now() - friendTurnStartRef.current);
+        const { match, submission } = submitFriendWord(current, normalizeWord(message.word), receivedElapsedMs);
         commitFriend(match);
         if (submission.status === "accepted") {
           const speaker = current.players[current.active].name;
@@ -580,7 +588,11 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     const word = normalizeWord(letters);
     const { match, submission } = submitFriendWord(current, word, elapsed);
     commitFriend(match);
-    if (submission.status === "accepted") linkConfig?.link.send({ t: "word", word, elapsedMs: elapsed });
+    if (submission.status === "accepted" && linkConfig && !linkConfig.link.send({ t: "word", word, elapsedMs: elapsed })) {
+      setLinkLost(true);
+      setMessage("Your friend disconnected.");
+      return;
+    }
     const speaker = current.players[current.active].name;
     const next = match.players[match.active].name;
     if (submission.status === "accepted") {
