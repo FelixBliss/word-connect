@@ -208,7 +208,7 @@ describe("Friend Link code and message validation", () => {
   it("validates independent player turn settings in match messages", () => {
     const valid = {
       t: "match",
-      puzzle,
+      puzzle: { ...puzzle, friendMode: true },
       turnSeconds: [10, 15],
       names: ["Ama", "Kojo"],
       requiredCount: 4,
