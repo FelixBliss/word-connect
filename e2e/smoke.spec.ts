@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createPuzzle } from "../src/features/puzzle/generator";
+
 
 // The animated splash runs before the home screen becomes interactive.
 async function waitForHome(page: import("@playwright/test").Page) {
@@ -513,17 +513,16 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
   const puzzleId = await page.locator(".game-layout").getAttribute("data-puzzle-id");
   const seedMatch = puzzleId?.match(/^puzzle-(\d+)$/);
   if (!seedMatch) throw new Error("Could not recover the deterministic Friend puzzle seed: " + puzzleId);
-  const puzzle = createPuzzle({
-    register,
-    difficulty,
-    requiredCount: 2,
-    friendMode: true,
-    seed: Number(seedMatch[1]),
-  });
-  expect(puzzle.requiredWords).toHaveLength(2);
+  // Resolve the same generated puzzle through Vite in the browser. The browser
+  // can load the offline lexicon text module; Node's Playwright runner cannot.
+  const requiredWords = await page.evaluate(async ({ register, difficulty, seed }) => {
+    const { createPuzzle } = await import("/src/features/puzzle/generator.ts");
+    return createPuzzle({ register, difficulty, requiredCount: 2, friendMode: true, seed }).requiredWords;
+  }, { register, difficulty, seed: Number(seedMatch[1]) });
+  expect(requiredWords).toHaveLength(2);
 
   await readyButton.click();
-  for (const [index, word] of puzzle.requiredWords.entries()) {
+  for (const [index, word] of requiredWords.entries()) {
     if (index > 0) {
       await expect(handoff).toBeVisible();
       await readyButton.click();
