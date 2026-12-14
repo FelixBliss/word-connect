@@ -22,7 +22,8 @@ function lastSevenDays(completed: string[], today: string) {
   });
 }
 import { createGame, submitTilePath, updateTilePath, type GameState } from "./game/engine";
-import { createCampaignPuzzle, createPuzzle } from "./features/puzzle/generator";
+import { createCampaignPuzzle } from "./features/puzzle/generator";
+import { levelSpec } from "./features/modes/levels";
 import { shuffleTiles } from "./features/puzzle/shuffle";
 import { closeBattleTurn, createBattle, getBattleProgress, submitBattleWord, turnMilliseconds, type BattleState, type BattleTurnSeconds } from "./features/battle/battle";
 import { advanceComputerTurnSearch, COMPUTER_PROFILES, createComputerTurnPlan, createComputerTurnSearch, getComputerCampaignLevel, type ComputerDifficulty } from "./features/battle/computer";
@@ -50,8 +51,6 @@ type FriendConfig = FriendSettings & { puzzle?: PuzzleDefinition };
 type BattleConfig = { difficulty: ComputerDifficulty; turnSeconds: BattleTurnSeconds };
 type GameConfig = { mode: PlayMode; battle?: BattleConfig; friend?: FriendConfig; link?: LinkConfig; level?: number; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5 | 6; requiredCount?: 3 | 4 | 5 | 6 | 7 };
 type HomePanel = "modes" | "battle" | "friend" | "link" | "levels" | "words" | "daily" | "rewards" | "settings" | null;
-const registers: VocabularyRegister[] = ["General", "Medical", "School", "Market"];
-const difficulties: Difficulty[] = ["Beginner", "Intermediate", "Advanced", "Expert"];
 const wordIndex = buildVocabularyIndex(vocabulary);
 
 function loadSave(): SaveData {
@@ -70,37 +69,17 @@ function hashSeed(value: string): number {
   return hash >>> 0;
 }
 
-function createSoloPuzzle(options: Parameters<typeof createPuzzle>[0]) {
-  const requestedCount = Math.max(3, Math.min(options.requiredCount ?? 3, 7));
-  let lastError: unknown;
-  for (let count = requestedCount; count >= 3; count--) {
-    try {
-      return createPuzzle({ ...options, requiredCount: count });
-    } catch (error) {
-      lastError = error;
-    }
-  }
-  throw lastError instanceof Error ? lastError : new Error("Unable to generate a valid solo puzzle.");
-}
-
-// Play with Friend uses the chosen even required count (2, 4 or 6). Retry seeds if generation fails.
+// Every non-Solo mode reuses an existing Solo campaign question. No mode is allowed
+// to construct a new wheel or answer set independently. Friend modes select only
+// campaign questions whose approved Solo answer count matches the chosen match length.
 function friendPuzzle(requiredCount: FriendRequiredCount) {
-  let lastError: unknown;
-  for (let attempt = 0; attempt < 12; attempt++) {
-    const seed = (Math.random() * 0x7fffffff) >>> 0;
-    try {
-      return createPuzzle({
-        register: registers[Math.floor(seed / 7) % registers.length],
-        difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
-        requiredCount,
-        friendMode: true,
-        seed,
-      });
-    } catch (error) {
-      lastError = error;
-    }
-  }
-  throw lastError instanceof Error ? lastError : new Error("Unable to generate a friend puzzle.");
+  const eligibleLevels = Array.from({ length: 80 }, (_, index) => index + 1)
+    .filter((candidate) => levelSpec(candidate).requiredCount === requiredCount);
+  if (eligibleLevels.length === 0) throw new Error("No Solo question exists for this Friend match length.");
+  const selected = eligibleLevels[Math.floor(Math.random() * eligibleLevels.length)];
+  const soloQuestion = createCampaignPuzzle(selected);
+  if (soloQuestion.letters.length > 6) throw new Error("Solo question exceeds the six-letter wheel limit.");
+  return { ...soloQuestion, friendMode: true };
 }
 
 function puzzleFor(config: GameConfig, level: number) {
@@ -113,12 +92,8 @@ function puzzleFor(config: GameConfig, level: number) {
   if (config.mode === "daily") {
     const date = new Date().toISOString().slice(0, 10);
     const seed = hashSeed("word-connect-daily-" + date);
-    return createSoloPuzzle({
-      register: registers[Math.floor(seed / 7) % registers.length],
-      difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
-      requiredCount: 3 + (seed % 5),
-      seed,
-    });
+    // Daily is a scheduled selection from Solo's approved 80-question bank.
+    return createCampaignPuzzle(1 + (seed % 80));
   }
   // Campaign and Timer intentionally reuse the same deterministic 80-level puzzle.
   return createCampaignPuzzle(level);
