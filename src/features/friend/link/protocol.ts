@@ -47,7 +47,12 @@ function isPuzzleShape(value: unknown): value is PuzzleDefinition {
   const letters = value.letters;
   const requiredWords = value.requiredWords;
   const bonusWords = value.bonusWords;
-  return Array.isArray(letters)
+  return typeof value.id === "string"
+    && /^[a-z0-9_-]{1,64}$/i.test(value.id)
+    && ["General", "Medical", "School", "Market"].includes(value.register as string)
+    && ["Beginner", "Intermediate", "Advanced", "Expert"].includes(value.difficulty as string)
+    && value.friendMode === true
+    && Array.isArray(letters)
     && letters.length >= 3
     && letters.length <= MAX_WHEEL_LETTERS
     && letters.every((letter) => typeof letter === "string" && /^[A-Z]$/.test(letter))
@@ -55,6 +60,8 @@ function isPuzzleShape(value: unknown): value is PuzzleDefinition {
     && requiredWords.length > 0
     && new Set(requiredWords).size === requiredWords.length
     && isWordList(bonusWords, MAX_BONUS_WORDS)
+    && new Set(bonusWords).size === bonusWords.length
+    && bonusWords.every((word) => !requiredWords.includes(word))
     && requiredWords.every((word) => canBuildWord(word, letters))
     && bonusWords.every((word) => canBuildWord(word, letters))
     && Number.isSafeInteger(value.seed);
