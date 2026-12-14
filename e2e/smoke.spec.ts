@@ -803,7 +803,7 @@ test("Friend Link connects two browser peers and applies independent turn timers
     const register = registerByLabel[registerLabel as keyof typeof registerByLabel];
     const difficulty = difficultyByLabel[difficultyLabel as keyof typeof difficultyByLabel];
     const puzzleId = await host.locator(".game-layout").getAttribute("data-puzzle-id");
-    const seedMatch = puzzleId?.match(/^puzzle-(\\d+)$/);
+    const seedMatch = puzzleId?.match(/^puzzle-(\d+)$/);
     if (!register || !difficulty || !seedMatch) throw new Error("Could not recover the shared Friend Link puzzle settings.");
     const requiredWords = await host.evaluate(async ({ register, difficulty, seed }) => {
       const { createPuzzle } = await import("/src/features/puzzle/generator.ts");
