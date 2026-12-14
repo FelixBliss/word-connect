@@ -63,7 +63,6 @@ export async function packCode(payload: string): Promise<string> {
 /** Reverses packCode. Returns null for anything that is not a valid, bounded code. */
 export async function unpackCode(code: string): Promise<string | null> {
   if (typeof code !== "string" || code.length > MAX_CODE_CHARS) return null;
-  const trimmed = code.trim().replace(/\\\\[rn]/g, "").replace(/\\s+/g, "");
   if (!trimmed || trimmed.length > MAX_CODE_CHARS) return null;
   try {
     if (trimmed[0] === "p") {
