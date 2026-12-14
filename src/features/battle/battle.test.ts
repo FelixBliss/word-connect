@@ -211,9 +211,10 @@ describe("Friend Link code and message validation", () => {
       puzzle,
       turnSeconds: [10, 15],
       names: ["Ama", "Kojo"],
-      requiredCount: 2,
+      requiredCount: 4,
     };
     expect(parseLinkMessage(valid)).toMatchObject({ t: "match", turnSeconds: [10, 15], names: ["Ama", "Kojo"] });
+    expect(parseLinkMessage({ ...valid, requiredCount: 2 })).toBeNull();
     expect(parseLinkMessage({ ...valid, turnSeconds: [10, 30] })).toBeNull();
     expect(parseLinkMessage({ ...valid, names: ["A name that is much too long", "B"] })).toBeNull();
     expect(parseLinkMessage({ t: "word", word: "CARE", elapsedMs: -1 })).toBeNull();
