@@ -117,7 +117,9 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle }: {
       const puzzle = makePuzzle(requiredCount);
       const names: [string, string] = [cleanName(name, "Host"), cleanName(hello.name, "Friend")];
       const matchTurns: FriendTurnSettings = [turnSeconds, hello.turnSeconds];
-      link.send({ t: "match", puzzle, turnSeconds: matchTurns, names, requiredCount });
+      if (!link.send({ t: "match", puzzle, turnSeconds: matchTurns, names, requiredCount })) {
+        throw new Error("The connection closed before the match could start. Create a new code and try again.");
+      }
       finishedRef.current = true;
       onReady({ link, role: 0, puzzle, turnSeconds: matchTurns, names, requiredCount });
     } catch (failure) { fail(failure); }
@@ -132,7 +134,9 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle }: {
       setReplyCode(code);
       setStep("guest-reply");
       await link.waitForOpen();
-      link.send({ t: "hello", name: cleanName(name, "Friend"), turnSeconds: guestTurnSeconds });
+      if (!link.send({ t: "hello", name: cleanName(name, "Friend"), turnSeconds: guestTurnSeconds })) {
+        throw new Error("The connection closed before your settings could be sent. Try again with a new code.");
+      }
       const match = await new Promise<Extract<ReturnType<typeof parseLinkMessage>, { t: "match" }>>((resolve, reject) => {
         const timer = window.setTimeout(() => reject(new Error("The host did not start the match. Check the codes and try again.")), 30000);
         const unsubscribe = link.onMessage((message) => {
