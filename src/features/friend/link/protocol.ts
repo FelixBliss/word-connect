@@ -100,3 +100,14 @@ export function parseLinkMessage(raw: unknown): LinkMessage | null {
       return null;
   }
 }
+const MAX_LINK_MESSAGE_CHARS = 64000;
+
+/** Parse one bounded, untrusted data-channel payload into a validated message. */
+export function parseLinkPayload(data: unknown): LinkMessage | null {
+  if (typeof data !== "string" || data.length > MAX_LINK_MESSAGE_CHARS) return null;
+  try {
+    return parseLinkMessage(JSON.parse(data));
+  } catch {
+    return null;
+  }
+}
