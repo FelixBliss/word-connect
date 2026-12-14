@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { packCode, unpackCode } from "./code";
-import { parseLinkMessage } from "./protocol";
+import { parseLinkMessage, parseLinkPayload } from "./protocol";
 
 describe("match codes", () => {
   it("round-trips a payload through a pasteable code", async () => {
@@ -34,6 +34,14 @@ describe("link messages", () => {
     expect(parseLinkMessage({ t: "word", word: "AB", elapsedMs: 1200 })).toBeNull();
     expect(parseLinkMessage({ t: "timeout" })).toEqual({ t: "timeout" });
     expect(parseLinkMessage({ t: "match", puzzle, turnSeconds: [10, 15], names: ["A", "B"], requiredCount: 2 })).not.toBeNull();
+  });
+
+  it("bounds serialized data-channel payloads before parsing", () => {
+    const valid = JSON.stringify({ t: "word", word: "CARE", elapsedMs: 1200 });
+    expect(parseLinkPayload(valid)).toEqual({ t: "word", word: "CARE", elapsedMs: 1200 });
+    expect(parseLinkPayload(" ".repeat(64001))).toBeNull();
+    expect(parseLinkPayload(new Blob(["binary payload"]))).toBeNull();
+    expect(parseLinkPayload("{")).toBeNull();
   });
 
   it("rejects malformed or unknown messages", () => {
