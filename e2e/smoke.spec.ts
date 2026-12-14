@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { vocabulary } from "../src/features/vocabulary/catalog";
+import { createPuzzle } from "../src/features/puzzle/generator";
 
 // The animated splash runs before the home screen becomes interactive.
 async function waitForHome(page: import("@playwright/test").Page) {
@@ -510,29 +510,26 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
   const register = registerByLabel[registerLabel as keyof typeof registerByLabel];
   const difficulty = difficultyByLabel[difficultyLabel as keyof typeof difficultyByLabel];
   if (!register || !difficulty) throw new Error("Could not identify the generated Friend puzzle filter: " + gameLabel);
-  const wheelLetters = (await page.locator(".wheel-wrap .letter-tile").allTextContents()).map((letter) => letter.trim());
-  const candidates = vocabulary
-    .filter((entry) => entry.registers.includes(register) && entry.difficulty === difficulty)
-    .map((entry) => entry.normalized)
-    .filter((word) => word.length >= 3 && word.length <= 5
-      && new Set(word).size === word.length
-      && [...word].every((letter) => wheelLetters.includes(letter)));
-  expect(candidates.length).toBeGreaterThan(0);
+  const puzzleId = await page.locator(".game-layout").getAttribute("data-puzzle-id");
+  const seedMatch = puzzleId?.match(/^puzzle-(\\d+)$/);
+  if (!seedMatch) throw new Error("Could not recover the deterministic Friend puzzle seed: " + puzzleId);
+  const puzzle = createPuzzle({
+    register,
+    difficulty,
+    requiredCount: 2,
+    friendMode: true,
+    seed: Number(seedMatch[1]),
+  });
+  expect(puzzle.requiredWords).toHaveLength(2);
 
   await readyButton.click();
-  for (const word of candidates) {
-    if (Number((await progress.innerText()).split("/")[0]) >= 2) break;
-    if (await handoff.isVisible().catch(() => false)) await readyButton.click();
-    const beforeFound = Number((await progress.innerText()).split("/")[0]);
-    await submitWord(word);
-    await page.waitForTimeout(70);
-    const found = Number((await progress.innerText()).split("/")[0]);
-    // Only a newly accepted required answer passes the turn. Bonus words and
-    // rejected candidates leave the active player in the same turn.
-    if (found > beforeFound && found < 2) {
+  for (const [index, word] of puzzle.requiredWords.entries()) {
+    if (index > 0) {
       await expect(handoff).toBeVisible();
       await readyButton.click();
     }
+    await submitWord(word);
+    await expect(progress).toHaveText(`${index + 1}/2`);
   }
 
   await expect(progress).toHaveText("2/2");
