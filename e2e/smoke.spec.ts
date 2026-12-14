@@ -745,7 +745,7 @@ test("Friend Link connects two browser peers and applies independent turn timers
     headless: true,
     args: ["--disable-features=WebRtcHideLocalIpsWithMdns"],
   });
-  const context = await peerBrowser.newContext();
+  const context = await peerBrowser.newContext({ baseURL: "http://127.0.0.1:5173" });
   await context.addInitScript(() => {
     const NativePeerConnection = window.RTCPeerConnection;
     window.RTCPeerConnection = class extends NativePeerConnection {
