@@ -29,6 +29,9 @@ describe("link messages", () => {
     expect(parseLinkMessage({ t: "hello", name: "Ama", turnSeconds: 15 })).toEqual({ t: "hello", name: "Ama", turnSeconds: 15 });
     expect(parseLinkMessage({ t: "hello", name: "Ama", turnSeconds: 12 })).toBeNull();
     expect(parseLinkMessage({ t: "word", word: "CARE", elapsedMs: 1200 })).toEqual({ t: "word", word: "CARE", elapsedMs: 1200 });
+    expect(parseLinkMessage({ t: "word", word: "caRE", elapsedMs: 1200 })).toBeNull();
+    expect(parseLinkMessage({ t: "word", word: "", elapsedMs: 1200 })).toBeNull();
+    expect(parseLinkMessage({ t: "word", word: "AB", elapsedMs: 1200 })).toBeNull();
     expect(parseLinkMessage({ t: "timeout" })).toEqual({ t: "timeout" });
     expect(parseLinkMessage({ t: "match", puzzle, turnSeconds: [10, 15], names: ["A", "B"], requiredCount: 2 })).not.toBeNull();
   });
