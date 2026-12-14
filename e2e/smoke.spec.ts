@@ -733,3 +733,81 @@ test("Friend Link guest setup accepts a host code", async ({ page }) => {
   await expect(page.getByLabel("Paste the host's code")).toBeVisible();
   await expect(page.getByRole("button", { name: "CREATE REPLY CODE" })).toBeDisabled();
 });
+
+test("Friend Link connects two browser peers and applies independent turn timers", async ({ browser }) => {
+  test.setTimeout(90000);
+  const context = await browser.newContext();
+  const host = await context.newPage();
+  const guest = await context.newPage();
+  try {
+    await Promise.all([host.goto("/"), guest.goto("/")]);
+    await Promise.all([openModes(host), openModes(guest)]);
+
+    await host.getByRole("button", { name: /^Friend Link/i }).click();
+    await host.getByRole("button", { name: "HOST A MATCH" }).click();
+    await host.getByLabel("Your name").fill("Host");
+    const hostTimer = host.getByRole("radiogroup", { name: "Your turn length" });
+    await hostTimer.getByRole("radio", { name: /15 seconds/ }).click();
+    await host.getByRole("button", { name: "CREATE MATCH CODE" }).click();
+    const hostCodeField = host.getByLabel("1. Send this code to your friend");
+    await expect(hostCodeField).toBeVisible({ timeout: 30000 });
+    const hostCode = await hostCodeField.inputValue();
+    expect(hostCode.length).toBeGreaterThan(10);
+
+    await guest.getByRole("button", { name: /^Friend Link/i }).click();
+    await guest.getByRole("button", { name: "JOIN WITH A CODE" }).click();
+    await guest.getByLabel("Your name").fill("Guest");
+    const guestTimer = guest.getByRole("radiogroup", { name: "Your turn length" });
+    await expect(guestTimer.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
+    await guest.getByLabel("Paste the host's code").fill(hostCode);
+    await guest.getByRole("button", { name: "CREATE REPLY CODE" }).click();
+    const replyCodeField = guest.getByLabel("Send this reply code back to the host");
+    await expect(replyCodeField).toBeVisible({ timeout: 30000 });
+    await expect.poll(() => replyCodeField.inputValue(), { timeout: 30000 }).not.toBe("");
+    const replyCode = await replyCodeField.inputValue();
+    expect(replyCode.length).toBeGreaterThan(10);
+
+    await host.getByLabel("2. Paste your friend's reply code").fill(replyCode);
+    await host.getByRole("button", { name: "CONNECT" }).click();
+    await expect(host.locator(".game-layout")).toBeVisible({ timeout: 45000 });
+    await expect(guest.locator(".game-layout")).toBeVisible({ timeout: 45000 });
+    await expect(host.locator(".battle-turn")).toContainText("HOST · 15s");
+    await expect(guest.locator(".battle-turn")).toContainText("HOST · 15s");
+
+    const label = (await host.locator(".game-layout").getAttribute("aria-label")) ?? "";
+    const [, registerLabel, difficultyLabel] = label.split(" ");
+    const registerByLabel = { GENERAL: "General", MEDICAL: "Medical", SCHOOL: "School", MARKET: "Market" } as const;
+    const difficultyByLabel = { BEGINNER: "Beginner", INTERMEDIATE: "Intermediate", ADVANCED: "Advanced", EXPERT: "Expert" } as const;
+    const register = registerByLabel[registerLabel as keyof typeof registerByLabel];
+    const difficulty = difficultyByLabel[difficultyLabel as keyof typeof difficultyByLabel];
+    const puzzleId = await host.locator(".game-layout").getAttribute("data-puzzle-id");
+    const seedMatch = puzzleId?.match(/^puzzle-(\\d+)$/);
+    if (!register || !difficulty || !seedMatch) throw new Error("Could not recover the shared Friend Link puzzle settings.");
+    const requiredWords = await host.evaluate(async ({ register, difficulty, seed }) => {
+      const { createPuzzle } = await import("/src/features/puzzle/generator.ts");
+      return createPuzzle({ register, difficulty, requiredCount: 4, friendMode: true, seed }).requiredWords;
+    }, { register, difficulty, seed: Number(seedMatch[1]) });
+    expect(requiredWords).toHaveLength(4);
+
+    const word = requiredWords[0];
+    const tiles = host.locator(".wheel-wrap .letter-tile");
+    const first = host.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${word[0]}"]`);
+    const firstBox = await first.boundingBox();
+    if (!firstBox) throw new Error("The first required letter is not visible.");
+    await host.mouse.move(firstBox.x + firstBox.width / 2, firstBox.y + firstBox.height / 2);
+    await host.mouse.down();
+    for (const letter of word.slice(1)) {
+      const tile = host.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${letter}"]`);
+      const bounds = await tile.boundingBox();
+      if (!bounds) throw new Error("A required letter is not visible: " + letter);
+      await host.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { steps: 3 });
+    }
+    await host.mouse.up();
+    await expect(host.locator(".progress-copy strong")).toHaveText("1/4");
+    await expect(guest.locator(".progress-copy strong")).toHaveText("1/4", { timeout: 10000 });
+    await expect(host.locator(".battle-turn")).toContainText("GUEST · 10s");
+    await expect(guest.locator(".battle-turn")).toContainText("GUEST · 10s");
+  } finally {
+    await context.close();
+  }
+});
