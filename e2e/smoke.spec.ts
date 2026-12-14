@@ -497,8 +497,10 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
       usedByLetter.set(letter, occurrence + 1);
       const tile = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${letter}"]`).nth(occurrence);
       const bounds = await tile.boundingBox();
+      // One jump per tile: interpolated moves can sweep across other tiles (the wheel is a ring, so
+      // a chord between non-adjacent letters crosses neighbours) and add or backtrack letters.
       if (!bounds) throw new Error("Wheel letter is not visible: " + letter);
-      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { steps: 3 });
+      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
     }
     await page.mouse.up();
   };
@@ -838,7 +840,8 @@ test("Friend Link connects two browser peers and applies independent turn timers
       const tile = host.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${letter}"]`).nth(occurrence);
       const bounds = await tile.boundingBox();
       if (!bounds) throw new Error("A required letter tile is not visible: " + letter);
-      await host.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { steps: 3 });
+      // One jump per tile: interpolated moves can sweep across other tiles on the ring.
+      await host.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
     }
     await host.mouse.up();
     await expect(host.locator(".progress-copy strong")).toHaveText("1/4");
