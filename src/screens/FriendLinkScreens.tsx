@@ -172,7 +172,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle }: {
         <>
           <fieldset className="battle-group">
             <legend>Your name</legend>
-            <input className="link-name" value={name} maxLength={12} placeholder="Host" onChange={(event) => setName(event.target.value)} />
+            <input className="link-name" aria-label="Your name" value={name} maxLength={12} placeholder="Host" onChange={(event) => setName(event.target.value)} />
           </fieldset>
           <fieldset className="battle-group">
             <legend>Your turn length</legend>
@@ -214,7 +214,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle }: {
         <>
           <fieldset className="battle-group">
             <legend>Your name</legend>
-            <input className="link-name" value={name} maxLength={12} placeholder="Friend" onChange={(event) => setName(event.target.value)} />
+            <input className="link-name" aria-label="Your name" value={name} maxLength={12} placeholder="Friend" onChange={(event) => setName(event.target.value)} />
           </fieldset>
           <fieldset className="battle-group">
             <legend>Your turn length</legend>
