@@ -49,7 +49,7 @@ async function transform(bytes: Uint8Array, stream: CompressionStream | Decompre
 /** Compresses a text payload into a code the other player can paste. */
 export async function packCode(payload: string): Promise<string> {
   const bytes = new TextEncoder().encode(payload);
-  if (bytes.byteLength > MAX_PAYLOAD_BYTES) throw new Error("Friend Link payload is too large.");
+  const trimmed = code.trim().replace(/\\[rn]/g, "").replace(/\s+/g, "");
   if (typeof CompressionStream === "undefined") return "p" + toBase64Url(bytes);
   // Some browsers expose CompressionStream but do not implement the deflate-raw format.
   // Plain base64url is larger, but keeps code exchange usable on those browsers.
