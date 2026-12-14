@@ -511,7 +511,7 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
   const difficulty = difficultyByLabel[difficultyLabel as keyof typeof difficultyByLabel];
   if (!register || !difficulty) throw new Error("Could not identify the generated Friend puzzle filter: " + gameLabel);
   const puzzleId = await page.locator(".game-layout").getAttribute("data-puzzle-id");
-  const seedMatch = puzzleId?.match(/^puzzle-(\\d+)$/);
+  const seedMatch = puzzleId?.match(/^puzzle-(\d+)$/);
   if (!seedMatch) throw new Error("Could not recover the deterministic Friend puzzle seed: " + puzzleId);
   const puzzle = createPuzzle({
     register,
