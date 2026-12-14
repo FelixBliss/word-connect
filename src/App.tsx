@@ -526,7 +526,10 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         // Never trust the peer's elapsedMs for deadline enforcement: a modified client
         // could send zero after its timer expires. Measure against this device's
         // synchronized start of the remote player's turn instead.
-        const receivedElapsedMs = Math.max(0, window.performance.now() - friendTurnStartRef.current);
+        const localElapsedMs = Math.max(0, window.performance.now() - friendTurnStartRef.current);
+        // The later of the sender's and receiver's clocks is conservative: it
+        // absorbs normal message latency without letting either clock extend a turn.
+        const receivedElapsedMs = Math.max(localElapsedMs, message.elapsedMs);
         const { match, submission } = submitFriendWord(current, normalizeWord(message.word), receivedElapsedMs);
         commitFriend(match);
         if (submission.status === "accepted") {
