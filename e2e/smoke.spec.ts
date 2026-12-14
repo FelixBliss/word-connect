@@ -1,4 +1,4 @@
-import { chromium, expect, test } from "@playwright/test";
+import { chromium, devices, expect, test } from "@playwright/test";
 
 
 // The animated splash runs before the home screen becomes interactive.
@@ -745,7 +745,9 @@ test("Friend Link connects two browser peers and applies independent turn timers
     headless: true,
     args: ["--disable-features=WebRtcHideLocalIpsWithMdns"],
   });
-  const context = await peerBrowser.newContext({ baseURL: "http://127.0.0.1:5173" });
+  // The arena is laid out for a phone, so use the same device profile as every other test;
+  // the default 1280x720 desktop viewport can leave the letter wheel outside the visible area.
+  const context = await peerBrowser.newContext({ ...devices["Pixel 7"], baseURL: "http://127.0.0.1:5173" });
   await context.addInitScript(() => {
     const NativePeerConnection = window.RTCPeerConnection;
     window.RTCPeerConnection = class extends NativePeerConnection {
@@ -814,8 +816,10 @@ test("Friend Link connects two browser peers and applies independent turn timers
     const word = requiredWords[0];
     const usedByLetter = new Map<string, number>([[word[0], 1]]);
     const firstTile = host.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${word[0]}"]`).first();
+    await firstTile.scrollIntoViewIfNeeded();
     const firstBounds = await firstTile.boundingBox();
     if (!firstBounds) throw new Error("The first required letter tile is not visible.");
+    console.log("[Friend Link E2E] drag word " + word + " viewport " + JSON.stringify(host.viewportSize()) + " first tile " + JSON.stringify(firstBounds));
     await host.mouse.move(firstBounds.x + firstBounds.width / 2, firstBounds.y + firstBounds.height / 2);
     await host.mouse.down();
     for (const letter of word.slice(1)) {
