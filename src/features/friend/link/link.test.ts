@@ -15,6 +15,11 @@ describe("match codes", () => {
     expect(await unpackCode("  " + code.slice(0, 5) + "\\n" + code.slice(5) + "  ")).toBe("hello friend");
   });
 
+  it("rejects oversized codes and payloads before allocating unbounded data", async () => {
+    expect(await unpackCode("p" + "A".repeat(64_000))).toBeNull();
+    await expect(packCode("x".repeat(64_001))).rejects.toThrow("too large");
+  });
+
   it("rejects text that is not a code", async () => {
     expect(await unpackCode("")).toBeNull();
     expect(await unpackCode("not a code!")).toBeNull();
@@ -67,7 +72,6 @@ describe("link messages", () => {
     expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, register: "Unknown" } })).toBeNull();
     expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, id: "" } })).toBeNull();
     expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, seed: Number.NaN } })).toBeNull();
-    // The selected match count must agree with the puzzle's actual required answers.
     expect(parseLinkMessage({ ...match, requiredCount: 4 })).toBeNull();
   });
 
