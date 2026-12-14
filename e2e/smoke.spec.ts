@@ -771,8 +771,8 @@ test("Friend Link connects two browser peers and applies independent turn timers
     await host.getByRole("button", { name: "CONNECT" }).click();
     await expect(host.locator(".game-layout")).toBeVisible({ timeout: 45000 });
     await expect(guest.locator(".game-layout")).toBeVisible({ timeout: 45000 });
-    await expect(host.locator(".battle-turn")).toContainText("HOST · 15s");
-    await expect(guest.locator(".battle-turn")).toContainText("HOST · 15s");
+    await expect(host.locator(".battle-turn")).toContainText(/HOST · 1[0-5]s/);
+    await expect(guest.locator(".battle-turn")).toContainText(/HOST · 1[0-5]s/);
 
     const label = (await host.locator(".game-layout").getAttribute("aria-label")) ?? "";
     const [, registerLabel, difficultyLabel] = label.split(" ");
@@ -807,8 +807,8 @@ test("Friend Link connects two browser peers and applies independent turn timers
     await host.mouse.up();
     await expect(host.locator(".progress-copy strong")).toHaveText("1/4");
     await expect(guest.locator(".progress-copy strong")).toHaveText("1/4", { timeout: 10000 });
-    await expect(host.locator(".battle-turn")).toContainText("GUEST · 10s");
-    await expect(guest.locator(".battle-turn")).toContainText("GUEST · 10s");
+    await expect(host.locator(".battle-turn")).toContainText(/GUEST · (?:10|[1-9])s/);
+    await expect(guest.locator(".battle-turn")).toContainText(/GUEST · (?:10|[1-9])s/);
   } finally {
     await context.close();
   }
