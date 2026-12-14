@@ -138,9 +138,17 @@ export class FriendLink {
   }
 
   send(message: LinkMessage): boolean {
-    if (this.channel?.readyState !== "open") return false;
-    this.channel.send(JSON.stringify(message));
-    return true;
+    const channel = this.channel;
+    if (channel?.readyState !== "open") return false;
+    try {
+      channel.send(JSON.stringify(message));
+      return true;
+    } catch {
+      // A mobile radio transition can close the channel between the readyState
+      // check and send(). Report the same failure path as an unavailable channel.
+      this.notifyClosed();
+      return false;
+    }
   }
 
   onMessage(handler: (message: LinkMessage) => void): () => void {
