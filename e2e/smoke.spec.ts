@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { chromium, expect, test } from "@playwright/test";
 
 
 // The animated splash runs before the home screen becomes interactive.
@@ -737,9 +737,23 @@ test("Friend Link guest setup accepts a host code", async ({ page }) => {
   await expect(page.getByRole("button", { name: "CREATE REPLY CODE" })).toBeDisabled();
 });
 
-test("Friend Link connects two browser peers and applies independent turn timers", async ({ browser }) => {
+test("Friend Link connects two browser peers and applies independent turn timers", async () => {
   test.setTimeout(90000);
-  const context = await browser.newContext();
+  // Use host candidates only for this same-machine browser test. Physical-device
+  // NAT traversal remains a separate manual release gate.
+  const peerBrowser = await chromium.launch({
+    headless: true,
+    args: ["--disable-features=WebRtcHideLocalIpsWithMdns"],
+  });
+  const context = await peerBrowser.newContext();
+  await context.addInitScript(() => {
+    const NativePeerConnection = window.RTCPeerConnection;
+    window.RTCPeerConnection = class extends NativePeerConnection {
+      constructor(configuration?: RTCConfiguration) {
+        super({ ...configuration, iceServers: [] });
+      }
+    };
+  });
   const host = await context.newPage();
   const guest = await context.newPage();
   try {
@@ -813,6 +827,6 @@ test("Friend Link connects two browser peers and applies independent turn timers
     await expect(host.locator(".battle-turn")).toContainText(/GUEST · (?:10|[1-9])s/);
     await expect(guest.locator(".battle-turn")).toContainText(/GUEST · (?:10|[1-9])s/);
   } finally {
-    await context.close();
+    await peerBrowser.close();
   }
 });
