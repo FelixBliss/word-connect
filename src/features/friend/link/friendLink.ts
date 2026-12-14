@@ -8,31 +8,77 @@ import { parseLinkPayload, type LinkMessage } from "./protocol";
  */
 
 const ICE_SERVERS: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
-const ICE_TIMEOUT_MS = 25000;
 const OPEN_TIMEOUT_MS = 20000;
 const PING_INTERVAL_MS = 3000;
 const SILENCE_LIMIT_MS = 10000;
 
 type SdpPayload = { k: "offer" | "reply"; sdp: string };
 
-async function waitForIce(pc: RTCPeerConnection): Promise<void> {
-  if (pc.iceGatheringState === "complete") return;
-  await new Promise<void>((resolve, reject) => {
+/** Longest wait for any candidate at all before the code is reported as impossible to prepare. */
+const ICE_TIMEOUT_MS = 25000;
+/** After the first candidate, how long to keep waiting for a STUN-discovered (public) candidate. */
+const REFLEXIVE_GRACE_MS = 6000;
+/** Quiet time after a public candidate arrives before the code is considered complete. */
+const QUIET_AFTER_REFLEXIVE_MS = 750;
+
+type GatherPeer = Pick<RTCPeerConnection, "iceGatheringState" | "addEventListener" | "removeEventListener" | "localDescription">;
+
+/**
+ * Waits until the local description carries usable ICE candidates. The code is a single
+ * non-trickle blob, so it must contain real candidates, but some browsers (notably headless
+ * Chromium on CI runners and some mobile stacks) never report `iceGatheringState === "complete"`
+ * even though every candidate has been gathered. Finishing is therefore allowed when:
+ *  - gathering reports complete (or the end-of-candidates event fires), or
+ *  - a public (server-reflexive/relay) candidate has arrived and no more follow quickly, or
+ *  - the grace period after the first candidate elapses with at least one real candidate.
+ * Candidates are never invented: if none were gathered the wait fails.
+ */
+export function waitForIce(pc: GatherPeer, timing = { timeoutMs: ICE_TIMEOUT_MS, graceMs: REFLEXIVE_GRACE_MS, quietMs: QUIET_AFTER_REFLEXIVE_MS }): Promise<void> {
+  if (pc.iceGatheringState === "complete") return Promise.resolve();
+  return new Promise<void>((resolve, reject) => {
+    let candidates = 0;
+    let settled = false;
+    let graceTimer: ReturnType<typeof setTimeout> | null = null;
+    let quietTimer: ReturnType<typeof setTimeout> | null = null;
+    const hardTimer = setTimeout(() => {
+      if (candidates > 0) finish();
+      else finish(new Error("Could not prepare the connection code. Check your network and try again."));
+    }, timing.timeoutMs);
     const cleanup = () => {
-      window.clearTimeout(timer);
-      pc.removeEventListener("icegatheringstatechange", done);
+      clearTimeout(hardTimer);
+      if (graceTimer !== null) clearTimeout(graceTimer);
+      if (quietTimer !== null) clearTimeout(quietTimer);
+      pc.removeEventListener("icegatheringstatechange", onState);
+      pc.removeEventListener("icecandidate", onCandidate as EventListener);
     };
-    const timer = window.setTimeout(() => {
+    const finish = (error?: Error) => {
+      if (settled) return;
+      settled = true;
       cleanup();
-      reject(new Error("Could not prepare the connection code. Check your network and try again."));
-    }, ICE_TIMEOUT_MS);
-    const done = () => {
-      if (pc.iceGatheringState !== "complete") return;
-      cleanup();
-      resolve();
+      if (error) reject(error);
+      else resolve();
     };
-    pc.addEventListener("icegatheringstatechange", done);
-    done();
+    const onState = () => {
+      if (pc.iceGatheringState === "complete") finish();
+    };
+    const note = (text: string) => {
+      candidates += 1;
+      if (graceTimer === null) graceTimer = setTimeout(() => finish(), timing.graceMs);
+      if (/ typ (srflx|relay) /.test(text)) {
+        if (quietTimer !== null) clearTimeout(quietTimer);
+        quietTimer = setTimeout(() => finish(), timing.quietMs);
+      }
+    };
+    const onCandidate = (event: RTCPeerConnectionIceEvent) => {
+      if (!event.candidate) { finish(); return; } // end-of-candidates
+      note(event.candidate.candidate ?? "");
+    };
+    pc.addEventListener("icegatheringstatechange", onState);
+    pc.addEventListener("icecandidate", onCandidate as EventListener);
+    // Gathering starts inside setLocalDescription, so candidates may already be in the SDP.
+    for (const line of (pc.localDescription?.sdp ?? "").split(/\r?\n/)) {
+      if (line.startsWith("a=candidate:")) note(line.slice(2));
+    }
   });
 }
 

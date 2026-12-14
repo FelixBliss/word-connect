@@ -20,8 +20,10 @@ function fromBase64Url(text: string): Uint8Array {
 
 async function transform(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
   const writer = stream.writable.getWriter();
-  await writer.write(bytes as unknown as BufferSource);
-  await writer.close();
+  // Write and read must run concurrently. The stream's readable side has no buffer, so in
+  // browsers `write()` does not settle until something is reading; awaiting it first deadlocks.
+  const writing = writer.write(bytes as unknown as BufferSource).then(() => writer.close());
+  writing.catch(() => undefined); // surfaced below, once reading has finished or failed
 
   // Read incrementally so a small compressed input cannot expand without a bound.
   const reader = stream.readable.getReader();
@@ -37,6 +39,7 @@ async function transform(bytes: Uint8Array, stream: CompressionStream | Decompre
     }
     chunks.push(value);
   }
+  await writing;
   const output = new Uint8Array(size);
   let offset = 0;
   for (const chunk of chunks) {

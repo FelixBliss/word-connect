@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { waitForIce } from "./friendLink";
 import { packCode, unpackCode } from "./code";
 import { parseLinkMessage, parseLinkPayload } from "./protocol";
 
@@ -79,5 +80,72 @@ describe("link messages", () => {
     expect(parseLinkMessage({ t: "match", puzzle, turnSeconds: [12, 10], names: ["A", "B"], requiredCount: 4 })).toBeNull();
     expect(parseLinkMessage({ t: "match", puzzle, turnSeconds: [10, 10], names: ["A", "B"], requiredCount: 3 })).toBeNull();
     expect(parseLinkMessage({ t: "match", puzzle: { letters: "CARE" }, turnSeconds: [10, 10], names: ["A", "B"], requiredCount: 4 })).toBeNull();
+  });
+});
+
+class FakePeer extends EventTarget {
+  iceGatheringState: RTCIceGatheringState = "gathering";
+  localDescription: RTCSessionDescription | null = null;
+  candidate(text: string | null) {
+    const event = new Event("icecandidate") as Event & { candidate: { candidate: string } | null };
+    event.candidate = text === null ? null : { candidate: text };
+    this.dispatchEvent(event);
+  }
+}
+const timing = { timeoutMs: 25000, graceMs: 6000, quietMs: 750 };
+const HOST = "candidate:1 1 udp 2113937151 192.0.2.2 4000 typ host generation 0";
+const SRFLX = "candidate:2 1 udp 1677729535 203.0.113.9 4001 typ srflx raddr 192.0.2.2 rport 4000";
+
+describe("waitForIce", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("finishes when gathering never reports complete but a host candidate exists", async () => {
+    vi.useFakeTimers();
+    const peer = new FakePeer();
+    const done = vi.fn();
+    void waitForIce(peer as unknown as RTCPeerConnection, timing).then(done);
+    peer.candidate(HOST);
+    await vi.advanceTimersByTimeAsync(5900);
+    expect(done).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(done).toHaveBeenCalled();
+  });
+
+  it("finishes shortly after a public candidate arrives", async () => {
+    vi.useFakeTimers();
+    const peer = new FakePeer();
+    const done = vi.fn();
+    void waitForIce(peer as unknown as RTCPeerConnection, timing).then(done);
+    peer.candidate(HOST);
+    await vi.advanceTimersByTimeAsync(300);
+    peer.candidate(SRFLX);
+    await vi.advanceTimersByTimeAsync(800);
+    expect(done).toHaveBeenCalled();
+  });
+
+  it("finishes on the end-of-candidates event", async () => {
+    const peer = new FakePeer();
+    const wait = waitForIce(peer as unknown as RTCPeerConnection, timing);
+    peer.candidate(null);
+    await expect(wait).resolves.toBeUndefined();
+  });
+
+  it("counts candidates already present in the local description", async () => {
+    vi.useFakeTimers();
+    const peer = new FakePeer();
+    peer.localDescription = { sdp: "v=0\r\na=" + HOST + "\r\n" } as RTCSessionDescription;
+    const done = vi.fn();
+    void waitForIce(peer as unknown as RTCPeerConnection, timing).then(done);
+    await vi.advanceTimersByTimeAsync(6100);
+    expect(done).toHaveBeenCalled();
+  });
+
+  it("fails instead of inventing completion when no candidate is ever gathered", async () => {
+    vi.useFakeTimers();
+    const peer = new FakePeer();
+    const result = waitForIce(peer as unknown as RTCPeerConnection, timing);
+    const assertion = expect(result).rejects.toThrow("Could not prepare");
+    await vi.advanceTimersByTimeAsync(25100);
+    await assertion;
   });
 });
