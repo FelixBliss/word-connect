@@ -14,7 +14,7 @@ export type LinkMessage =
 
 const MAX_NAME = 12;
 const MAX_WORD = 12;
-const MAX_WHEEL_LETTERS = 12;
+const MAX_WHEEL_LETTERS = 6;
 const MAX_BONUS_WORDS = 1000;
 const WORD_PATTERN = /^[A-Z]+$/;
 
