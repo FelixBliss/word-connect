@@ -23,7 +23,7 @@ describe("match codes", () => {
 });
 
 describe("link messages", () => {
-  const puzzle = { letters: ["C", "A", "R", "E"], requiredWords: ["CARE", "RACE"], bonusWords: [], seed: 7 };
+  const puzzle = { id: "puzzle-7", seed: 7, friendMode: true, register: "General", difficulty: "Beginner", letters: ["C", "A", "R", "E"], requiredWords: ["CARE", "RACE"], bonusWords: [] };
 
   it("accepts well-formed messages", () => {
     expect(parseLinkMessage({ t: "hello", name: "Ama", turnSeconds: 15 })).toEqual({ t: "hello", name: "Ama", turnSeconds: 15 });
@@ -53,6 +53,11 @@ describe("link messages", () => {
     expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, requiredWords: ["CARE", "RACE", "TRACE"] } })).toBeNull();
     expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, requiredWords: ["CARE", "CARE"] } })).toBeNull();
     expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, bonusWords: Array(1001).fill("CARE") } })).toBeNull();
+    expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, bonusWords: ["ACE", "ACE"] } })).toBeNull();
+    expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, bonusWords: ["CARE"] } })).toBeNull();
+    expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, friendMode: false } })).toBeNull();
+    expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, register: "Unknown" } })).toBeNull();
+    expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, id: "" } })).toBeNull();
     expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, seed: Number.NaN } })).toBeNull();
     // The selected match count must agree with the puzzle's actual required answers.
     expect(parseLinkMessage({ ...match, requiredCount: 4 })).toBeNull();
