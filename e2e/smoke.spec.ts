@@ -770,6 +770,7 @@ test("Friend Link connects two browser peers and applies independent turn timers
     await expect(hostCodeField).toBeVisible({ timeout: 30000 });
     const hostCode = await hostCodeField.inputValue();
     expect(hostCode.length).toBeGreaterThan(10);
+    console.log("[Friend Link E2E] host offer code ready");
 
     await guest.getByRole("button", { name: /^Friend Link/i }).click();
     await guest.getByRole("button", { name: "JOIN WITH A CODE" }).click();
@@ -783,11 +784,15 @@ test("Friend Link connects two browser peers and applies independent turn timers
     await expect.poll(() => replyCodeField.inputValue(), { timeout: 30000 }).not.toBe("");
     const replyCode = await replyCodeField.inputValue();
     expect(replyCode.length).toBeGreaterThan(10);
+    console.log("[Friend Link E2E] guest reply code ready");
 
     await host.getByLabel("2. Paste your friend's reply code").fill(replyCode);
     await host.getByRole("button", { name: "CONNECT" }).click();
-    await expect(host.locator(".game-layout")).toBeVisible({ timeout: 45000 });
-    await expect(guest.locator(".game-layout")).toBeVisible({ timeout: 45000 });
+    console.log("[Friend Link E2E] host accepted reply; waiting for both arenas");
+    await expect(host.locator(".game-layout")).toBeVisible({ timeout: 30000 });
+    console.log("[Friend Link E2E] host arena started");
+    await expect(guest.locator(".game-layout")).toBeVisible({ timeout: 30000 });
+    console.log("[Friend Link E2E] guest arena started");
     await expect(host.locator(".battle-turn")).toContainText(/HOST · 1[0-5]s/);
     await expect(guest.locator(".battle-turn")).toContainText(/HOST · 1[0-5]s/);
 
@@ -826,7 +831,8 @@ test("Friend Link connects two browser peers and applies independent turn timers
     await expect(guest.locator(".progress-copy strong")).toHaveText("1/4", { timeout: 10000 });
     await expect(host.locator(".battle-turn")).toContainText(/GUEST · (?:10|[1-9])s/);
     await expect(guest.locator(".battle-turn")).toContainText(/GUEST · (?:10|[1-9])s/);
+    console.log("[Friend Link E2E] remote answer and independent guest timer verified");
   } finally {
-    await peerBrowser.close();
+    await peerBrowser.close().catch(() => undefined);
   }
 });
