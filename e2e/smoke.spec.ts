@@ -479,13 +479,16 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
   const result = page.getByRole("alert").filter({ hasText: "MATCH COMPLETE" });
 
   const submitWord = async (word: string) => {
-    const first = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${word[0]}"]`);
+    const usedByLetter = new Map<string, number>([[word[0], 1]]);
+    const first = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${word[0]}"]`).first();
     const firstBox = await first.boundingBox();
     if (!firstBox) throw new Error("First wheel letter is not visible: " + word[0]);
     await page.mouse.move(firstBox.x + firstBox.width / 2, firstBox.y + firstBox.height / 2);
     await page.mouse.down();
     for (const letter of word.slice(1)) {
-      const tile = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${letter}"]`);
+      const occurrence = usedByLetter.get(letter) ?? 0;
+      usedByLetter.set(letter, occurrence + 1);
+      const tile = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${letter}"]`).nth(occurrence);
       const bounds = await tile.boundingBox();
       if (!bounds) throw new Error("Wheel letter is not visible: " + letter);
       await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { steps: 3 });
