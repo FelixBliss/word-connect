@@ -12,6 +12,7 @@ const ICE_TIMEOUT_MS = 25000;
 const OPEN_TIMEOUT_MS = 20000;
 const PING_INTERVAL_MS = 3000;
 const SILENCE_LIMIT_MS = 10000;
+const MAX_LINK_MESSAGE_CHARS = 64000;
 
 type SdpPayload = { k: "offer" | "reply"; sdp: string };
 
@@ -186,8 +187,11 @@ export class FriendLink {
     channel.onopen = () => this.startHeartbeat();
     if (channel.readyState === "open") this.startHeartbeat();
     channel.onmessage = (event) => {
+      // Data-channel messages are untrusted. Reject binary and oversized payloads
+      // before JSON parsing so a peer cannot force an excessive allocation.
+      if (typeof event.data !== "string" || event.data.length > MAX_LINK_MESSAGE_CHARS) return;
       let raw: unknown;
-      try { raw = JSON.parse(String(event.data)); } catch { return; }
+      try { raw = JSON.parse(event.data); } catch { return; }
       const message = parseLinkMessage(raw);
       if (!message) return;
       this.lastSeen = Date.now();
