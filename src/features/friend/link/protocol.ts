@@ -82,7 +82,7 @@ export function parseLinkMessage(raw: unknown): LinkMessage | null {
       };
     }
     case "word":
-      if (typeof raw.word !== "string" || raw.word.length > MAX_WORD) return null;
+      if (typeof raw.word !== "string" || raw.word.length < 3 || raw.word.length > MAX_WORD || !WORD_PATTERN.test(raw.word)) return null;
       if (typeof raw.elapsedMs !== "number" || !Number.isFinite(raw.elapsedMs) || raw.elapsedMs < 0) return null;
       return { t: "word", word: raw.word, elapsedMs: raw.elapsedMs };
     case "timeout":
