@@ -790,10 +790,13 @@ test("Friend Link connects two browser peers and applies independent turn timers
     expect(requiredWords).toHaveLength(4);
 
     const word = requiredWords[0];
-    const usedByLetter = new Map<string, number>();
-    await host.mouse.move(0, 0);
+    const usedByLetter = new Map<string, number>([[word[0], 1]]);
+    const firstTile = host.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${word[0]}"]`).first();
+    const firstBounds = await firstTile.boundingBox();
+    if (!firstBounds) throw new Error("The first required letter tile is not visible.");
+    await host.mouse.move(firstBounds.x + firstBounds.width / 2, firstBounds.y + firstBounds.height / 2);
     await host.mouse.down();
-    for (const letter of word) {
+    for (const letter of word.slice(1)) {
       const occurrence = usedByLetter.get(letter) ?? 0;
       usedByLetter.set(letter, occurrence + 1);
       const tile = host.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${letter}"]`).nth(occurrence);
