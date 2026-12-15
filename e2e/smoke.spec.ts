@@ -836,11 +836,13 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await expect.poll(async () => guest.locator(".game-layout").getAttribute("data-puzzle-id")).toBe(await host.locator(".game-layout").getAttribute("data-puzzle-id"));
     await expect(host.locator(".progress-copy strong")).toHaveText("0/4");
     await expect(guest.locator(".progress-copy strong")).toHaveText("0/4");
+    await completeMatch();
 
     const secondPuzzle = await host.locator(".game-layout").getAttribute("data-puzzle-id");
     await guest.getByRole("alert").filter({ hasText: "MATCH COMPLETE" }).getByRole("button", { name: "REMATCH" }).click();
     await expect.poll(() => host.locator(".game-layout").getAttribute("data-puzzle-id")).not.toBe(secondPuzzle);
     await expect.poll(async () => guest.locator(".game-layout").getAttribute("data-puzzle-id")).toBe(await host.locator(".game-layout").getAttribute("data-puzzle-id"));
+    await completeMatch();
 
     await guest.getByRole("alert").filter({ hasText: "MATCH COMPLETE" }).getByRole("button", { name: "END GAME" }).click();
     await expect(host.getByRole("button", { name: "PLAY GAME" })).toBeVisible({ timeout: 15000 });
