@@ -667,7 +667,7 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
       const wheelTiles = [...document.querySelectorAll(".wheel-wrap .letter-tile")].map((tile) => tile.getBoundingClientRect());
       const dockElements = [...document.querySelectorAll<HTMLElement>(".wheel-row .side-dock")];
       const docks = dockElements.map((dock) => dock.getBoundingClientRect());
-      const dockButtonCounts = dockElements.map((dock) => dock.querySelectorAll(".dock-btn").length);
+      const dockButtonCounts = dockElements.map((dock) => [...dock.querySelectorAll<HTMLElement>(".dock-btn")].filter((button) => { const rect = button.getBoundingClientRect(); const style = getComputedStyle(button); return rect.width > 0 && rect.height > 0 && style.display !== "none" && style.visibility !== "hidden"; }).length);
       const wheelTilesInView = wheelTiles.every((rect) => rect.left >= 0 && rect.right <= window.innerWidth && rect.top >= 0 && rect.bottom <= window.innerHeight);
       const controlsOnBothSides = !!wheel && docks.length === 2 && docks[0].right <= wheel.left + 1 && docks[1].left >= wheel.right - 1;
       return {
