@@ -745,7 +745,7 @@ test("Friend Link guest setup accepts a host code", async ({ page }) => {
   await expect(page.getByRole("button", { name: "CREATE REPLY CODE" })).toBeDisabled();
 });
 
-test("Friend Link connects two browser peers and applies independent turn timers", async () => {
+test("Friend Link keeps the room open for rematches and ends only on request", async () => {
   test.setTimeout(90000);
   // Use host candidates only for this same-machine browser test. Physical-device
   // NAT traversal remains a separate manual release gate.
@@ -801,7 +801,7 @@ test("Friend Link connects two browser peers and applies independent turn timers
     console.log("[Friend Link E2E] host offer code ready");
 
     await guest.getByRole("button", { name: /^Friend Link/i }).click();
-    await guest.getByRole("button", { name: "JOIN WITH A CODE" }).click();
+    await guest.getByRole("button", { name: "JOIN A ROOM" }).click();
     await guest.getByLabel("Your name").fill("Guest");
     await expect(guest.getByRole("radiogroup", { name: "Your turn length" })).toHaveCount(0);
     await guest.getByLabel("Enter the host room code").fill(hostCode);
