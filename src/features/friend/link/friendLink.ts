@@ -93,6 +93,7 @@ type PeerClientLike = {
   on(event: "error", handler: (error: { type?: string; message?: string }) => void): void;
   connect(peerId: string, options?: { reliable?: boolean }): PeerDataConnectionLike;
   destroy(): void;
+  reconnect(): void;
 };
 
 type PeerConstructor = new (id?: string, options?: { debug?: number }) => PeerClientLike;
@@ -187,6 +188,11 @@ export class FriendRoom {
       const link = new FriendLink(connection, () => this.release());
       this.activeLink = link;
       this.handler(link);
+    });
+    peer.on("disconnected", () => {
+      if (!this.closed) {
+        try { peer.reconnect(); } catch { /* a refresh can restore the saved room ID */ }
+      }
     });
   }
 
