@@ -1126,3 +1126,19 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4.5h10.5a2.5 2.5 0 0 1 2.5 2.5v12.5H7.5A2.5 2.5 0 0 1 5 17V4.5z'/%3E%3Cpath d='M5 17a2.5 2.5 0 0 1 2.5-2.5H18M9 8.5h5.5'/%3E%3C/svg%3E");
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4.5h10.5a2.5 2.5 0 0 1 2.5 2.5v12.5H7.5A2.5 2.5 0 0 1 5 17V4.5z'/%3E%3Cpath d='M5 17a2.5 2.5 0 0 1 2.5-2.5H18M9 8.5h5.5'/%3E%3C/svg%3E");
 }
+
+/* Separate coin wallet and Store shortcut on the home screen. */
+.home-wallet{display:flex;align-items:center;gap:8px}
+.home-coin-counter{min-height:36px;display:flex;align-items:center;gap:6px;padding:0 10px;border:1px solid #ffd47755;border-radius:22px;background:#171638;color:#ffe3a0;box-shadow:inset 0 1px 2px #ffffff1c;cursor:pointer}
+.home-coin-counter strong{font:900 11px Manrope,sans-serif}
+.home-coin-counter span{font-size:16px;font-weight:900;color:#fff}
+.home-shell[data-cosmetic="solar"]{background:radial-gradient(ellipse at 50% 37%,#4c3157 0%,#271b43 45%,#120f2c 100%)}
+.home-shell[data-cosmetic="solar"] .feature-card{border-color:#f0c56a44;background:linear-gradient(145deg,#44305c,#231b42)}
+.home-shell[data-cosmetic="aurora"]{background:radial-gradient(ellipse at 50% 37%,#1f4268 0%,#17284f 43%,#0b142e 100%)}
+.home-shell[data-cosmetic="aurora"] .feature-card{border-color:#70d8e855;background:linear-gradient(145deg,#24466c,#172749)}
+.app-shell.arena-play[data-cosmetic="solar"]{background:radial-gradient(ellipse at 50% 25%,#3a284d 0%,#211a38 55%,#120f29 100%)}
+.app-shell.arena-play[data-cosmetic="solar"] .wheel-section,.app-shell.arena-play[data-cosmetic="solar"] .word-panel,.app-shell.arena-play[data-cosmetic="solar"] .progress-card{border-color:#a17a4b}
+.app-shell.arena-play[data-cosmetic="aurora"]{background:radial-gradient(ellipse at 50% 25%,#1c3c5c 0%,#152842 55%,#0b1428 100%)}
+.app-shell.arena-play[data-cosmetic="aurora"] .wheel-section,.app-shell.arena-play[data-cosmetic="aurora"] .word-panel,.app-shell.arena-play[data-cosmetic="aurora"] .progress-card{border-color:#427c9a}
+.dock-booster{position:relative}
+.dock-booster .dock-badge{position:absolute;top:-5px;right:-4px;min-width:16px;height:16px;padding:0 4px;display:grid;place-items:center;border-radius:10px;background:#ffc75e;color:#30203a;font-size:9px;font-weight:950}
