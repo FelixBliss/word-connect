@@ -68,8 +68,17 @@ function persistSave(save: SaveData) {
 
 const ECONOMY_SAVE_KEY = "word-connect-economy-v1";
 function loadEconomy(): EconomyState {
-  try { return parseEconomyState(localStorage.getItem(ECONOMY_SAVE_KEY)); }
-  catch { return grantFirstLaunchCoins(createInitialEconomyState()); }
+  try {
+    const economy = parseEconomyState(localStorage.getItem(ECONOMY_SAVE_KEY));
+    const legacyRatings = loadSave().levelStars;
+    const levelBestStars = { ...economy.levelBestStars };
+    for (const [level, rating] of Object.entries(legacyRatings)) {
+      levelBestStars[level] = Math.max(levelBestStars[level] ?? 0, rating) as 0 | 1 | 2 | 3;
+    }
+    return { ...economy, levelBestStars };
+  } catch {
+    return grantFirstLaunchCoins(createInitialEconomyState());
+  }
 }
 function persistEconomy(state: EconomyState) {
   try { localStorage.setItem(ECONOMY_SAVE_KEY, JSON.stringify(state)); }
@@ -265,7 +274,7 @@ const positions = (count: number) => Array.from({ length: count }, (_, index) =>
   return { left: (50 + Math.cos(angle) * 40) + "%", top: (50 + Math.sin(angle) * 40) + "%" };
 });
 
-function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initialTimerSeconds, credits, onCredits, onLevelComplete, onDailyComplete, onWordFound, onRematch, onRemoteRematch, onEconomyWord, boosterCount, onActivateBooster, cosmetic, isReplay }: { onRematch: () => void; onRemoteRematch: (puzzle: PuzzleDefinition) => void; credits: number; onCredits: (delta: number) => void; onAbandon: () => void; onTimerComplete: (remainingSeconds: number, score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => void; initialTimerSeconds?: number; onWordFound: (word: string) => void; config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => void; onDailyComplete: (score: number, missionComplete: boolean, earnedCoins: number) => void; onEconomyWord: (kind: "required" | "bonus") => void; boosterCount: number; onActivateBooster: () => boolean; cosmetic: string; isReplay: boolean }) {
+function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initialTimerSeconds, credits, onCredits, onLevelComplete, onDailyComplete, onWordFound, onRematch, onRemoteRematch, onEconomyWord, boosterCount, onActivateBooster, cosmetic }: { onRematch: () => void; onRemoteRematch: (puzzle: PuzzleDefinition) => void; credits: number; onCredits: (delta: number) => void; onAbandon: () => void; onTimerComplete: (remainingSeconds: number, score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => void; initialTimerSeconds?: number; onWordFound: (word: string) => void; config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => void; onDailyComplete: (score: number, missionComplete: boolean, earnedCoins: number) => void; onEconomyWord: (kind: "required" | "bonus") => void; boosterCount: number; onActivateBooster: () => boolean; cosmetic: string }) {
   const [puzzle] = useState(() => puzzleFor(config, level));
   const [game, setGame] = useState<GameState>(() => createGame(puzzle));
   const gameRef = useRef(game);
@@ -1119,7 +1128,6 @@ export default function App() {
     setRematchCount((count) => count + 1);
   };
   const startGame = (next: GameConfig) => {
-    setEconomy((current) => beginEconomySession(current, "game-" + Date.now() + "-" + Math.random().toString(36).slice(2)));
     if (next.mode === "link") {
       setFriendPeerId(null);
       setFriendEntryName("");
@@ -1155,7 +1163,11 @@ export default function App() {
   const completeDaily = (score: number, missionComplete: boolean, _earnedCoins: number) => {
     const today = todayUtc();
     let nextEconomy = claimDailyChallenge(economy, today).state;
-    if (missionComplete) nextEconomy = claimDailyMission(nextEconomy, today, missionFor(today).id, "easy").state;
+    if (missionComplete) {
+      const mission = missionFor(today);
+      const difficulty = mission.target >= 4 ? "hard" : mission.target === 3 ? "medium" : "easy";
+      nextEconomy = claimDailyMission(nextEconomy, today, mission.id, difficulty).state;
+    }
     setEconomy(nextEconomy);
     const result = recordDailyCompletion(save, score, today, missionComplete);
     result.save = { ...result.save, winRun: save.winRun + 1 };
@@ -1221,8 +1233,7 @@ export default function App() {
     boosterCount={economy.boosterInventory["automatic-required-answer"] ?? 0}
     onActivateBooster={() => { const result = activateBooster(economy, "automatic-required-answer"); if (result.ok) setEconomy(result.state); return result.ok; }}
     cosmetic={economy.equippedCosmetic}
-    isReplay={save.levelStars[String(activeLevel)] !== undefined}
-  /></>;
+   /></>;
 }
 
 function GearIcon() {
