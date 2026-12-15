@@ -42,6 +42,20 @@ test("plays the animated Connect splash before opening the home screen", async (
   await expect(page.locator(".connect-splash")).toHaveCount(0);
 });
 
+test("opens the Store and claims the first daily login reward once", async ({ page }) => {
+  await page.goto("/");
+  await waitForHome(page);
+  await expect(page.locator(".home-coin-counter")).toContainText("50");
+  await page.getByRole("button", { name: /open store/i }).click();
+  await expect(page.getByRole("heading", { name: "Store" })).toBeVisible();
+  await expect(page.locator(".store-wallet")).toContainText("50");
+  await page.getByRole("button", { name: "COLLECT" }).click();
+  await expect(page.locator(".store-wallet")).toContainText("70");
+  await expect(page.getByRole("button", { name: "COLLECTED" })).toBeDisabled();
+  await page.getByRole("button", { name: "Back to home" }).click();
+  await expect(page.locator(".home-shell")).toBeVisible();
+});
+
 test("opens the real Word Connect campaign from the home screen", async ({ page }) => {
   await page.goto("/");
   await waitForHome(page);
