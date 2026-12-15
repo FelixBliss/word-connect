@@ -91,6 +91,7 @@ type PeerClientLike = {
   on(event: "open", handler: (id: string) => void): void;
   on(event: "connection", handler: (connection: PeerDataConnectionLike) => void): void;
   on(event: "error", handler: (error: { type?: string; message?: string }) => void): void;
+  on(event: "disconnected", handler: (currentId: string) => void): void;
   connect(peerId: string, options?: { reliable?: boolean }): PeerDataConnectionLike;
   destroy(): void;
   reconnect(): void;
