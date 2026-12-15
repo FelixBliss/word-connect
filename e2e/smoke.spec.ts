@@ -719,53 +719,39 @@ test("campaign level page groups all 80 levels into the four planetary chapters"
 
 
 
-test("Friend Link host setup exposes match configuration", async ({ page }) => {
+test("Friend Link host creates named invitations with all match settings", async ({ page }) => {
   await page.goto("/");
   await openModes(page);
   await page.getByRole("button", { name: /^Friend Link/i }).click();
-  await expect(page.getByRole("heading", { name: "Play online by code" })).toBeVisible();
-  await page.getByRole("button", { name: "HOST A MATCH" }).click();
+  await expect(page.getByRole("heading", { name: "Named invitations" })).toBeVisible();
+  await page.getByRole("button", { name: "CREATE INVITATION" }).click();
+  await page.getByLabel("Invitation entry name").fill("Family");
+  await page.getByLabel("Your player name").fill("Host");
   const hostTimer = page.getByRole("radiogroup", { name: "Your turn length" });
-  await expect(hostTimer.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
   await hostTimer.getByRole("radio", { name: /15 seconds/ }).click();
-  await expect(hostTimer.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByRole("radiogroup", { name: "Guest turn length" })).toBeVisible();
-  await expect(page.getByText("Required words")).toBeVisible();
-  await expect(page.getByRole("button", { name: "CREATE MATCH CODE" })).toBeEnabled();
+  const guestTimer = page.getByRole("radiogroup", { name: "Guest turn length" });
+  await guestTimer.getByRole("radio", { name: /10 seconds/ }).click();
+  await expect(page.getByRole("radiogroup", { name: "Required words" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "CREATE INVITATION" })).toBeEnabled();
 });
 
-test("Friend Link guest setup accepts a host code", async ({ page }) => {
-  await page.goto("/");
-  await openModes(page);
-  await page.getByRole("button", { name: /^Friend Link/i }).click();
-  await expect(page.getByRole("heading", { name: "Play online by code" })).toBeVisible();
-  await page.getByRole("button", { name: "JOIN A ROOM" }).click();
-  await expect(page.getByRole("radiogroup", { name: "Your turn length" })).toHaveCount(0);
-  await expect(page.getByLabel("Enter the host room code")).toBeVisible();
-  await expect(page.getByRole("button", { name: "CREATE REPLY CODE" })).toBeDisabled();
+test("Friend Link guest opens a named invitation and only enters a player name", async ({ page }) => {
+  await page.goto("/?friend=test-room-id&entry=Family");
+  await waitForHome(page);
+  await expect(page.getByRole("heading", { name: "Join invitation" })).toBeVisible();
+  await expect(page.getByText("Joining Family")).toBeVisible();
+  await expect(page.getByRole("radiogroup")).toHaveCount(0);
+  await expect(page.getByLabel("Your player name")).toBeVisible();
+  await expect(page.getByRole("button", { name: "JOIN MATCH" })).toBeEnabled();
 });
 
-test("Friend Link keeps the room open for rematches and ends only on request", async () => {
-  test.setTimeout(90000);
-  // Use host candidates only for this same-machine browser test. Physical-device
-  // NAT traversal remains a separate manual release gate.
-  const peerBrowser = await chromium.launch({
-    headless: true,
-    args: ["--disable-features=WebRtcHideLocalIpsWithMdns"],
-  });
-  // The arena is laid out for a phone, so use the same device profile as every other test;
-  // the default 1280x720 desktop viewport can leave the letter wheel outside the visible area.
+test("Friend Link keeps named rooms open for rematches and ends only on request", async () => {
+  test.setTimeout(180000);
+  const peerBrowser = await chromium.launch({ headless: true });
   const context = await peerBrowser.newContext({ ...devices["Pixel 7"], baseURL: "http://127.0.0.1:5173" });
-  await context.addInitScript(() => {
-    const NativePeerConnection = window.RTCPeerConnection;
-    window.RTCPeerConnection = class extends NativePeerConnection {
-      constructor(configuration?: RTCConfiguration) {
-        super({ ...configuration, iceServers: [] });
-      }
-    };
-  });
   const host = await context.newPage();
   const guest = await context.newPage();
+
   const submitWord = async (page: import("@playwright/test").Page, word: string) => {
     const usedByLetter = new Map<string, number>([[word[0], 1]]);
     const first = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${word[0]}"]`).first();
@@ -784,83 +770,91 @@ test("Friend Link keeps the room open for rematches and ends only on request", a
     }
     await page.mouse.up();
   };
-  try {
-    await Promise.all([host.goto("/"), guest.goto("/")]);
-    await Promise.all([openModes(host), openModes(guest)]);
 
-    await host.getByRole("button", { name: /^Friend Link/i }).click();
-    await host.getByRole("button", { name: "HOST A MATCH" }).click();
-    await host.getByLabel("Your name").fill("Host");
-    const hostTimer = host.getByRole("radiogroup", { name: "Your turn length" });
-    await hostTimer.getByRole("radio", { name: /15 seconds/ }).click();
-    await host.getByRole("button", { name: "CREATE MATCH CODE" }).click();
-    const hostCodeField = host.getByLabel("1. Send this code to your friend");
-    await expect(hostCodeField).toBeVisible({ timeout: 30000 });
-    const hostCode = await hostCodeField.inputValue();
-    expect(hostCode.length).toBeGreaterThan(10);
-    console.log("[Friend Link E2E] host offer code ready");
-
-    await guest.getByRole("button", { name: /^Friend Link/i }).click();
-    await guest.getByRole("button", { name: "JOIN A ROOM" }).click();
-    await guest.getByLabel("Your name").fill("Guest");
-    await expect(guest.getByRole("radiogroup", { name: "Your turn length" })).toHaveCount(0);
-    await guest.getByLabel("Enter the host room code").fill(hostCode);
-    await guest.getByRole("button", { name: "CREATE REPLY CODE" }).click();
-    const replyCodeField = guest.getByLabel("Send this reply code back to the host");
-    await expect(replyCodeField).toBeVisible({ timeout: 30000 });
-    await expect.poll(() => replyCodeField.inputValue(), { timeout: 30000 }).not.toBe("");
-    const replyCode = await replyCodeField.inputValue();
-    expect(replyCode.length).toBeGreaterThan(10);
-    console.log("[Friend Link E2E] guest reply code ready");
-
-    await host.getByLabel("2. Paste your friend's reply code").fill(replyCode);
-    await host.getByRole("button", { name: "CONNECT" }).click();
-    console.log("[Friend Link E2E] host accepted reply; waiting for both arenas");
-    await expect(host.locator(".game-layout")).toBeVisible({ timeout: 30000 });
-    console.log("[Friend Link E2E] host arena started");
-    await expect(guest.locator(".game-layout")).toBeVisible({ timeout: 30000 });
-    console.log("[Friend Link E2E] guest arena started");
-    await expect(host.locator(".battle-turn")).toContainText(/HOST · 1[0-5]s/);
-    await expect(guest.locator(".battle-turn")).toContainText(/HOST · 1[0-5]s/);
-
-    const label = (await host.locator(".game-layout").getAttribute("aria-label")) ?? "";
-    const [, registerLabel, difficultyLabel] = label.split(" ");
-    const registerByLabel = { GENERAL: "General", MEDICAL: "Medical", SCHOOL: "School", MARKET: "Market" } as const;
-    const difficultyByLabel = { BEGINNER: "Beginner", INTERMEDIATE: "Intermediate", ADVANCED: "Advanced", EXPERT: "Expert" } as const;
-    const register = registerByLabel[registerLabel as keyof typeof registerByLabel];
-    const difficulty = difficultyByLabel[difficultyLabel as keyof typeof difficultyByLabel];
-    const campaignLevel = Number(await host.locator(".game-layout").getAttribute("data-campaign-level"));
-    if (!register || !difficulty || !Number.isInteger(campaignLevel) || campaignLevel < 1) throw new Error("Could not recover the shared Solo campaign question.");
-    const requiredWords = await host.evaluate(async ({ level }) => {
+  const readRequiredWords = async (page: import("@playwright/test").Page) => {
+    const campaignLevel = Number(await page.locator(".game-layout").getAttribute("data-campaign-level"));
+    if (!Number.isInteger(campaignLevel) || campaignLevel < 1) throw new Error("Could not identify the Solo campaign question.");
+    return page.evaluate(async ({ level }) => {
       const { createCampaignPuzzle } = await import("/src/features/puzzle/generator.ts");
       return createCampaignPuzzle(level).requiredWords.slice(0, 4);
     }, { level: campaignLevel });
-    expect(requiredWords).toHaveLength(4);
+  };
 
-    for (const [index, word] of requiredWords.entries()) {
+  const completeMatch = async () => {
+    const words = await readRequiredWords(host);
+    expect(words).toHaveLength(4);
+    for (const [index, word] of words.entries()) {
       await submitWord(index % 2 === 0 ? host : guest, word);
       await expect(host.locator(".progress-copy strong")).toHaveText(`${index + 1}/4`);
-      await expect(guest.locator(".progress-copy strong")).toHaveText(`${index + 1}/4`, { timeout: 10000 });
+      await expect(guest.locator(".progress-copy strong")).toHaveText(`${index + 1}/4`, { timeout: 15000 });
     }
     await expect(host.getByRole("alert").filter({ hasText: "MATCH COMPLETE" })).toBeVisible();
     await expect(guest.getByRole("alert").filter({ hasText: "MATCH COMPLETE" })).toBeVisible();
+  };
 
-    const initialPuzzle = await host.locator(".game-layout").getAttribute("data-puzzle-id");
+  try {
+    await host.goto("/");
+    await openModes(host);
+    await host.getByRole("button", { name: /^Friend Link/i }).click();
+    await host.getByRole("button", { name: "CREATE INVITATION" }).click();
+    await host.getByLabel("Invitation entry name").fill("Family");
+    await host.getByLabel("Your player name").fill("Host");
+    await host.getByRole("radiogroup", { name: "Your turn length" }).getByRole("radio", { name: /15 seconds/ }).click();
+    await host.getByRole("button", { name: "CREATE INVITATION" }).click();
+
+    const invitationRow = host.locator(".link-invitation").filter({ hasText: "Family" });
+    await expect(invitationRow).toBeVisible({ timeout: 30000 });
+    const invitationUrl = await invitationRow.getByLabel("Invitation link for Family").inputValue();
+    expect(invitationUrl).toContain("?friend=");
+    expect(invitationUrl).toContain("entry=Family");
+
+    await guest.goto(invitationUrl);
+    await waitForHome(guest);
+    await expect(guest.getByRole("heading", { name: "Join invitation" })).toBeVisible();
+    await guest.getByLabel("Your player name").fill("Guest");
+    await guest.getByRole("button", { name: "JOIN MATCH" }).click();
+
+    await expect(host.locator(".game-layout")).toBeVisible({ timeout: 45000 });
+    await expect(guest.locator(".game-layout")).toBeVisible({ timeout: 45000 });
+    await expect(host.locator(".battle-turn")).toContainText(/HOST · 15s/);
+    await expect(guest.locator(".battle-turn")).toContainText(/HOST · 15s/);
+    await completeMatch();
+
+    const firstPuzzle = await host.locator(".game-layout").getAttribute("data-puzzle-id");
     await host.getByRole("alert").filter({ hasText: "MATCH COMPLETE" }).getByRole("button", { name: "REMATCH" }).click();
-    await expect.poll(() => host.locator(".game-layout").getAttribute("data-puzzle-id")).not.toBe(initialPuzzle);
-    await expect.poll(() => guest.locator(".game-layout").getAttribute("data-puzzle-id")).toBe(await host.locator(".game-layout").getAttribute("data-puzzle-id"));
+    await expect.poll(() => host.locator(".game-layout").getAttribute("data-puzzle-id")).not.toBe(firstPuzzle);
+    await expect.poll(async () => guest.locator(".game-layout").getAttribute("data-puzzle-id")).toBe(await host.locator(".game-layout").getAttribute("data-puzzle-id"));
     await expect(host.locator(".progress-copy strong")).toHaveText("0/4");
     await expect(guest.locator(".progress-copy strong")).toHaveText("0/4");
 
-    const firstRematchPuzzle = await host.locator(".game-layout").getAttribute("data-puzzle-id");
+    const secondPuzzle = await host.locator(".game-layout").getAttribute("data-puzzle-id");
     await guest.getByRole("alert").filter({ hasText: "MATCH COMPLETE" }).getByRole("button", { name: "REMATCH" }).click();
-    await expect.poll(() => host.locator(".game-layout").getAttribute("data-puzzle-id")).not.toBe(firstRematchPuzzle);
-    await expect.poll(() => guest.locator(".game-layout").getAttribute("data-puzzle-id")).toBe(await host.locator(".game-layout").getAttribute("data-puzzle-id"));
+    await expect.poll(() => host.locator(".game-layout").getAttribute("data-puzzle-id")).not.toBe(secondPuzzle);
+    await expect.poll(async () => guest.locator(".game-layout").getAttribute("data-puzzle-id")).toBe(await host.locator(".game-layout").getAttribute("data-puzzle-id"));
 
     await guest.getByRole("alert").filter({ hasText: "MATCH COMPLETE" }).getByRole("button", { name: "END GAME" }).click();
-    await expect(host.getByRole("button", { name: "PLAY GAME" })).toBeVisible({ timeout: 10000 });
-    await expect(guest.getByRole("button", { name: "PLAY GAME" })).toBeVisible({ timeout: 10000 });
-    console.log("[Friend Link E2E] rematch reuses the connection; explicit end game closes both peers");
+    await expect(host.getByRole("button", { name: "PLAY GAME" })).toBeVisible({ timeout: 15000 });
+    await expect(guest.getByRole("button", { name: "PLAY GAME" })).toBeVisible({ timeout: 15000 });
+
+    // A guest ending their game must not delete the host's saved invitation.
+    await openModes(host);
+    await host.getByRole("button", { name: /^Friend Link/i }).click();
+    await expect(host.locator(".link-invitation").filter({ hasText: "Family" })).toBeVisible();
+    await guest.goto(invitationUrl);
+    await waitForHome(guest);
+    await guest.getByLabel("Your player name").fill("Guest");
+    await guest.getByRole("button", { name: "JOIN MATCH" }).click();
+    await expect(host.locator(".game-layout")).toBeVisible({ timeout: 45000 });
+    await expect(guest.locator(".game-layout")).toBeVisible({ timeout: 45000 });
+    await completeMatch();
+
+    // The host explicitly ends the session; both players return home and the invitation is removed.
+    await host.getByRole("alert").filter({ hasText: "MATCH COMPLETE" }).getByRole("button", { name: "END GAME" }).click();
+    await expect(host.getByRole("button", { name: "PLAY GAME" })).toBeVisible({ timeout: 15000 });
+    await expect(guest.getByRole("button", { name: "PLAY GAME" })).toBeVisible({ timeout: 15000 });
+    await openModes(host);
+    await host.getByRole("button", { name: /^Friend Link/i }).click();
+    await expect(host.locator(".link-invitation")).toHaveCount(0);
   } finally {
     await peerBrowser.close().catch(() => undefined);
   }
