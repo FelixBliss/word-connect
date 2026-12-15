@@ -258,6 +258,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   gameRef.current = game;
   const [selected, setSelected] = useState<string[]>([]);
   const [message, setMessage] = useState("Drag through the letters to discover a word.");
+  const [rematchRequested, setRematchRequested] = useState(false);
   const [hint, setHint] = useState("");
   const [lastFound, setLastFound] = useState("");
   const [hintCount, setHintCount] = useState(0);
@@ -944,12 +945,14 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           tone={friend.outcome === "draw" ? "draw" : "win"}
           requiredTotal={game.puzzle.requiredWords.length}
           sides={friend.players.map((player) => ({ label: player.name.toUpperCase(), words: [...player.foundRequired, ...player.foundBonus], score: player.score, requiredFound: player.foundRequired.length })) as [{ label: string; words: string[]; score: number; requiredFound: number }, { label: string; words: string[]; score: number; requiredFound: number }]}
-          rematchLabel={linkConfig ? "REMATCH" : friend.outcome === "draw" ? "PLAY AGAIN" : "REMATCH"}
+          rematchLabel={linkConfig ? (linkConfig.role === 1 && rematchRequested ? "REQUEST SENT" : "REMATCH") : friend.outcome === "draw" ? "PLAY AGAIN" : "REMATCH"}
           homeLabel={linkConfig ? "END GAME" : "BACK TO HOME"}
           onRematch={linkConfig ? () => {
             if (linkConfig.role === 0) onRematch();
-            else if (!linkConfig.link.send({ t: "rematch-request" })) setMessage("Could not request a rematch. Check the connection.");
-            else setMessage("Rematch requested. Waiting for the host to start the next question…");
+            else if (!rematchRequested) {
+              if (!linkConfig.link.send({ t: "rematch-request" })) setMessage("Could not request a rematch. Check the connection.");
+              else setRematchRequested(true);
+            }
           } : onRematch}
           onHome={goHome}
         />}
