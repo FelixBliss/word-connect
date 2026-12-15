@@ -30,6 +30,7 @@ type SavedInvitation = {
 
 const INVITATIONS_KEY = "word-connect-friend-invitations-v1";
 const activeRooms = new Map<string, FriendRoom>();
+let activeMatchPeerId: string | null = null;
 
 function cleanName(value: string, fallback: string): string {
   return value.trim().slice(0, 12) || fallback;
@@ -126,6 +127,14 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
         activeRooms.set(entry.peerId, room);
         setRoomStatus((current) => ({ ...current, [entry.peerId]: "Ready to accept a guest" }));
         room.onConnection((link) => {
+          if (activeMatchPeerId && activeMatchPeerId !== entry.peerId) {
+            link.close();
+            return;
+          }
+          activeMatchPeerId = entry.peerId;
+          link.onClose(() => {
+            if (activeMatchPeerId === entry.peerId) activeMatchPeerId = null;
+          });
           void (async () => {
             try {
               await link.waitForOpen();
@@ -198,6 +207,14 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
       setEntryName("");
       setRoomStatus((current) => ({ ...current, [entry.peerId]: "Ready to accept a guest" }));
       room.onConnection((link) => {
+        if (activeMatchPeerId && activeMatchPeerId !== entry.peerId) {
+          link.close();
+          return;
+        }
+        activeMatchPeerId = entry.peerId;
+        link.onClose(() => {
+          if (activeMatchPeerId === entry.peerId) activeMatchPeerId = null;
+        });
         void (async () => {
           try {
             await link.waitForOpen();
