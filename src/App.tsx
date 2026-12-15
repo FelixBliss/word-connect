@@ -922,7 +922,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           tone={friend.outcome === "draw" ? "draw" : "win"}
           requiredTotal={game.puzzle.requiredWords.length}
           sides={friend.players.map((player) => ({ label: player.name.toUpperCase(), words: [...player.foundRequired, ...player.foundBonus], score: player.score, requiredFound: player.foundRequired.length })) as [{ label: string; words: string[]; score: number; requiredFound: number }, { label: string; words: string[]; score: number; requiredFound: number }]}
-          rematchLabel={friend.outcome === "draw" ? "PLAY AGAIN" : "REMATCH"}
+          rematchLabel={linkConfig ? "REMATCH" : friend.outcome === "draw" ? "PLAY AGAIN" : "REMATCH"}
           homeLabel={linkConfig ? "END GAME" : "BACK TO HOME"}
           onRematch={linkConfig ? () => {
             if (linkConfig.role === 0) onRematch();
