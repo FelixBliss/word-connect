@@ -74,12 +74,17 @@ function hashSeed(value: string): number {
 // campaign questions whose approved Solo answer count matches the chosen match length.
 function friendPuzzle(requiredCount: FriendRequiredCount) {
   const eligibleLevels = Array.from({ length: 80 }, (_, index) => index + 1)
-    .filter((candidate) => levelSpec(candidate).requiredCount === requiredCount);
+    .filter((candidate) => levelSpec(candidate).requiredCount >= requiredCount);
   if (eligibleLevels.length === 0) throw new Error("No Solo question exists for this Friend match length.");
   const selected = eligibleLevels[Math.floor(Math.random() * eligibleLevels.length)];
   const soloQuestion = createCampaignPuzzle(selected);
   if (soloQuestion.letters.length > 6) throw new Error("Solo question exceeds the six-letter wheel limit.");
-  return { ...soloQuestion, friendMode: true };
+  // Friend matches may request fewer answers than the Solo level contains.
+  // Keep the same approved Solo wheel and words; move the unselected Solo
+  // required answers into the optional list instead of inventing new content.
+  const requiredWords = soloQuestion.requiredWords.slice(0, requiredCount);
+  const bonusWords = [...soloQuestion.bonusWords, ...soloQuestion.requiredWords.slice(requiredCount)];
+  return { ...soloQuestion, requiredWords, bonusWords, friendMode: true };
 }
 
 function puzzleFor(config: GameConfig, level: number) {
