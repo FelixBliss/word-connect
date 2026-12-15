@@ -1,5 +1,4 @@
-import { packCode, unpackCode } from "./code";
-import { parseLinkPayload, type LinkMessage } from "./protocol";
+import { parseLinkMessage, parseLinkPayload, type LinkMessage } from "./protocol";
 
 /**
  * Direct connection between two browsers for Friend Link. There is no game server: the two
@@ -7,12 +6,7 @@ import { parseLinkPayload, type LinkMessage } from "./protocol";
  * The public STUN address only helps each phone discover their network address.
  */
 
-const ICE_SERVERS: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
 const OPEN_TIMEOUT_MS = 20000;
-const PING_INTERVAL_MS = 3000;
-const SILENCE_LIMIT_MS = 10000;
-
-type SdpPayload = { k: "offer" | "reply"; sdp: string };
 
 /** Longest wait for any candidate at all before the code is reported as impossible to prepare. */
 const ICE_TIMEOUT_MS = 25000;
@@ -80,18 +74,6 @@ export function waitForIce(pc: GatherPeer, timing = { timeoutMs: ICE_TIMEOUT_MS,
       if (line.startsWith("a=candidate:")) note(line.slice(2));
     }
   });
-}
-
-async function readCode(code: string, expected: SdpPayload["k"]): Promise<string> {
-  const text = await unpackCode(code);
-  if (!text) throw new Error("That code is not valid. Copy the whole code and try again.");
-  let payload: unknown;
-  try { payload = JSON.parse(text); } catch { throw new Error("That code is not valid. Copy the whole code and try again."); }
-  const candidate = payload as Partial<SdpPayload>;
-  if (candidate.k !== expected || typeof candidate.sdp !== "string") {
-    throw new Error(expected === "offer" ? "That is a reply code. Paste the host's code instead." : "That is a host code. Paste your friend's reply instead.");
-  }
-  return candidate.sdp;
 }
 
 type PeerDataConnectionLike = {
@@ -227,7 +209,7 @@ export class FriendLink {
   private readonly connection: PeerDataConnectionLike;
   private readonly onClosed?: () => void;
 
-  private constructor(connection: PeerDataConnectionLike, onClosed?: () => void) {
+  constructor(connection: PeerDataConnectionLike, onClosed?: () => void) {
     this.connection = connection;
     this.onClosed = onClosed;
     connection.on("data", (data) => {
@@ -279,8 +261,8 @@ export class FriendLink {
   waitForMessage<T extends LinkMessage["t"]>(type: T, timeoutMs = 20000): Promise<Extract<LinkMessage, { t: T }>> {
     return new Promise((resolve, reject) => {
       let settled = false;
-      let unsubscribe = () => undefined;
-      let unsubscribeClose = () => undefined;
+      let unsubscribe: () => void = () => {};
+      let unsubscribeClose: () => void = () => {};
       const timer = window.setTimeout(() => finish(new Error("The other player did not respond in time.")), timeoutMs);
       const cleanup = () => {
         window.clearTimeout(timer);
