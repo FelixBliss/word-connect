@@ -741,6 +741,7 @@ test("Friend Link guest opens a named invitation and only enters a player name",
   await expect(page.getByRole("heading", { name: "Join invitation" })).toBeVisible();
   await expect(page.getByText("Joining Family")).toBeVisible();
   await expect(page.getByRole("radiogroup")).toHaveCount(0);
+  await expect(page.getByLabel("Invitation entry name")).toHaveCount(0);
   await expect(page.getByLabel("Your player name")).toBeVisible();
   await expect(page.getByRole("button", { name: "JOIN MATCH" })).toBeEnabled();
 });
