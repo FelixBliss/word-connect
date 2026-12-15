@@ -100,7 +100,7 @@ export function parseLinkMessage(raw: unknown): LinkMessage | null {
     case "rematch-request":
       return { t: "rematch-request" };
     case "rematch":
-      return isPuzzleShape(raw.puzzle) ? { t: "rematch", puzzle: raw.puzzle } : null;
+      return isPuzzleShape(raw.puzzle) && [2, 4, 6].includes(raw.puzzle.requiredWords.length) ? { t: "rematch", puzzle: raw.puzzle } : null;
     case "end":
       return { t: "end" };
     case "ping":
