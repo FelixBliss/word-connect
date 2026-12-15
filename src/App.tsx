@@ -727,7 +727,6 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       onEconomyWord(result.status);
       setEconomyCoinsEarned((total) => total + (result.status === "required" ? ECONOMY_RULES.requiredWordCoins : ECONOMY_RULES.bonusWordCoins));
       onCredits(coins);
-      setEarnedCoins((total) => total + coins);
       setWrongRun(0);
     } else if (result.status === "not-found") {
       setWrongSubmissions((count) => count + 1);
