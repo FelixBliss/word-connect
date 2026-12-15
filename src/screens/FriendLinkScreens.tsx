@@ -30,6 +30,7 @@ type SavedInvitation = {
 
 const INVITATIONS_KEY = "word-connect-friend-invitations-v1";
 const activeRooms = new Map<string, FriendRoom>();
+const restoringRooms = new Map<string, Promise<FriendRoom>>();
 let activeMatchPeerId: string | null = null;
 
 function cleanName(value: string, fallback: string): string {
@@ -58,6 +59,7 @@ function removeSavedInvitation(peerId: string): void {
   writeInvitations(readInvitations().filter((entry) => entry.peerId !== peerId));
   activeRooms.get(peerId)?.close();
   activeRooms.delete(peerId);
+  restoringRooms.delete(peerId);
 }
 
 async function copyText(value: string): Promise<boolean> {
@@ -89,6 +91,23 @@ async function restoreRoom(peerId: string): Promise<FriendRoom> {
     }
   }
   throw new Error("Could not restore this invitation.");
+}
+
+function getOrRestoreRoom(peerId: string): Promise<FriendRoom> {
+  const existing = activeRooms.get(peerId);
+  if (existing) return Promise.resolve(existing);
+  const pending = restoringRooms.get(peerId);
+  if (pending) return pending;
+  const restore = restoreRoom(peerId).then((room) => {
+    if (!readInvitations().some((entry) => entry.peerId === peerId)) {
+      room.close();
+      throw new Error("This invitation was ended.");
+    }
+    activeRooms.set(peerId, room);
+    return room;
+  }).finally(() => restoringRooms.delete(peerId));
+  restoringRooms.set(peerId, restore);
+  return restore;
 }
 
 export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, initialEntryName }: {
@@ -168,18 +187,13 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
         });
       };
 
-      const existing = activeRooms.get(entry.peerId);
-      if (existing) {
-        attach(existing);
-      } else {
-        setRoomStatus((current) => ({ ...current, [entry.peerId]: "Reconnecting invitation…" }));
-        void restoreRoom(entry.peerId).then(attach).catch((failure: unknown) => {
-          setRoomStatus((current) => ({
-            ...current,
-            [entry.peerId]: failure instanceof Error ? failure.message : "Could not restore this invitation.",
-          }));
-        });
-      }
+      setRoomStatus((current) => ({ ...current, [entry.peerId]: "Reconnecting invitation…" }));
+      void getOrRestoreRoom(entry.peerId).then(attach).catch((failure: unknown) => {
+        setRoomStatus((current) => ({
+          ...current,
+          [entry.peerId]: failure instanceof Error ? failure.message : "Could not restore this invitation.",
+        }));
+      });
     }
   }, [invitations]);
 
