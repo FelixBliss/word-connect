@@ -282,12 +282,19 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     return () => window.cancelAnimationFrame(frame);
   }, [game.completed, earnedCoins]);
   const goHome = () => {
-    if (linkConfig) {
-      linkConfig.link.send({ t: "end" });
+    if (!linkConfig) {
+      onHome();
+      return;
+    }
+    const sent = linkConfig.link.send({ t: "end" });
+    const finish = () => {
       linkConfig.link.close();
       if (linkConfig.role === 0) linkConfig.endSession?.();
-    }
-    onHome();
+      onHome();
+    };
+    // Give the explicit end message a moment to leave the data channel before closing it.
+    if (sent) window.setTimeout(finish, 180);
+    else finish();
   };
   const leaveGame = () => { if (!game.completed && (config.mode === "campaign" || config.mode === "daily" || config.mode === "timer")) onAbandon(); goHome(); };
   // Timer mode: 15 seconds per required word, and the clock stops when the puzzle is complete or lost.
