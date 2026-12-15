@@ -1016,7 +1016,7 @@ export default function App() {
       }
     } else if (config?.mode === "friend" && config.friend) {
       try {
-        nextConfig = { ...config, friend: { ...config.friend, puzzle: friendPuzzle(config.friend.requiredCount, config.friend.puzzle.campaignLevel) } };
+        nextConfig = { ...config, friend: { ...config.friend, puzzle: friendPuzzle(config.friend.requiredCount, config.friend.puzzle?.campaignLevel) } };
       } catch {
         nextConfig = config;
       }
