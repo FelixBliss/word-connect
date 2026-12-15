@@ -1142,3 +1142,10 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 .app-shell.arena-play[data-cosmetic="aurora"] .wheel-section,.app-shell.arena-play[data-cosmetic="aurora"] .word-panel,.app-shell.arena-play[data-cosmetic="aurora"] .progress-card{border-color:#427c9a}
 .dock-booster{position:relative}
 .dock-booster .dock-badge{position:absolute;top:-5px;right:-4px;min-width:16px;height:16px;padding:0 4px;display:grid;place-items:center;border-radius:10px;background:#ffc75e;color:#30203a;font-size:9px;font-weight:950}
+
+
+/* Keep the two-button side docks balanced; booster action lives below the answer board. */
+.answer-tools{display:flex;justify-content:flex-end;margin:8px 0 0}
+.answer-booster{display:inline-flex;align-items:center;gap:8px;padding:7px 11px;border:1px solid #ffd47766;border-radius:12px;background:linear-gradient(145deg,#39336d,#24234f);color:#ffe3a0;font-size:10px;font-weight:850;cursor:pointer}
+.answer-booster b{display:grid;place-items:center;min-width:17px;height:17px;padding:0 4px;border-radius:10px;background:#ffc75e;color:#30203a;font-size:9px}
+.answer-booster:disabled{opacity:.45;cursor:not-allowed}
