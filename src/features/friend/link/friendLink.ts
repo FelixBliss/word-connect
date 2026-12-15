@@ -1,9 +1,8 @@
 import { parseLinkMessage, parseLinkPayload, type LinkMessage } from "./protocol";
 
 /**
- * Direct connection between two browsers for Friend Link. There is no game server: the two
- * players exchange one code each (host offer, then guest reply) and the phones connect directly.
- * The public STUN address only helps each phone discover their network address.
+ * PeerJS supplies lightweight signalling for named invitations. Once connected, match and
+ * gameplay messages travel over the direct WebRTC data channel between the two browsers.
  */
 
 const OPEN_TIMEOUT_MS = 20000;
@@ -111,6 +110,7 @@ function makePeer(peerId?: string): PeerClientLike {
 
 function peerError(error: { type?: string; message?: string }): Error {
   if (error.type === "unavailable-id") return new Error("This saved room is already active elsewhere. Close its other host session and retry.");
+  if (error.type === "peer-unavailable") return new Error("The host is not online or this invitation has ended. Ask for an active invitation link.");
   if (error.type === "network" || error.type === "server-error") return new Error("The room service is temporarily unavailable. Check your connection and retry.");
   return new Error(error.message || "Could not connect to the room service.");
 }
