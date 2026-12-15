@@ -36,7 +36,9 @@ export function StoreScreen({
 }: StoreScreenProps) {
   const [notice, setNotice] = useState("");
   const dailyClaimed = economy.loginClaimedDates.includes(today);
-  const nextLoginDay = economy.loginLastClaimDate
+  const yesterday = new Date(`${today}T00:00:00Z`);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  const nextLoginDay = economy.loginLastClaimDate === yesterday.toISOString().slice(0, 10)
     ? economy.loginCycleDay % 7 + 1
     : 1;
   const dailyAmount = ECONOMY_RULES.dailyLoginCoins[nextLoginDay - 1];
