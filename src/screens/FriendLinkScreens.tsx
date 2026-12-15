@@ -299,7 +299,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
                     <input className="link-invitation-url" aria-label={"Invitation link for " + entry.entryName} readOnly value={invitationUrl(entry)} />
                   </div>
                   <div className="link-invitation-actions">
-                    <button type="button" className="link-secondary" onClick={async () => {
+                    <button type="button" className="link-secondary" disabled={roomStatus[entry.peerId] !== "Ready to accept a guest"} onClick={async () => {
                       const copied = await copyText(invitationUrl(entry));
                       setCopiedPeerId(copied ? entry.peerId : null);
                     }}>{copiedPeerId === entry.peerId ? "LINK COPIED" : "SHARE LINK"}</button>
