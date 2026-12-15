@@ -78,12 +78,12 @@ function invitationUrl(entry: SavedInvitation): string {
 }
 
 async function restoreRoom(peerId: string): Promise<FriendRoom> {
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 6; attempt++) {
     try {
       return await FriendRoom.create(peerId);
     } catch (failure) {
       const isStaleId = failure instanceof Error && failure.message.includes("already active elsewhere");
-      if (!isStaleId || attempt === 3) throw failure;
+      if (!isStaleId || attempt === 5) throw failure;
       await new Promise((resolve) => window.setTimeout(resolve, 1200));
     }
   }
