@@ -137,7 +137,7 @@ const abbreviations = new Set([...upperOnly].filter((form) => !seenNormal.has(fo
 // borrow the meaning of their base word. A base that is only an abbreviation never counts.
 function baseCandidates(word) {
   const out = [];
-  const add = (base) => { if (base.length >= 3) out.push(base); };
+  const add = (base) => { if (base.length >= 2) out.push(base); };
   if (word.endsWith("ies")) add(word.slice(0, -3) + "y");
   if (word.endsWith("ied")) add(word.slice(0, -3) + "y");
   if (word.endsWith("ier")) add(word.slice(0, -3) + "y");
@@ -160,14 +160,14 @@ const rejected = [];
 for (const word of [...acceptedWords].sort()) {
   const own = direct.get(word);
   if (own?.length) { collected.set(word, own); continue; }
+  const glossary = functionWordGlossary[word];
+  if (glossary) { collected.set(word, [glossary]); continue; }
   if (abbreviations.has(word)) { rejected.push(word); continue; }
   const base = baseCandidates(word).find((candidate) => direct.get(candidate)?.length);
   if (base) {
     collected.set(word, direct.get(base).slice(0, 3).map((sense) => 'Form of "' + base + '": ' + sense));
     continue;
   }
-  const glossary = functionWordGlossary[word];
-  if (glossary) { collected.set(word, [glossary]); continue; }
   rejected.push(word);
 }
 

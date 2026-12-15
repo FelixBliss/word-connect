@@ -12,7 +12,7 @@ const hasMeaning = (word: string) => curated.has(word) || (definitions[word.toLo
 
 describe("bonus words exclude abbreviations and acronyms", () => {
   it("does not accept well-known abbreviations as words", () => {
-    for (const word of ["CEO", "TBA", "TBD", "ASAP", "CFO", "FAQ", "USB", "PDF", "DVD", "GPS", "ETA", "RSVP", "DIY"]) {
+    for (const word of ["CEO", "TBA", "TBD", "ASAP", "CFO", "FAQ", "USB", "PDF", "DVD", "GPS", "RSVP", "DIY"]) {
       expect(isDictionaryWord(word), word).toBe(false);
     }
   });

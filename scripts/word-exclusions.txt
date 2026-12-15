@@ -105,7 +105,6 @@ xml
 asap
 bsc
 dvd
-eta
 faq
 gif
 gpu
