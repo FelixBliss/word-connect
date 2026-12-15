@@ -45,6 +45,7 @@ export type EconomyState = {
   lifetimeCoinsSpent: number;
   boosterInventory: Record<BoosterId, number>;
   ownedCosmetics: string[];
+  equippedCosmetic: string;
   firstLaunchGrantClaimed: boolean;
   claimedRewardIds: string[];
   loginLastClaimDate: string;
@@ -89,6 +90,7 @@ export function createInitialEconomyState(): EconomyState {
     lifetimeCoinsSpent: 0,
     boosterInventory: {},
     ownedCosmetics: [],
+    equippedCosmetic: "nebula",
     firstLaunchGrantClaimed: false,
     claimedRewardIds: [],
     loginLastClaimDate: "",
@@ -132,6 +134,58 @@ export function grantFirstLaunchCoins(state: EconomyState): EconomyState {
   if (state.firstLaunchGrantClaimed) return state;
   const granted = addCoins(state, ECONOMY_RULES.starterCoins);
   return { ...granted, firstLaunchGrantClaimed: true };
+}
+
+/** Parse persisted economy data defensively; older economy saves gain safe defaults. */
+export function parseEconomyState(raw: string | null): EconomyState {
+  if (!raw) return grantFirstLaunchCoins(createInitialEconomyState());
+  try {
+    const value = JSON.parse(raw) as Partial<EconomyState>;
+    const base = createInitialEconomyState();
+    const safeCount = (input: unknown) => Number.isFinite(Number(input)) ? Math.max(0, Math.floor(Number(input))) : 0;
+    const safeStrings = (input: unknown) => Array.isArray(input) ? [...new Set(input.filter((item): item is string => typeof item === "string" && item.length <= 160))] : [];
+    const levelBestStars: Record<string, StarRating> = {};
+    if (value.levelBestStars && typeof value.levelBestStars === "object" && !Array.isArray(value.levelBestStars)) {
+      for (const [key, rating] of Object.entries(value.levelBestStars)) {
+        if (/^[1-9]\\d{0,4}$/.test(key)) levelBestStars[key] = Math.min(3, safeCount(rating)) as StarRating;
+      }
+    }
+    const inventory: Record<string, number> = {};
+    if (value.boosterInventory && typeof value.boosterInventory === "object" && !Array.isArray(value.boosterInventory)) {
+      for (const [key, quantity] of Object.entries(value.boosterInventory)) {
+        const count = safeCount(quantity);
+        if (/^[a-z0-9-]{1,80}$/.test(key) && count > 0) inventory[key] = count;
+      }
+    }
+    const parsed: EconomyState = {
+      ...base,
+      coins: safeCount(value.coins),
+      spendableStars: safeCount(value.spendableStars),
+      levelBestStars,
+      lifetimeLevelStarsEarned: safeCount(value.lifetimeLevelStarsEarned),
+      lifetimeChallengeStarsEarned: safeCount(value.lifetimeChallengeStarsEarned),
+      lifetimePurchasedStars: safeCount(value.lifetimePurchasedStars),
+      lifetimeCoinsEarned: safeCount(value.lifetimeCoinsEarned),
+      lifetimeCoinsSpent: safeCount(value.lifetimeCoinsSpent),
+      boosterInventory: inventory,
+      ownedCosmetics: safeStrings(value.ownedCosmetics).filter((id) => /^[a-z0-9-]{1,80}$/.test(id)),
+      equippedCosmetic: typeof value.equippedCosmetic === "string" && /^[a-z0-9-]{1,80}$/.test(value.equippedCosmetic) ? value.equippedCosmetic : "nebula",
+      firstLaunchGrantClaimed: value.firstLaunchGrantClaimed === true,
+      claimedRewardIds: safeStrings(value.claimedRewardIds),
+      loginLastClaimDate: typeof value.loginLastClaimDate === "string" ? value.loginLastClaimDate : "",
+      loginClaimedDates: safeStrings(value.loginClaimedDates),
+      loginCycleDay: Math.min(7, safeCount(value.loginCycleDay)),
+      dailyChallengeLastDate: typeof value.dailyChallengeLastDate === "string" ? value.dailyChallengeLastDate : "",
+      dailyChallengeStreak: safeCount(value.dailyChallengeStreak),
+      coinAdWeekKey: typeof value.coinAdWeekKey === "string" ? value.coinAdWeekKey : "",
+      coinAdsThisWeek: safeCount(value.coinAdsThisWeek),
+      currentSessionId: typeof value.currentSessionId === "string" ? value.currentSessionId : "",
+      boosterPurchasesThisSession: safeStrings(value.boosterPurchasesThisSession),
+    };
+    return parsed.firstLaunchGrantClaimed ? parsed : grantFirstLaunchCoins(parsed);
+  } catch {
+    return grantFirstLaunchCoins(createInitialEconomyState());
+  }
 }
 
 export function wordCoinValue(kind: "required" | "bonus"): number {
@@ -244,6 +298,12 @@ export function buyCosmetic(state: EconomyState, cosmeticId: string): EconomyRes
   const payment = spendCoins(state, ECONOMY_RULES.cosmeticCoinCost);
   if (!payment.ok) return payment;
   return { ok: true, state: { ...payment.state, ownedCosmetics: [...payment.state.ownedCosmetics, id] } };
+}
+
+export function equipCosmetic(state: EconomyState, cosmeticId: string): EconomyState {
+  const id = cosmeticId.trim();
+  if (!id || !state.ownedCosmetics.includes(id)) return state;
+  return id === state.equippedCosmetic ? state : { ...state, equippedCosmetic: id };
 }
 
 export function buyBooster(state: EconomyState, boosterId: BoosterId): EconomyResult {
