@@ -766,7 +766,7 @@ test("Friend Link connects two browser peers and applies independent turn timers
   });
   const host = await context.newPage();
   const guest = await context.newPage();
-  const submitWord = async (page: Page, word: string) => {
+  const submitWord = async (page: import("@playwright/test").Page, word: string) => {
     const usedByLetter = new Map<string, number>([[word[0], 1]]);
     const first = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${word[0]}"]`).first();
     await first.scrollIntoViewIfNeeded();
