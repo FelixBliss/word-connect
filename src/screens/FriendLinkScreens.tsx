@@ -105,18 +105,18 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle }: {
     try {
       await link.acceptReply(pastedReply);
       await link.waitForOpen();
-      const hello = await new Promise<{ name: string; turnSeconds: FriendTurnSeconds }>((resolve, reject) => {
+      const hello = await new Promise<{ name: string }>((resolve, reject) => {
         const timer = window.setTimeout(() => reject(new Error("Your friend did not send their name. Try connecting again.")), 20000);
         const unsubscribe = link.onMessage((message) => {
           if (message.t !== "hello") return;
           window.clearTimeout(timer);
           unsubscribe();
-          resolve({ name: message.name, turnSeconds: message.turnSeconds });
+          resolve({ name: message.name });
         });
       });
       const puzzle = makePuzzle(requiredCount);
       const names: [string, string] = [cleanName(name, "Host"), cleanName(hello.name, "Friend")];
-      const matchTurns: FriendTurnSettings = [turnSeconds, hello.turnSeconds];
+      const matchTurns: FriendTurnSettings = [turnSeconds, guestTurnSeconds];
       if (!link.send({ t: "match", puzzle, turnSeconds: matchTurns, names, requiredCount })) {
         throw new Error("The connection closed before the match could start. Create a new code and try again.");
       }
@@ -134,7 +134,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle }: {
       setReplyCode(code);
       setStep("guest-reply");
       await link.waitForOpen();
-      if (!link.send({ t: "hello", name: cleanName(name, "Friend"), turnSeconds: guestTurnSeconds })) {
+      if (!link.send({ t: "hello", name: cleanName(name, "Friend") })) {
         throw new Error("The connection closed before your settings could be sent. Try again with a new code.");
       }
       const match = await new Promise<Extract<ReturnType<typeof parseLinkMessage>, { t: "match" }>>((resolve, reject) => {
@@ -162,9 +162,9 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle }: {
 
       {step === "choose" && (
         <>
-          <p className="battle-note">No account or server. One player makes a code, the other pastes it, and the phones connect directly.</p>
+          <p className="battle-note">No account or game server. The host creates the room and sets the match. The guest enters a name and joins using the host code.</p>
           <button type="button" className="battle-start" onClick={() => setStep("host-setup")}>HOST A MATCH</button>
-          <button type="button" className="link-secondary wide" onClick={() => setStep("guest-code")}>JOIN WITH A CODE</button>
+          <button type="button" className="link-secondary wide" onClick={() => setStep("guest-code")}>JOIN A ROOM</button>
         </>
       )}
 
@@ -180,6 +180,17 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle }: {
               {FRIEND_TURN_OPTIONS.map((seconds) => (
                 <button key={seconds} type="button" role="radio" aria-checked={turnSeconds === seconds}
                   className={"battle-option" + (turnSeconds === seconds ? " selected" : "")} onClick={() => setTurnSeconds(seconds)}>
+                  <strong>{seconds} seconds</strong>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="battle-group">
+            <legend>Guest turn length</legend>
+            <div className="battle-options" role="radiogroup" aria-label="Guest turn length">
+              {FRIEND_TURN_OPTIONS.map((seconds) => (
+                <button key={seconds} type="button" role="radio" aria-checked={guestTurnSeconds === seconds}
+                  className={"battle-option" + (guestTurnSeconds === seconds ? " selected" : "")} onClick={() => setGuestTurnSeconds(seconds)}>
                   <strong>{seconds} seconds</strong>
                 </button>
               ))}
@@ -216,18 +227,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle }: {
             <legend>Your name</legend>
             <input className="link-name" aria-label="Your name" value={name} maxLength={12} placeholder="Friend" onChange={(event) => setName(event.target.value)} />
           </fieldset>
-          <fieldset className="battle-group">
-            <legend>Your turn length</legend>
-            <div className="battle-options" role="radiogroup" aria-label="Your turn length">
-              {FRIEND_TURN_OPTIONS.map((seconds) => (
-                <button key={seconds} type="button" role="radio" aria-checked={guestTurnSeconds === seconds}
-                  className={"battle-option" + (guestTurnSeconds === seconds ? " selected" : "")} onClick={() => setGuestTurnSeconds(seconds)}>
-                  <strong>{seconds} seconds</strong>
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          <CodeBox label="Paste the host's code" value={pastedHostCode} onChange={setPastedHostCode} placeholder="Paste host code" />
+          <CodeBox label="Enter the host room code" value={pastedHostCode} onChange={setPastedHostCode} placeholder="Paste host code" />
           {error && <p className="battle-error" role="alert">{error}</p>}
           <button type="button" className="battle-start" disabled={!pastedHostCode.trim() || busy} onClick={guestJoin}>{busy ? "PREPARING…" : "CREATE REPLY CODE"}</button>
         </>
