@@ -233,7 +233,7 @@ export class FriendRoom {
 export class FriendLink {
   private messageHandler: ((message: LinkMessage) => void) | null = null;
   private queue: LinkMessage[] = [];
-  private closeHandler: (() => void) | null = null;
+  private closeHandlers = new Set<() => void>();
   private closed = false;
   private readonly connection: PeerDataConnectionLike;
   private readonly onClosed?: () => void;
@@ -313,11 +313,9 @@ export class FriendLink {
   }
 
   onClose(handler: () => void): () => void {
-    this.closeHandler = handler;
+    this.closeHandlers.add(handler);
     if (this.closed) handler();
-    return () => {
-      if (this.closeHandler === handler) this.closeHandler = null;
-    };
+    return () => { this.closeHandlers.delete(handler); };
   }
 
   close(): void {
@@ -337,6 +335,7 @@ export class FriendLink {
     if (this.closed) return;
     this.closed = true;
     this.onClosed?.();
-    this.closeHandler?.();
+    for (const handler of [...this.closeHandlers]) handler();
+    this.closeHandlers.clear();
   }
 }
