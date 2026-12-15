@@ -32,13 +32,17 @@ describe("link messages", () => {
   const puzzle = { id: "puzzle-7", seed: 7, friendMode: true, register: "General", difficulty: "Beginner", letters: ["C", "A", "R", "E"], requiredWords: ["CARE", "RACE"], bonusWords: [] };
 
   it("accepts well-formed messages", () => {
-    expect(parseLinkMessage({ t: "hello", name: "Ama", turnSeconds: 15 })).toEqual({ t: "hello", name: "Ama", turnSeconds: 15 });
-    expect(parseLinkMessage({ t: "hello", name: "Ama", turnSeconds: 12 })).toBeNull();
+    expect(parseLinkMessage({ t: "hello", name: "Ama" })).toEqual({ t: "hello", name: "Ama" });
+    expect(parseLinkMessage({ t: "hello", name: "Ama", turnSeconds: 12 })).toEqual({ t: "hello", name: "Ama" });
     expect(parseLinkMessage({ t: "word", word: "CARE", elapsedMs: 1200 })).toEqual({ t: "word", word: "CARE", elapsedMs: 1200 });
     expect(parseLinkMessage({ t: "word", word: "caRE", elapsedMs: 1200 })).toBeNull();
     expect(parseLinkMessage({ t: "word", word: "", elapsedMs: 1200 })).toBeNull();
     expect(parseLinkMessage({ t: "word", word: "AB", elapsedMs: 1200 })).toBeNull();
     expect(parseLinkMessage({ t: "timeout" })).toEqual({ t: "timeout" });
+    expect(parseLinkMessage({ t: "rematch-request" })).toEqual({ t: "rematch-request" });
+    expect(parseLinkMessage({ t: "rematch", puzzle })).toEqual({ t: "rematch", puzzle });
+    expect(parseLinkMessage({ t: "rematch", puzzle: { ...puzzle, letters: ["A", "B", "C", "D", "E", "F", "G"] } })).toBeNull();
+    expect(parseLinkMessage({ t: "end" })).toEqual({ t: "end" });
     expect(parseLinkMessage({ t: "match", puzzle, turnSeconds: [10, 15], names: ["A", "B"], requiredCount: 2 })).not.toBeNull();
   });
 
