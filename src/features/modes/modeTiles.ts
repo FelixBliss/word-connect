@@ -25,7 +25,7 @@ export function buildModeTiles(input: ModeTileInput): ModeTile[] {
     { id: "timer", title: "Timer", caption: "15 seconds per word", playable: true, featured: false },
     { id: "play-with-computer", title: "Play with Computer", caption: "Turn-based word battle", playable: true, featured: false },
     { id: "play-with-friend", title: "Play with Friend", caption: "Pass and play on one device", playable: true, featured: false },
-    { id: "friend-link", title: "Friend Link", caption: "Play online by code", playable: true, featured: false },
+    { id: "friend-link", title: "Friend Link", caption: "Share a named invitation link", playable: true, featured: false },
   ];
 }
 
