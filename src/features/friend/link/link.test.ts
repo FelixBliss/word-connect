@@ -71,7 +71,7 @@ describe("link messages", () => {
     expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, bonusWords: ["CARE"] } })).toBeNull();
     expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, friendMode: false } })).toBeNull();
     expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, letters: ["A", "B", "C", "D", "E", "F", "G"] } })).toBeNull();
-    expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, letters: ["A", "B", "C", "D", "E", "F"] } })).not.toBeNull();
+    expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, letters: ["C", "A", "R", "E", "T", "S"] } })).not.toBeNull();
     expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, register: "Unknown" } })).toBeNull();
     expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, id: "" } })).toBeNull();
     expect(parseLinkMessage({ ...match, puzzle: { ...puzzle, seed: Number.NaN } })).toBeNull();
