@@ -809,6 +809,15 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     expect(invitationUrl).toContain("?friend=");
     expect(invitationUrl).toContain("entry=Family");
 
+    // The saved peer ID and named invitation survive a host page refresh.
+    await host.reload();
+    await waitForHome(host);
+    await openModes(host);
+    await host.getByRole("button", { name: /^Friend Link/i }).click();
+    const restoredRow = host.locator(".link-invitation").filter({ hasText: "Family" });
+    await expect(restoredRow).toBeVisible();
+    await expect(restoredRow.getByText("Ready to accept a guest")).toBeVisible({ timeout: 15000 });
+
     await guest.goto(invitationUrl);
     await waitForHome(guest);
     await expect(guest.getByRole("heading", { name: "Join invitation" })).toBeVisible();
