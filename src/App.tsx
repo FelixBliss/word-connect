@@ -72,11 +72,13 @@ function hashSeed(value: string): number {
 // Every non-Solo mode reuses an existing Solo campaign question. No mode is allowed
 // to construct a new wheel or answer set independently. Friend modes select only
 // campaign questions whose approved Solo answer count matches the chosen match length.
-function friendPuzzle(requiredCount: FriendRequiredCount) {
-  const eligibleLevels = Array.from({ length: 80 }, (_, index) => index + 1)
+function friendPuzzle(requiredCount: FriendRequiredCount, excludeLevel?: number) {
+  const allEligibleLevels = Array.from({ length: 80 }, (_, index) => index + 1)
     .filter((candidate) => levelSpec(candidate).requiredCount >= requiredCount);
-  if (eligibleLevels.length === 0) throw new Error("No Solo question exists for this Friend match length.");
-  const selected = eligibleLevels[Math.floor(Math.random() * eligibleLevels.length)];
+  const eligibleLevels = allEligibleLevels.filter((candidate) => candidate !== excludeLevel);
+  const choices = eligibleLevels.length > 0 ? eligibleLevels : allEligibleLevels;
+  if (choices.length === 0) throw new Error("No Solo question exists for this Friend match length.");
+  const selected = choices[Math.floor(Math.random() * choices.length)];
   const soloQuestion = createCampaignPuzzle(selected);
   if (soloQuestion.letters.length > 6) throw new Error("Solo question exceeds the six-letter wheel limit.");
   // Friend matches may request fewer answers than the Solo level contains.
@@ -1006,7 +1008,7 @@ export default function App() {
     let nextConfig = config;
     if (config?.mode === "link" && config.link) {
       try {
-        const puzzle = friendPuzzle(config.link.requiredCount);
+        const puzzle = friendPuzzle(config.link.requiredCount, config.link.puzzle.campaignLevel);
         if (!config.link.link.send({ t: "rematch", puzzle })) return;
         nextConfig = { ...config, link: { ...config.link, puzzle } };
       } catch {
@@ -1014,7 +1016,7 @@ export default function App() {
       }
     } else if (config?.mode === "friend" && config.friend) {
       try {
-        nextConfig = { ...config, friend: { ...config.friend, puzzle: friendPuzzle(config.friend.requiredCount) } };
+        nextConfig = { ...config, friend: { ...config.friend, puzzle: friendPuzzle(config.friend.requiredCount, config.friend.puzzle.campaignLevel) } };
       } catch {
         nextConfig = config;
       }
