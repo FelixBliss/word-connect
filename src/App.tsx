@@ -943,6 +943,19 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           </div>
           {config.mode === "daily" && <p className="mission-line"><strong>Mission: {missionFor(todayUtc()).text}</strong><span>{Math.min(game.foundBonus.length, missionFor(todayUtc()).target)}/{missionFor(todayUtc()).target} bonus words</span></p>}
           {shownProgress.foundBonus.length > 0 && <div className="bonus-row"><span>✦ BONUS WORDS</span>{shownProgress.foundBonus.map((word) => <b key={word}>{word}</b>)}</div>}
+          <div className="answer-tools">
+            <button type="button" className="answer-booster" onClick={() => {
+              const nextWord = game.puzzle.requiredWords.find((word) => !game.foundRequired.includes(word));
+              if (!nextWord || boosterCount < 1 || boardLocked) return;
+              const available = [...game.tiles];
+              const path = [...nextWord].map((letter) => { const index = available.findIndex((tile) => tile.letter === letter); return index < 0 ? null : available.splice(index, 1)[0].id; }).filter((id): id is string => id !== null);
+              if (path.length !== nextWord.length || !onActivateBooster()) return;
+              const revealed = submitTilePath(gameRef.current, path);
+              if (revealed.result.status === "required") { setGame(revealed.state); onWordFound(nextWord); onEconomyWord("required"); setEconomyCoinsEarned((total) => total + ECONOMY_RULES.requiredWordCoins); setLastFound(nextWord); setMessage("Booster revealed " + nextWord + "."); playSfx("found"); }
+            }} disabled={boardLocked || boosterCount < 1 || !!friend || !!battle || game.completed} aria-label={`Automatic word reveal. ${boosterCount} available`}>
+              <HintIcon /><span>Reveal word</span><b>{boosterCount}</b>
+            </button>
+          </div>
         </section>
         <section className="wheel-section">
           <div className="wheel-row">
@@ -971,15 +984,6 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           </div>
             <div className="side-dock side-right" role="group" aria-label="Meaning and restart">
               <button className="dock-btn dock-meaning" onClick={() => setMeaningOpen((open) => !open)} disabled={!foundEntry} aria-label="Show word meaning" aria-expanded={meaningOpen}><DefinitionIcon /><span className="dock-label">Meaning</span></button>
-              <button className="dock-btn dock-booster" onClick={() => {
-                const nextWord = game.puzzle.requiredWords.find((word) => !game.foundRequired.includes(word));
-                if (!nextWord || boosterCount < 1 || boardLocked) return;
-                const available = [...game.tiles];
-                const path = [...nextWord].map((letter) => { const index = available.findIndex((tile) => tile.letter === letter); return index < 0 ? null : available.splice(index, 1)[0].id; }).filter((id): id is string => id !== null);
-                if (path.length !== nextWord.length || !onActivateBooster()) return;
-                const revealed = submitTilePath(gameRef.current, path);
-                if (revealed.result.status === "required") { setGame(revealed.state); onWordFound(nextWord); onEconomyWord("required"); setEconomyCoinsEarned((total) => total + ECONOMY_RULES.requiredWordCoins); setLastFound(nextWord); setMessage("Booster revealed " + nextWord + "."); playSfx("found"); }
-              }} disabled={boardLocked || boosterCount < 1 || !!friend || !!battle || game.completed} aria-label={`Automatic word reveal. ${boosterCount} available`}><HintIcon /><span className="dock-badge">{boosterCount}</span><span className="dock-label">Reveal</span></button>
               <button className="dock-btn dock-reset" onClick={reset} disabled={!!battle || !!friend} aria-label="Restart puzzle"><RestartIcon /><span className="dock-label">Restart</span></button>
             </div>
           </div>
