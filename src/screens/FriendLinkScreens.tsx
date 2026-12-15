@@ -307,11 +307,19 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
   };
 
   const hostHasSettings = entryName.trim().length > 0;
+  const handleBack = () => {
+    if (step === "host-setup") {
+      setError(null);
+      setStep("choose");
+    } else {
+      onBack();
+    }
+  };
 
   return (
     <section className="battle-setup link-setup" aria-labelledby="link-title">
       <header className="battle-setup-header">
-        <button type="button" className="modes-back" aria-label="Back to modes" onClick={onBack}>‹</button>
+        <button type="button" className="modes-back" aria-label="Back to modes" onClick={handleBack}>‹</button>
         <div><span className="modes-kicker">FRIEND LINK</span><h2 id="link-title">{initialPeerId ? "Join invitation" : "Named invitations"}</h2></div>
       </header>
 
