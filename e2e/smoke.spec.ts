@@ -522,15 +522,13 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
   const register = registerByLabel[registerLabel as keyof typeof registerByLabel];
   const difficulty = difficultyByLabel[difficultyLabel as keyof typeof difficultyByLabel];
   if (!register || !difficulty) throw new Error("Could not identify the generated Friend puzzle filter: " + gameLabel);
-  const puzzleId = await page.locator(".game-layout").getAttribute("data-puzzle-id");
-  const seedMatch = puzzleId?.match(/^puzzle-(\d+)$/);
-  if (!seedMatch) throw new Error("Could not recover the deterministic Friend puzzle seed: " + puzzleId);
-  // Resolve the same generated puzzle through Vite in the browser. The browser
-  // can load the offline lexicon text module; Node's Playwright runner cannot.
-  const requiredWords = await page.evaluate(async ({ register, difficulty, seed }) => {
-    const { createPuzzle } = await import("/src/features/puzzle/generator.ts");
-    return createPuzzle({ register, difficulty, requiredCount: 2, friendMode: true, seed }).requiredWords;
-  }, { register, difficulty, seed: Number(seedMatch[1]) });
+  const campaignLevel = Number(await page.locator(".game-layout").getAttribute("data-campaign-level"));
+  if (!Number.isInteger(campaignLevel) || campaignLevel < 1) throw new Error("Could not recover the selected Solo campaign question.");
+  // Friend mode reuses the exact approved Solo campaign question.
+  const requiredWords = await page.evaluate(async ({ level }) => {
+    const { createCampaignPuzzle } = await import("/src/features/puzzle/generator.ts");
+    return createCampaignPuzzle(level).requiredWords.slice(0, 2);
+  }, { level: campaignLevel });
   expect(requiredWords).toHaveLength(2);
 
   await readyButton.click();
@@ -731,6 +729,7 @@ test("Friend Link host setup exposes match configuration", async ({ page }) => {
   await expect(hostTimer.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
   await hostTimer.getByRole("radio", { name: /15 seconds/ }).click();
   await expect(hostTimer.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("radiogroup", { name: "Guest turn length" })).toBeVisible();
   await expect(page.getByText("Required words")).toBeVisible();
   await expect(page.getByRole("button", { name: "CREATE MATCH CODE" })).toBeEnabled();
 });
@@ -740,12 +739,9 @@ test("Friend Link guest setup accepts a host code", async ({ page }) => {
   await openModes(page);
   await page.getByRole("button", { name: /^Friend Link/i }).click();
   await expect(page.getByRole("heading", { name: "Play online by code" })).toBeVisible();
-  await page.getByRole("button", { name: "JOIN WITH A CODE" }).click();
-  const guestTimer = page.getByRole("radiogroup", { name: "Your turn length" });
-  await expect(guestTimer.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
-  await guestTimer.getByRole("radio", { name: /15 seconds/ }).click();
-  await expect(guestTimer.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByLabel("Paste the host's code")).toBeVisible();
+  await page.getByRole("button", { name: "JOIN A ROOM" }).click();
+  await expect(page.getByRole("radiogroup", { name: "Your turn length" })).toHaveCount(0);
+  await expect(page.getByLabel("Enter the host room code")).toBeVisible();
   await expect(page.getByRole("button", { name: "CREATE REPLY CODE" })).toBeDisabled();
 });
 
@@ -789,9 +785,8 @@ test("Friend Link connects two browser peers and applies independent turn timers
     await guest.getByRole("button", { name: /^Friend Link/i }).click();
     await guest.getByRole("button", { name: "JOIN WITH A CODE" }).click();
     await guest.getByLabel("Your name").fill("Guest");
-    const guestTimer = guest.getByRole("radiogroup", { name: "Your turn length" });
-    await expect(guestTimer.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
-    await guest.getByLabel("Paste the host's code").fill(hostCode);
+    await expect(guest.getByRole("radiogroup", { name: "Your turn length" })).toHaveCount(0);
+    await guest.getByLabel("Enter the host room code").fill(hostCode);
     await guest.getByRole("button", { name: "CREATE REPLY CODE" }).click();
     const replyCodeField = guest.getByLabel("Send this reply code back to the host");
     await expect(replyCodeField).toBeVisible({ timeout: 30000 });
@@ -816,13 +811,12 @@ test("Friend Link connects two browser peers and applies independent turn timers
     const difficultyByLabel = { BEGINNER: "Beginner", INTERMEDIATE: "Intermediate", ADVANCED: "Advanced", EXPERT: "Expert" } as const;
     const register = registerByLabel[registerLabel as keyof typeof registerByLabel];
     const difficulty = difficultyByLabel[difficultyLabel as keyof typeof difficultyByLabel];
-    const puzzleId = await host.locator(".game-layout").getAttribute("data-puzzle-id");
-    const seedMatch = puzzleId?.match(/^puzzle-(\d+)$/);
-    if (!register || !difficulty || !seedMatch) throw new Error("Could not recover the shared Friend Link puzzle settings.");
-    const requiredWords = await host.evaluate(async ({ register, difficulty, seed }) => {
-      const { createPuzzle } = await import("/src/features/puzzle/generator.ts");
-      return createPuzzle({ register, difficulty, requiredCount: 4, friendMode: true, seed }).requiredWords;
-    }, { register, difficulty, seed: Number(seedMatch[1]) });
+    const campaignLevel = Number(await host.locator(".game-layout").getAttribute("data-campaign-level"));
+    if (!register || !difficulty || !Number.isInteger(campaignLevel) || campaignLevel < 1) throw new Error("Could not recover the shared Solo campaign question.");
+    const requiredWords = await host.evaluate(async ({ level }) => {
+      const { createCampaignPuzzle } = await import("/src/features/puzzle/generator.ts");
+      return createCampaignPuzzle(level).requiredWords.slice(0, 4);
+    }, { level: campaignLevel });
     expect(requiredWords).toHaveLength(4);
 
     const word = requiredWords[0];
