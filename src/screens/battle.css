@@ -87,3 +87,14 @@
 .letter-tile.computer-tracing { z-index: 5; border-color: #c9c6ff; background: radial-gradient(circle at 35% 25%,#aaa4ff,#514b9e 72%); color: #fff; box-shadow: 0 0 0 4px rgba(201,198,255,.16),0 0 24px rgba(158,148,255,.8); transform: translate(-50%,-50%) scale(1.12); transition: left .14s ease,top .14s ease,transform .14s ease,box-shadow .14s ease; }
 .wheel-connect-path polyline { filter: drop-shadow(0 0 5px rgba(201,198,255,.95)); }
 @media (prefers-reduced-motion: reduce) { .letter-tile.computer-tracing { transition: none; } }
+
+.link-invitation-list { display: grid; gap: 10px; margin-top: 8px; }
+.link-invitation-list > h3 { margin: 8px 0 0; color: #ffe3a0; font-size: 11px; letter-spacing: 1.2px; }
+.link-invitation { display: grid; gap: 10px; padding: 12px; border: 1px solid rgba(145,137,213,.35); border-radius: 14px; background: rgba(20,24,55,.82); }
+.link-invitation-copy { display: grid; gap: 4px; min-width: 0; }
+.link-invitation-copy > strong { color: #fff; font-size: 15px; }
+.link-invitation-copy > span { color: #c5c2df; font-size: 11px; }
+.link-invitation-copy > small { color: #a8a3ce; font-size: 10px; overflow-wrap: anywhere; }
+.link-invitation-url { box-sizing: border-box; width: 100%; min-width: 0; padding: 8px 9px; border: 1px solid #3b3f72; border-radius: 8px; background: #10152f; color: #d9d6f1; font: 10px/1.35 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.link-invitation-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.link-invitation-actions .link-secondary { flex: 1 1 125px; padding: 10px; font-size: 10px; }

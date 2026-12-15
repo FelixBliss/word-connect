@@ -124,10 +124,14 @@ The product must feel like a finished mobile game, not a generic educational app
 - Search is bounded and does not freeze the UI or delay the player's turn.
 - Tests cover 10- and 15-second settings, alternating turns, timeout boundaries, global duplicates, match completion, ties and all difficulty profiles.
 
-### 5.6 Future modes
+### 5.6 Friend Link and future modes
 
-- Play with Friend / online multiplayer: deferred until a secure online architecture and server-authoritative match validation are approved. When implemented, every friend-versus-friend puzzle must use an even required-word count, with both players receiving the same puzzle and rules.
-- Challenge Creator: later feature allowing a player to configure a valid letter puzzle and share a challenge code. Initially investigate local/share-code formats; online community discovery is not part of the offline-first release.
+- Friend Link uses named invitations. The host enters a human-readable entry name, sets both players' turn lengths and the required-word count, then creates a shareable invitation URL. Multiple invitations are saved locally and persist until explicitly ended.
+- A guest opens the invitation URL, enters only their own player name and joins directly. Guests cannot override the host's match settings.
+- PeerJS Cloud provides signalling; gameplay messages use a WebRTC data connection between the two browsers. The host browser must remain online for the invitation to accept new guests. No account or app-owned game backend is required.
+- Every Friend Link match reuses an approved Solo campaign question, keeps the six-letter wheel maximum, and sends the same question and settings to both players.
+- Completing a round does not close the connection. Either player may request a rematch; the host supplies the next Solo question. End Game is the explicit action that closes the active connection. A guest ending a game leaves the host's saved invitation available; the host can explicitly end the invitation.
+- Challenge Creator remains a later feature allowing a player to configure a valid letter puzzle and share a challenge. Online community discovery is not part of the offline-first release.
 - Do not show unavailable modes as active or playable.
 
 ## 6. Differentiating player experiences

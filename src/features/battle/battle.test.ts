@@ -4,6 +4,8 @@ import { createCampaignPuzzle } from "../puzzle/generator";
 import { classifyWord, submitTilePath, createGame } from "../../game/engine";
 import { closeBattleTurn, createBattle, getBattleProgress, resolveBattle, submitBattleWord } from "./battle";
 import { advanceComputerTurnSearch, createComputerTurnSearch, getComputerCampaignLevel, planComputerTurn } from "./computer";
+import { packCode, unpackCode } from "../friend/link/code";
+import { parseLinkMessage } from "../friend/link/protocol";
 
 const puzzle = starterPuzzle;
 const sixAnswerPuzzle = { ...starterPuzzle, requiredWords: ["CARE", "RATE", "TEAR", "RACE", "CART", "CATER"] };
@@ -130,6 +132,14 @@ describe("campaign-wide computer opponent", () => {
       }
     }
   }, 30000);
+  it("excludes every answer already claimed by either side before spending search budget", () => {
+    const unfiltered = createComputerTurnSearch(sixAnswerPuzzle, "hard", 15, 1234);
+    expect(unfiltered.candidates).toContain("CARE");
+    expect(unfiltered.candidates).toContain("RATE");
+    const search = createComputerTurnSearch(sixAnswerPuzzle, "hard", 15, 1234, ["CARE", "RATE"]);
+    expect(search.candidates).not.toContain("CARE");
+    expect(search.candidates).not.toContain("RATE");
+  });
   it("searches words accepted by the same required/bonus validator as the player", () => {
     const plan = planComputerTurn(puzzle, "hard", 15, 1234);
     expect(plan.length).toBeGreaterThan(0);
@@ -171,5 +181,43 @@ describe("campaign-wide computer opponent", () => {
     expect(next.submission.status).toBe("accepted");
     expect(next.state.phase).toBe("player-turn");
     expect([...next.state.sides.computer.foundRequired, ...next.state.sides.computer.foundBonus]).toContain(first.word);
+  });
+});
+
+
+describe("Friend Link code and message validation", () => {
+  it("round-trips offer and reply payloads through the copyable code format", async () => {
+    for (const payload of [
+      JSON.stringify({ k: "offer", sdp: "v=0\\r\\no=- test" }),
+      JSON.stringify({ k: "reply", sdp: "answer" }),
+    ]) {
+      const code = await packCode(payload);
+      expect(code[0]).toMatch(/[pz]/);
+      expect(await unpackCode(code)).toBe(payload);
+      expect(await unpackCode(code.slice(0, 5) + " \n " + code.slice(5))).toBe(payload);
+    }
+  });
+
+  it("rejects empty, unknown and malformed copy codes", async () => {
+    expect(await unpackCode("")).toBeNull();
+    expect(await unpackCode("xnot-a-code")).toBeNull();
+    expect(await unpackCode("z%%%")).toBeNull();
+    expect(await unpackCode("p%%%")).toBeNull();
+  });
+
+  it("validates independent player turn settings in match messages", () => {
+    const valid = {
+      t: "match",
+      puzzle: { ...puzzle, friendMode: true },
+      turnSeconds: [10, 15],
+      names: ["Ama", "Kojo"],
+      requiredCount: 4,
+    };
+    expect(parseLinkMessage(valid)).toMatchObject({ t: "match", turnSeconds: [10, 15], names: ["Ama", "Kojo"] });
+    expect(parseLinkMessage({ ...valid, requiredCount: 2 })).toBeNull();
+    expect(parseLinkMessage({ ...valid, turnSeconds: [10, 30] })).toBeNull();
+    expect(parseLinkMessage({ ...valid, names: ["A name that is much too long", "B"] })).toBeNull();
+    expect(parseLinkMessage({ t: "word", word: "CARE", elapsedMs: -1 })).toBeNull();
+    expect(parseLinkMessage({ t: "unknown" })).toBeNull();
   });
 });

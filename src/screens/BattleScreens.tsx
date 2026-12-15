@@ -62,12 +62,13 @@ export type BattleSideSummary = { label: string; words: string[]; score: number;
 
 export type ResultTone = "win" | "lose" | "draw";
 
-export function MatchResult({ headline, tone, sides, requiredTotal, rematchLabel, onRematch, onHome }: {
+export function MatchResult({ headline, tone, sides, requiredTotal, rematchLabel, homeLabel = "BACK TO HOME", onRematch, onHome }: {
   headline: string;
   tone: ResultTone;
   sides: [BattleSideSummary, BattleSideSummary];
   requiredTotal: number;
   rematchLabel: string;
+  homeLabel?: string;
   onRematch?: () => void;
   onHome: () => void;
 }) {
@@ -87,7 +88,7 @@ export function MatchResult({ headline, tone, sides, requiredTotal, rematchLabel
         </div>
         <div className="battle-actions">
           {onRematch && <button type="button" onClick={onRematch}>{rematchLabel}</button>}
-          <button type="button" className="secondary" onClick={onHome}>BACK TO HOME</button>
+          <button type="button" className="secondary" onClick={onHome}>{homeLabel}</button>
         </div>
       </div>
     </div>

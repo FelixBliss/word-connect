@@ -22,7 +22,8 @@ function lastSevenDays(completed: string[], today: string) {
   });
 }
 import { createGame, submitTilePath, updateTilePath, type GameState } from "./game/engine";
-import { createCampaignPuzzle, createPuzzle } from "./features/puzzle/generator";
+import { createCampaignPuzzle } from "./features/puzzle/generator";
+import { levelSpec } from "./features/modes/levels";
 import { shuffleTiles } from "./features/puzzle/shuffle";
 import { closeBattleTurn, createBattle, getBattleProgress, submitBattleWord, turnMilliseconds, type BattleState, type BattleTurnSeconds } from "./features/battle/battle";
 import { advanceComputerTurnSearch, COMPUTER_PROFILES, createComputerTurnPlan, createComputerTurnSearch, getComputerCampaignLevel, type ComputerDifficulty } from "./features/battle/computer";
@@ -50,8 +51,6 @@ type FriendConfig = FriendSettings & { puzzle?: PuzzleDefinition };
 type BattleConfig = { difficulty: ComputerDifficulty; turnSeconds: BattleTurnSeconds };
 type GameConfig = { mode: PlayMode; battle?: BattleConfig; friend?: FriendConfig; link?: LinkConfig; level?: number; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5 | 6; requiredCount?: 3 | 4 | 5 | 6 | 7 };
 type HomePanel = "modes" | "battle" | "friend" | "link" | "levels" | "words" | "daily" | "rewards" | "settings" | null;
-const registers: VocabularyRegister[] = ["General", "Medical", "School", "Market"];
-const difficulties: Difficulty[] = ["Beginner", "Intermediate", "Advanced", "Expert"];
 const wordIndex = buildVocabularyIndex(vocabulary);
 
 function loadSave(): SaveData {
@@ -70,37 +69,24 @@ function hashSeed(value: string): number {
   return hash >>> 0;
 }
 
-function createSoloPuzzle(options: Parameters<typeof createPuzzle>[0]) {
-  const requestedCount = Math.max(3, Math.min(options.requiredCount ?? 3, 7));
-  let lastError: unknown;
-  for (let count = requestedCount; count >= 3; count--) {
-    try {
-      return createPuzzle({ ...options, requiredCount: count });
-    } catch (error) {
-      lastError = error;
-    }
-  }
-  throw lastError instanceof Error ? lastError : new Error("Unable to generate a valid solo puzzle.");
-}
-
-// Play with Friend uses the chosen even required count (2, 4 or 6). Retry seeds if generation fails.
-function friendPuzzle(requiredCount: FriendRequiredCount) {
-  let lastError: unknown;
-  for (let attempt = 0; attempt < 12; attempt++) {
-    const seed = (Math.random() * 0x7fffffff) >>> 0;
-    try {
-      return createPuzzle({
-        register: registers[Math.floor(seed / 7) % registers.length],
-        difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
-        requiredCount,
-        friendMode: true,
-        seed,
-      });
-    } catch (error) {
-      lastError = error;
-    }
-  }
-  throw lastError instanceof Error ? lastError : new Error("Unable to generate a friend puzzle.");
+// Every non-Solo mode reuses an existing Solo campaign question. No mode is allowed
+// to construct a new wheel or answer set independently. Friend modes select only
+// campaign questions whose approved Solo answer count matches the chosen match length.
+function friendPuzzle(requiredCount: FriendRequiredCount, excludeLevel?: number) {
+  const allEligibleLevels = Array.from({ length: 80 }, (_, index) => index + 1)
+    .filter((candidate) => levelSpec(candidate).requiredCount >= requiredCount);
+  const eligibleLevels = allEligibleLevels.filter((candidate) => candidate !== excludeLevel);
+  const choices = eligibleLevels.length > 0 ? eligibleLevels : allEligibleLevels;
+  if (choices.length === 0) throw new Error("No Solo question exists for this Friend match length.");
+  const selected = choices[Math.floor(Math.random() * choices.length)];
+  const soloQuestion = createCampaignPuzzle(selected);
+  if (soloQuestion.letters.length > 6) throw new Error("Solo question exceeds the six-letter wheel limit.");
+  // Friend matches may request fewer answers than the Solo level contains.
+  // Keep the same approved Solo wheel and words; move the unselected Solo
+  // required answers into the optional list instead of inventing new content.
+  const requiredWords = soloQuestion.requiredWords.slice(0, requiredCount);
+  const bonusWords = [...soloQuestion.bonusWords, ...soloQuestion.requiredWords.slice(requiredCount)];
+  return { ...soloQuestion, requiredWords, bonusWords, friendMode: true };
 }
 
 function puzzleFor(config: GameConfig, level: number) {
@@ -113,20 +99,16 @@ function puzzleFor(config: GameConfig, level: number) {
   if (config.mode === "daily") {
     const date = new Date().toISOString().slice(0, 10);
     const seed = hashSeed("word-connect-daily-" + date);
-    return createSoloPuzzle({
-      register: registers[Math.floor(seed / 7) % registers.length],
-      difficulty: difficulties[Math.floor(seed / 13) % difficulties.length],
-      requiredCount: 3 + (seed % 5),
-      seed,
-    });
+    // Daily is a scheduled selection from Solo's approved 80-question bank.
+    return createCampaignPuzzle(1 + (seed % 80));
   }
   // Campaign and Timer intentionally reuse the same deterministic 80-level puzzle.
   return createCampaignPuzzle(level);
 }
 
-function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missionCompleted, streak, foundWords, credits, badges, completedDaily, openLevelsOnMount, initialLevelMode }: { initialLevelMode: "campaign" | "timer"; openLevelsOnMount: boolean; completedDaily: string[]; credits: number; badges: { id: string; title: string; description: string; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; streak: number; foundWords: FoundWordEntry[] }) {
+function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missionCompleted, streak, foundWords, credits, badges, completedDaily, openLevelsOnMount, initialLevelMode, initialPeerId, initialEntryName }: { initialPeerId: string | null; initialEntryName: string; initialLevelMode: "campaign" | "timer"; openLevelsOnMount: boolean; completedDaily: string[]; credits: number; badges: { id: string; title: string; description: string; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; streak: number; foundWords: FoundWordEntry[] }) {
   const todaysMission = missionFor(todayUtc());
-  const [panel, setPanel] = useState<HomePanel>(openLevelsOnMount ? "levels" : null);
+  const [panel, setPanel] = useState<HomePanel>(initialPeerId ? "link" : openLevelsOnMount ? "levels" : null);
   const [friendError, setFriendError] = useState<string | null>(null);
   const [levelSelectionMode, setLevelSelectionMode] = useState<"campaign" | "timer">(initialLevelMode);
   const [heroSelection, setHeroSelection] = useState<number[]>([]);
@@ -214,7 +196,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
         </nav>
       </section>
       {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={80} onBack={closePanel} onSelect={(mode) => { if (mode === "play-with-computer") { setPanel("battle"); return; } if (mode === "play-with-friend") { setPanel("friend"); return; } if (mode === "friend-link") { setPanel("link"); return; } setLevelSelectionMode(mode === "solo" ? "campaign" : "timer"); setPanel("levels"); }} /></div>
-        : panel === "link" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Friend Link setup"><FriendLinkScreen makePuzzle={(count) => friendPuzzle(count)} onBack={() => setPanel("modes")} onReady={(link) => start({ mode: "link", link })} /></div>
+        : panel === "link" ? null
         : panel === "friend" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Play with friend setup"><FriendSetupScreen onBack={() => setPanel("modes")} error={friendError} onStart={(settings) => {
           // Build the puzzle before starting, so a failed build shows a message here instead of crashing the arena.
           try {
@@ -253,6 +235,13 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
           </>}
         </section>
       </div>}
+      <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Friend Link invitations"
+        style={panel === "link" ? undefined : { display: "none" }}>
+        <FriendLinkScreen initialPeerId={initialPeerId} initialEntryName={initialEntryName}
+          makePuzzle={(count) => friendPuzzle(count)}
+          onBack={() => setPanel("modes")}
+          onReady={(link) => start({ mode: "link", link })} />
+      </div>
     </main>
   );
 }
@@ -262,13 +251,14 @@ const positions = (count: number) => Array.from({ length: count }, (_, index) =>
   return { left: (50 + Math.cos(angle) * 40) + "%", top: (50 + Math.sin(angle) * 40) + "%" };
 });
 
-function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initialTimerSeconds, credits, onCredits, onLevelComplete, onDailyComplete, onWordFound, onRematch }: { onRematch: () => void; credits: number; onCredits: (delta: number) => void; onAbandon: () => void; onTimerComplete: (remainingSeconds: number, score: number, baseScore: number) => void; initialTimerSeconds?: number; onWordFound: (word: string) => void; config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number, baseScore: number) => void; onDailyComplete: (score: number, missionComplete: boolean) => void }) {
+function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initialTimerSeconds, credits, onCredits, onLevelComplete, onDailyComplete, onWordFound, onRematch, onRemoteRematch }: { onRematch: () => void; onRemoteRematch: (puzzle: PuzzleDefinition) => void; credits: number; onCredits: (delta: number) => void; onAbandon: () => void; onTimerComplete: (remainingSeconds: number, score: number, baseScore: number) => void; initialTimerSeconds?: number; onWordFound: (word: string) => void; config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number, baseScore: number) => void; onDailyComplete: (score: number, missionComplete: boolean) => void }) {
   const [puzzle] = useState(() => puzzleFor(config, level));
   const [game, setGame] = useState<GameState>(() => createGame(puzzle));
   const gameRef = useRef(game);
   gameRef.current = game;
   const [selected, setSelected] = useState<string[]>([]);
   const [message, setMessage] = useState("Drag through the letters to discover a word.");
+  const [rematchRequested, setRematchRequested] = useState(false);
   const [hint, setHint] = useState("");
   const [lastFound, setLastFound] = useState("");
   const [hintCount, setHintCount] = useState(0);
@@ -292,7 +282,21 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     frame = window.requestAnimationFrame(animate);
     return () => window.cancelAnimationFrame(frame);
   }, [game.completed, earnedCoins]);
-  const goHome = () => { linkConfig?.link.close(); onHome(); };
+  const goHome = () => {
+    if (!linkConfig) {
+      onHome();
+      return;
+    }
+    const sent = linkConfig.link.send({ t: "end" });
+    const finish = () => {
+      linkConfig.link.close();
+      if (linkConfig.role === 0) linkConfig.endSession?.();
+      onHome();
+    };
+    // Give the explicit end message a moment to leave the data channel before closing it.
+    if (sent) window.setTimeout(finish, 180);
+    else finish();
+  };
   const leaveGame = () => { if (!game.completed && (config.mode === "campaign" || config.mode === "daily" || config.mode === "timer")) onAbandon(); goHome(); };
   // Timer mode: 15 seconds per required word, and the clock stops when the puzzle is complete or lost.
   const timerTotal = config.mode === "timer" ? (initialTimerSeconds ?? timeBudget(puzzle.requiredWords.length)) : 0;
@@ -382,7 +386,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   useEffect(() => {
     if (!battleConfig || battlePhase !== "computer-turn") return;
     // Search only puzzle data, in small slices that yield to rendering between batches.
-    const search = createComputerTurnSearch(puzzle, battleConfig.difficulty, battleConfig.turnSeconds, computerMatchSeedRef.current);
+    const currentBattle = battleRef.current;
+    const claimedWords = currentBattle ? [...currentBattle.claimedRequired, ...currentBattle.claimedBonus] : [];
+    const search = createComputerTurnSearch(puzzle, battleConfig.difficulty, battleConfig.turnSeconds, computerMatchSeedRef.current, claimedWords);
     const timers: number[] = [];
     let searchTimer = 0;
     let cancelled = false;
@@ -490,7 +496,11 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       if (current?.phase === "turn" && now - friendTurnStartRef.current >= friendTurnMs) {
         const next = closeFriendTurn(current);
         commitFriend(next);
-        linkConfig?.link.send({ t: "timeout" });
+        if (linkConfig && !linkConfig.link.send({ t: "timeout" })) {
+          setLinkLost(true);
+          setMessage("Your friend disconnected.");
+          return;
+        }
         setMessage("Time is up. " + next.players[next.active].name + " to play.");
         playSfx("miss");
       }
@@ -512,12 +522,33 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       const current = friendRef.current;
       if (!current) return;
       const remoteRole = linkConfig.role === 0 ? 1 : 0;
+      if (message.t === "end") {
+        linkConfig.link.close();
+        linkConfig.room?.release();
+        onHome();
+        return;
+      }
+      if (message.t === "rematch-request") {
+        if (linkConfig.role === 0) onRematch();
+        return;
+      }
+      if (message.t === "rematch") {
+        if (linkConfig.role === 1) onRemoteRematch(message.puzzle);
+        return;
+      }
       if ((message.t === "word" || message.t === "timeout") && current.active !== remoteRole) {
         setMessage("Received an out-of-turn action. Leave and start a new match.");
         return;
       }
       if (message.t === "word") {
-        const { match, submission } = submitFriendWord(current, normalizeWord(message.word), message.elapsedMs);
+        // Never trust the peer's elapsedMs for deadline enforcement: a modified client
+        // could send zero after its timer expires. Measure against this device's
+        // synchronized start of the remote player's turn instead.
+        const localElapsedMs = Math.max(0, window.performance.now() - friendTurnStartRef.current);
+        // The later of the sender's and receiver's clocks is conservative: it
+        // absorbs normal message latency without letting either clock extend a turn.
+        const receivedElapsedMs = Math.max(localElapsedMs, message.elapsedMs);
+        const { match, submission } = submitFriendWord(current, normalizeWord(message.word), receivedElapsedMs);
         commitFriend(match);
         if (submission.status === "accepted") {
           const speaker = current.players[current.active].name;
@@ -578,7 +609,11 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     const word = normalizeWord(letters);
     const { match, submission } = submitFriendWord(current, word, elapsed);
     commitFriend(match);
-    if (submission.status === "accepted") linkConfig?.link.send({ t: "word", word, elapsedMs: elapsed });
+    if (submission.status === "accepted" && linkConfig && !linkConfig.link.send({ t: "word", word, elapsedMs: elapsed })) {
+      setLinkLost(true);
+      setMessage("Your friend disconnected.");
+      return;
+    }
     const speaker = current.players[current.active].name;
     const next = match.players[match.active].name;
     if (submission.status === "accepted") {
@@ -802,7 +837,21 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     setMessage("Puzzle reset. Find every required word.");
   };
   const curatedFoundEntry = lastFound ? wordIndex.get(lastFound) : undefined;
-  const foundMeanings = curatedFoundEntry ? [curatedFoundEntry.definition] : lastFound ? getWordDefinitions(lastFound) : [];
+  const [fallbackMeanings, setFallbackMeanings] = useState<string[]>([]);
+  useEffect(() => {
+    let active = true;
+    if (!meaningOpen || !lastFound || curatedFoundEntry) {
+      setFallbackMeanings([]);
+      return;
+    }
+    getWordDefinitions(lastFound).then((meanings) => {
+      if (active) setFallbackMeanings(meanings);
+    }).catch(() => {
+      if (active) setFallbackMeanings([]);
+    });
+    return () => { active = false; };
+  }, [meaningOpen, lastFound, curatedFoundEntry]);
+  const foundMeanings = curatedFoundEntry ? [curatedFoundEntry.definition] : fallbackMeanings;
   const foundEntry = lastFound ? { spelling: curatedFoundEntry?.spelling ?? lastFound, definition: foundMeanings[0] ?? "Meaning not yet available in the offline dictionary.", meanings: foundMeanings, example: curatedFoundEntry?.example ?? "" } : undefined;
 
   return (
@@ -818,11 +867,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         {battle && !opponentReady && <div className="battle-connection" role="status" aria-live="polite">
           <div className="battle-connection-card">
             <div className="battle-connection-avatar" aria-hidden="true"><span>CPU</span><i /></div>
-            <span className="battle-eyebrow">OPPONENT MATCHMAKING</span>
-            <strong>Connecting to computer</strong>
-            <p>Preparing your opponent and synchronising the puzzle.</p>
+            <span className="battle-eyebrow">GETTING READY</span>
+            <strong>Preparing match</strong>
             <div className="battle-connection-track" aria-hidden="true"><i /></div>
-            <small>LOCAL OPPONENT · NO INTERNET REQUIRED</small>
           </div>
         </div>}
         <section className="progress-card" aria-label="Puzzle progress">
@@ -898,8 +945,15 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           tone={friend.outcome === "draw" ? "draw" : "win"}
           requiredTotal={game.puzzle.requiredWords.length}
           sides={friend.players.map((player) => ({ label: player.name.toUpperCase(), words: [...player.foundRequired, ...player.foundBonus], score: player.score, requiredFound: player.foundRequired.length })) as [{ label: string; words: string[]; score: number; requiredFound: number }, { label: string; words: string[]; score: number; requiredFound: number }]}
-          rematchLabel={friend.outcome === "draw" ? "PLAY AGAIN" : "REMATCH"}
-          onRematch={linkConfig ? undefined : onRematch}
+          rematchLabel={linkConfig ? (linkConfig.role === 1 && rematchRequested ? "REQUEST SENT" : "REMATCH") : friend.outcome === "draw" ? "PLAY AGAIN" : "REMATCH"}
+          homeLabel={linkConfig ? "END GAME" : "BACK TO HOME"}
+          onRematch={linkConfig ? () => {
+            if (linkConfig.role === 0) onRematch();
+            else if (!rematchRequested) {
+              if (!linkConfig.link.send({ t: "rematch-request" })) setMessage("Could not request a rematch. Check the connection.");
+              else setRematchRequested(true);
+            }
+          } : onRematch}
           onHome={goHome}
         />}
         {battle?.phase === "finished" && battle.outcome && <BattleResult
@@ -968,6 +1022,8 @@ function MusicToggle() {
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
+  const [friendPeerId, setFriendPeerId] = useState<string | null>(() => new URLSearchParams(window.location.search).get("friend"));
+  const [friendEntryName, setFriendEntryName] = useState<string>(() => new URLSearchParams(window.location.search).get("entry") ?? "");
   const [save, setSave] = useState<SaveData>(loadSave);
   const [config, setConfig] = useState<GameConfig | null>(null);
   const [returnToLevels, setReturnToLevels] = useState(false);
@@ -977,9 +1033,17 @@ export default function App() {
   // Friend rematches get a fresh puzzle; if generation fails, the same match settings replay with the current puzzle.
   const rematch = () => {
     let nextConfig = config;
-    if (config?.mode === "friend" && config.friend) {
+    if (config?.mode === "link" && config.link) {
       try {
-        nextConfig = { ...config, friend: { ...config.friend, puzzle: friendPuzzle(config.friend.requiredCount) } };
+        const puzzle = friendPuzzle(config.link.requiredCount, config.link.puzzle.campaignLevel);
+        if (!config.link.link.send({ t: "rematch", puzzle })) return;
+        nextConfig = { ...config, link: { ...config.link, puzzle } };
+      } catch {
+        return;
+      }
+    } else if (config?.mode === "friend" && config.friend) {
+      try {
+        nextConfig = { ...config, friend: { ...config.friend, puzzle: friendPuzzle(config.friend.requiredCount, config.friend.puzzle?.campaignLevel) } };
       } catch {
         nextConfig = config;
       }
@@ -987,7 +1051,20 @@ export default function App() {
     setConfig(nextConfig);
     setRematchCount((count) => count + 1);
   };
+  const applyRemoteRematch = (puzzle: PuzzleDefinition) => {
+    if (config?.mode !== "link" || !config.link) return;
+    setConfig({ ...config, link: { ...config.link, puzzle } });
+    setRematchCount((count) => count + 1);
+  };
   const startGame = (next: GameConfig) => {
+    if (next.mode === "link") {
+      setFriendPeerId(null);
+      setFriendEntryName("");
+      const url = new URL(window.location.href);
+      url.searchParams.delete("friend");
+      url.searchParams.delete("entry");
+      window.history.replaceState({}, "", url.toString());
+    }
     setReturnToLevels(false);
     setReturnToLevelsMode("campaign");
     setTimerRemaining(undefined);
@@ -1052,13 +1129,13 @@ export default function App() {
   const badgeStatus = BADGES.map((badge) => ({ id: badge.id, title: badge.title, description: badge.description, earned: save.badges.includes(badge.id) }));
   const foundWords: FoundWordEntry[] = save.foundWords.map((word) => {
     const entry = wordIndex.get(word);
-    const meanings = entry ? [entry.definition] : getWordDefinitions(word);
-    return { spelling: entry?.spelling ?? word, definition: meanings[0] ?? "Meaning not yet available in the offline dictionary.", meanings, example: entry?.example ?? "" };
+    const meanings = entry ? [entry.definition] : [];
+    return { spelling: entry?.spelling ?? word, definition: meanings[0] ?? "Open a word during gameplay to load its offline dictionary meaning.", meanings, example: entry?.example ?? "" };
   });
   if (showSplash) return <ConnectSplash onComplete={() => setShowSplash(false)} />;
-  if (!config) return <>{toastEl}<HomeScreen completedDaily={save.completedDaily} credits={save.credits} badges={badgeStatus} missionCompleted={save.missionDates.includes(todayUtc())} foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} openLevelsOnMount={returnToLevels} initialLevelMode={returnToLevelsMode}  /></>;
+  if (!config) return <>{toastEl}<HomeScreen initialPeerId={friendPeerId} initialEntryName={friendEntryName} completedDaily={save.completedDaily} credits={save.credits} badges={badgeStatus} missionCompleted={save.missionDates.includes(todayUtc())} foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} openLevelsOnMount={returnToLevels} initialLevelMode={returnToLevelsMode}  /></>;
   const activeLevel = config.mode === "campaign" || config.mode === "timer" ? (config.level ?? save.campaignLevel) : 1;
-  return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel + "-" + rematchCount} onRematch={rematch} config={config} level={activeLevel} initialTimerSeconds={config.mode === "timer" ? timerRemaining : undefined} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onHome={() => { const returnToMap = config.mode === "campaign" || config.mode === "timer"; setReturnToLevels(returnToMap); if (returnToMap) setReturnToLevelsMode(config.mode as "campaign" | "timer"); setConfig(null); }} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}  /></>;
+  return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel + "-" + rematchCount} onRematch={rematch} onRemoteRematch={applyRemoteRematch} config={config} level={activeLevel} initialTimerSeconds={config.mode === "timer" ? timerRemaining : undefined} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onHome={() => { const returnToMap = config.mode === "campaign" || config.mode === "timer"; setReturnToLevels(returnToMap); if (returnToMap) setReturnToLevelsMode(config.mode as "campaign" | "timer"); setConfig(null); }} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}  /></>;
 }
 
 function GearIcon() {
