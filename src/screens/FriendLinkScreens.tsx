@@ -283,6 +283,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
                     <strong>{entry.entryName}</strong>
                     <span>Host: {entry.hostName}</span>
                     <small>{roomStatus[entry.peerId] ?? "Restoring invitation…"}</small>
+                    <input className="link-invitation-url" aria-label={"Invitation link for " + entry.entryName} readOnly value={invitationUrl(entry)} />
                   </div>
                   <div className="link-invitation-actions">
                     <button type="button" className="link-secondary" onClick={async () => {
