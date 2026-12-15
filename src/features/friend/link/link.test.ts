@@ -42,6 +42,7 @@ describe("link messages", () => {
     expect(parseLinkMessage({ t: "rematch-request" })).toEqual({ t: "rematch-request" });
     expect(parseLinkMessage({ t: "rematch", puzzle })).toEqual({ t: "rematch", puzzle });
     expect(parseLinkMessage({ t: "rematch", puzzle: { ...puzzle, letters: ["A", "B", "C", "D", "E", "F", "G"] } })).toBeNull();
+    expect(parseLinkMessage({ t: "rematch", puzzle: { ...puzzle, requiredWords: [...puzzle.requiredWords, "CAR"] } })).toBeNull();
     expect(parseLinkMessage({ t: "end" })).toEqual({ t: "end" });
     expect(parseLinkMessage({ t: "match", puzzle, turnSeconds: [10, 15], names: ["A", "B"], requiredCount: 2 })).not.toBeNull();
   });
