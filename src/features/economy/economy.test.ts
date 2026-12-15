@@ -15,6 +15,8 @@ import {
   claimDailyLogin,
   claimDailyMission,
   createInitialEconomyState,
+  equipCosmetic,
+  parseEconomyState,
   grantChallengeBooster,
   grantFirstLaunchCoins,
   payGameOverRecovery,
@@ -35,6 +37,14 @@ describe("isolated economy rules", () => {
   it("uses fixed required and bonus word coin values", () => {
     expect(wordCoinValue("required")).toBe(10);
     expect(wordCoinValue("bonus")).toBe(5);
+  });
+
+  it("loads a first-run wallet with 50 coins and safely migrates malformed economy data", () => {
+    expect(parseEconomyState(null).coins).toBe(50);
+    expect(parseEconomyState(null).firstLaunchGrantClaimed).toBe(true);
+    const restored = parseEconomyState(JSON.stringify({ coins: 125, firstLaunchGrantClaimed: true, boosterInventory: { "automatic-required-answer": 2 }, ownedCosmetics: ["solar"], equippedCosmetic: "solar" }));
+    expect(restored).toMatchObject({ coins: 125, boosterInventory: { "automatic-required-answer": 2 }, equippedCosmetic: "solar" });
+    expect(parseEconomyState("{broken").coins).toBe(50);
   });
 
   it("credits accepted words and pays replay earnings only after successful completion", () => {
@@ -83,6 +93,8 @@ describe("isolated economy rules", () => {
     expect(first.ok).toBe(true);
     expect(first.state.coins).toBe(5_000);
     expect(buyCosmetic(first.state, "nebula").reason).toBe("already-owned");
+    expect(equipCosmetic(first.state, "nebula").equippedCosmetic).toBe("nebula");
+    expect(equipCosmetic(first.state, "unknown")).toBe(first.state);
   });
 
   it("keeps unused boosters through session changes and consumes only on activation", () => {
