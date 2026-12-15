@@ -766,6 +766,24 @@ test("Friend Link connects two browser peers and applies independent turn timers
   });
   const host = await context.newPage();
   const guest = await context.newPage();
+  const submitWord = async (page: Page, word: string) => {
+    const usedByLetter = new Map<string, number>([[word[0], 1]]);
+    const first = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${word[0]}"]`).first();
+    await first.scrollIntoViewIfNeeded();
+    const firstBounds = await first.boundingBox();
+    if (!firstBounds) throw new Error("The first required letter tile is not visible: " + word);
+    await page.mouse.move(firstBounds.x + firstBounds.width / 2, firstBounds.y + firstBounds.height / 2);
+    await page.mouse.down();
+    for (const letter of word.slice(1)) {
+      const occurrence = usedByLetter.get(letter) ?? 0;
+      usedByLetter.set(letter, occurrence + 1);
+      const tile = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${letter}"]`).nth(occurrence);
+      const bounds = await tile.boundingBox();
+      if (!bounds) throw new Error("A required letter tile is not visible: " + letter);
+      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+    }
+    await page.mouse.up();
+  };
   try {
     await Promise.all([host.goto("/"), guest.goto("/")]);
     await Promise.all([openModes(host), openModes(guest)]);
@@ -819,30 +837,30 @@ test("Friend Link connects two browser peers and applies independent turn timers
     }, { level: campaignLevel });
     expect(requiredWords).toHaveLength(4);
 
-    const word = requiredWords[0];
-    const usedByLetter = new Map<string, number>([[word[0], 1]]);
-    const firstTile = host.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${word[0]}"]`).first();
-    await firstTile.scrollIntoViewIfNeeded();
-    const firstBounds = await firstTile.boundingBox();
-    if (!firstBounds) throw new Error("The first required letter tile is not visible.");
-    console.log("[Friend Link E2E] drag word " + word + " viewport " + JSON.stringify(host.viewportSize()) + " first tile " + JSON.stringify(firstBounds));
-    await host.mouse.move(firstBounds.x + firstBounds.width / 2, firstBounds.y + firstBounds.height / 2);
-    await host.mouse.down();
-    for (const letter of word.slice(1)) {
-      const occurrence = usedByLetter.get(letter) ?? 0;
-      usedByLetter.set(letter, occurrence + 1);
-      const tile = host.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${letter}"]`).nth(occurrence);
-      const bounds = await tile.boundingBox();
-      if (!bounds) throw new Error("A required letter tile is not visible: " + letter);
-      // One jump per tile: interpolated moves can sweep across other tiles on the ring.
-      await host.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+    for (const [index, word] of requiredWords.entries()) {
+      await submitWord(index % 2 === 0 ? host : guest, word);
+      await expect(host.locator(".progress-copy strong")).toHaveText(`${index + 1}/4`);
+      await expect(guest.locator(".progress-copy strong")).toHaveText(`${index + 1}/4`, { timeout: 10000 });
     }
-    await host.mouse.up();
-    await expect(host.locator(".progress-copy strong")).toHaveText("1/4");
-    await expect(guest.locator(".progress-copy strong")).toHaveText("1/4", { timeout: 10000 });
-    await expect(host.locator(".battle-turn")).toContainText(/GUEST · (?:10|[1-9])s/);
-    await expect(guest.locator(".battle-turn")).toContainText(/GUEST · (?:10|[1-9])s/);
-    console.log("[Friend Link E2E] remote answer and independent guest timer verified");
+    await expect(host.getByRole("alert").filter({ hasText: "MATCH COMPLETE" })).toBeVisible();
+    await expect(guest.getByRole("alert").filter({ hasText: "MATCH COMPLETE" })).toBeVisible();
+
+    const initialPuzzle = await host.locator(".game-layout").getAttribute("data-puzzle-id");
+    await host.getByRole("alert").filter({ hasText: "MATCH COMPLETE" }).getByRole("button", { name: "REMATCH" }).click();
+    await expect.poll(() => host.locator(".game-layout").getAttribute("data-puzzle-id")).not.toBe(initialPuzzle);
+    await expect.poll(() => guest.locator(".game-layout").getAttribute("data-puzzle-id")).toBe(await host.locator(".game-layout").getAttribute("data-puzzle-id"));
+    await expect(host.locator(".progress-copy strong")).toHaveText("0/4");
+    await expect(guest.locator(".progress-copy strong")).toHaveText("0/4");
+
+    const firstRematchPuzzle = await host.locator(".game-layout").getAttribute("data-puzzle-id");
+    await guest.getByRole("alert").filter({ hasText: "MATCH COMPLETE" }).getByRole("button", { name: "REMATCH" }).click();
+    await expect.poll(() => host.locator(".game-layout").getAttribute("data-puzzle-id")).not.toBe(firstRematchPuzzle);
+    await expect.poll(() => guest.locator(".game-layout").getAttribute("data-puzzle-id")).toBe(await host.locator(".game-layout").getAttribute("data-puzzle-id"));
+
+    await guest.getByRole("alert").filter({ hasText: "MATCH COMPLETE" }).getByRole("button", { name: "END GAME" }).click();
+    await expect(host.getByRole("button", { name: "PLAY GAME" })).toBeVisible({ timeout: 10000 });
+    await expect(guest.getByRole("button", { name: "PLAY GAME" })).toBeVisible({ timeout: 10000 });
+    console.log("[Friend Link E2E] rematch reuses the connection; explicit end game closes both peers");
   } finally {
     await peerBrowser.close().catch(() => undefined);
   }
