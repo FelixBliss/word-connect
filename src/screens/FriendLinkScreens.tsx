@@ -124,7 +124,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
   const [turnSeconds, setTurnSeconds] = useState<FriendTurnSeconds>(10);
   const [guestTurnSeconds, setGuestTurnSeconds] = useState<FriendTurnSeconds>(10);
   const [requiredCount, setRequiredCount] = useState<FriendRequiredCount>(DEFAULT_FRIEND_REQUIRED_COUNT);
-  const [invitations, setInvitations] = useState<SavedInvitation[]>(readInvitations);
+  const [invitations, setInvitations] = useState<SavedInvitation[]>(() => initialPeerId ? [] : readInvitations());
   const [roomStatus, setRoomStatus] = useState<Record<string, string>>({});
   const [copiedPeerId, setCopiedPeerId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -135,12 +135,13 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
   onReadyRef.current = onReady;
 
   useEffect(() => {
-    writeInvitations(invitations);
-  }, [invitations]);
+    if (!initialPeerId) writeInvitations(invitations);
+  }, [invitations, initialPeerId]);
 
   // Rehydrate every saved named invitation after refresh. Room objects live outside this
   // screen so the host connection survives while the game screen is mounted.
   useEffect(() => {
+    if (initialPeerId) return;
     for (const entry of invitations) {
       const attach = (room: FriendRoom) => {
         activeRooms.set(entry.peerId, room);
@@ -195,7 +196,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
         }));
       });
     }
-  }, [invitations]);
+  }, [invitations, initialPeerId]);
 
   const hostCreate = async () => {
     const label = entryName.trim().slice(0, 32);
