@@ -77,6 +77,19 @@ function invitationUrl(entry: SavedInvitation): string {
   return url.toString();
 }
 
+async function restoreRoom(peerId: string): Promise<FriendRoom> {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      return await FriendRoom.create(peerId);
+    } catch (failure) {
+      const isStaleId = failure instanceof Error && failure.message.includes("already active elsewhere");
+      if (!isStaleId || attempt === 3) throw failure;
+      await new Promise((resolve) => window.setTimeout(resolve, 1200));
+    }
+  }
+  throw new Error("Could not restore this invitation.");
+}
+
 export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, initialEntryName }: {
   onBack: () => void;
   onReady: (config: LinkConfig) => void;
@@ -151,7 +164,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
         attach(existing);
       } else {
         setRoomStatus((current) => ({ ...current, [entry.peerId]: "Reconnecting invitation…" }));
-        void FriendRoom.create(entry.peerId).then(attach).catch((failure: unknown) => {
+        void restoreRoom(entry.peerId).then(attach).catch((failure: unknown) => {
           setRoomStatus((current) => ({
             ...current,
             [entry.peerId]: failure instanceof Error ? failure.message : "Could not restore this invitation.",
