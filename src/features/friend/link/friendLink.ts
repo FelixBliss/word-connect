@@ -94,104 +94,175 @@ async function readCode(code: string, expected: SdpPayload["k"]): Promise<string
   return candidate.sdp;
 }
 
-export class FriendLink {
-  private channel: RTCDataChannel | null = null;
-  private messageHandler: ((message: LinkMessage) => void) | null = null;
-  private queue: LinkMessage[] = [];
-  private closeHandler: (() => void) | null = null;
-  private closedNotified = false;
-  private heartbeat: number | null = null;
-  private lastSeen = 0;
-  private readonly pc: RTCPeerConnection;
+type PeerDataConnectionLike = {
+  open: boolean;
+  on(event: "open", handler: () => void): void;
+  on(event: "data", handler: (data: unknown) => void): void;
+  on(event: "close", handler: () => void): void;
+  on(event: "error", handler: (error: unknown) => void): void;
+  send(data: unknown): void;
+  close(): void;
+};
 
-  private constructor(pc: RTCPeerConnection) {
-    this.pc = pc;
-    pc.onconnectionstatechange = () => {
-      // ICE can briefly report `disconnected` while a mobile network changes. Let the
-      // data-channel heartbeat decide whether that interruption becomes a real loss.
-      if (pc.connectionState === "failed" || pc.connectionState === "closed") this.notifyClosed();
+type PeerClientLike = {
+  id: string;
+  open: boolean;
+  on(event: "open", handler: (id: string) => void): void;
+  on(event: "connection", handler: (connection: PeerDataConnectionLike) => void): void;
+  on(event: "error", handler: (error: { type?: string; message?: string }) => void): void;
+  connect(peerId: string, options?: { reliable?: boolean }): PeerDataConnectionLike;
+  destroy(): void;
+};
+
+type PeerConstructor = new (id?: string, options?: { debug?: number }) => PeerClientLike;
+
+declare global {
+  interface Window {
+    Peer?: PeerConstructor;
+  }
+}
+
+function makePeer(peerId?: string): PeerClientLike {
+  if (!window.Peer) throw new Error("Online rooms could not load. Check your internet connection and try again.");
+  return new window.Peer(peerId, { debug: 0 });
+}
+
+function peerError(error: { type?: string; message?: string }): Error {
+  if (error.type === "unavailable-id") return new Error("This saved room is already active elsewhere. Close its other host session and retry.");
+  if (error.type === "network" || error.type === "server-error") return new Error("The room service is temporarily unavailable. Check your connection and retry.");
+  return new Error(error.message || "Could not connect to the room service.");
+}
+
+async function waitForPeerOpen(peer: PeerClientLike): Promise<string> {
+  if (peer.open && peer.id) return peer.id;
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => finish(new Error("The room service did not respond. Try again.")), 25000);
+    const finish = (error?: Error, id?: string) => {
+      window.clearTimeout(timer);
+      if (error) reject(error);
+      else resolve(id ?? peer.id);
     };
-  }
+    peer.on("open", (id) => finish(undefined, id));
+    peer.on("error", (error) => finish(peerError(error)));
+  });
+}
 
-  static async host(): Promise<{ link: FriendLink; code: string }> {
-    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
-    const link = new FriendLink(pc);
-    try {
-      link.attach(pc.createDataChannel("friend-link", { ordered: true }));
-      await pc.setLocalDescription(await pc.createOffer());
-      await waitForIce(pc);
-      const payload: SdpPayload = { k: "offer", sdp: pc.localDescription?.sdp ?? "" };
-      return { link, code: await packCode(JSON.stringify(payload)) };
-    } catch (error) {
-      link.close();
-      throw error;
-    }
-  }
+async function waitForConnectionOpen(connection: PeerDataConnectionLike): Promise<void> {
+  if (connection.open) return;
+  await new Promise<void>((resolve, reject) => {
+    const timer = window.setTimeout(() => finish(new Error("The host did not accept the connection. Check that the host is online.")), OPEN_TIMEOUT_MS);
+    const finish = (error?: Error) => {
+      window.clearTimeout(timer);
+      if (error) reject(error);
+      else resolve();
+    };
+    connection.on("open", () => finish());
+    connection.on("error", () => finish(new Error("The room connection failed. Try opening the invitation again.")));
+    connection.on("close", () => finish(new Error("The host closed this room before the match started.")));
+  });
+}
 
-  static async join(hostCode: string): Promise<{ link: FriendLink; code: string }> {
-    const sdp = await readCode(hostCode, "offer");
-    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
-    const link = new FriendLink(pc);
-    try {
-      pc.ondatachannel = (event) => link.attach(event.channel);
-      await pc.setRemoteDescription({ type: "offer", sdp });
-      await pc.setLocalDescription(await pc.createAnswer());
-      await waitForIce(pc);
-      const payload: SdpPayload = { k: "reply", sdp: pc.localDescription?.sdp ?? "" };
-      return { link, code: await packCode(JSON.stringify(payload)) };
-    } catch (error) {
-      link.close();
-      throw error;
-    }
-  }
+/** A saved, named invitation. The host peer remains active between games and across rematches. */
+export class FriendRoom {
+  readonly id: string;
+  private readonly peer: PeerClientLike;
+  private handler: ((link: FriendLink) => void) | null = null;
+  private activeLink: FriendLink | null = null;
+  private busy = false;
+  private closed = false;
 
-  async acceptReply(replyCode: string): Promise<void> {
-    const sdp = await readCode(replyCode, "reply");
-    await this.pc.setRemoteDescription({ type: "answer", sdp });
-  }
-
-  /** Resolves once the data channel is open, or rejects promptly when it closes or times out. */
-  waitForOpen(): Promise<void> {
-    return new Promise((resolve, reject) => {
-      let settled = false;
-      const timer = window.setTimeout(() => finish(new Error("The friend did not connect in time. Check that both codes were pasted.")), OPEN_TIMEOUT_MS);
-      const cleanup = () => {
-        window.clearTimeout(timer);
-        window.clearInterval(poll);
-        this.pc.removeEventListener("connectionstatechange", check);
-      };
-      const finish = (error?: Error) => {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        if (error) reject(error);
-        else resolve();
-      };
-      const check = () => {
-        const channel = this.channel;
-        if (channel?.readyState === "open") {
-          finish();
-          return;
-        }
-        if (this.closedNotified || channel?.readyState === "closed" || this.pc.connectionState === "failed" || this.pc.connectionState === "closed") {
-          finish(new Error("The connection could not be made. Try again, or check that both phones are online."));
-        }
-      };
-      const poll = window.setInterval(check, 100);
-      this.pc.addEventListener("connectionstatechange", check);
-      check();
+  private constructor(peer: PeerClientLike, id: string) {
+    this.peer = peer;
+    this.id = id;
+    peer.on("connection", (connection) => {
+      if (this.closed || this.busy || !this.handler) {
+        connection.close();
+        return;
+      }
+      this.busy = true;
+      const link = new FriendLink(connection, () => this.release());
+      this.activeLink = link;
+      this.handler(link);
     });
   }
 
-  send(message: LinkMessage): boolean {
-    const channel = this.channel;
-    if (channel?.readyState !== "open") return false;
+  static async create(peerId?: string): Promise<FriendRoom> {
+    const peer = makePeer(peerId);
     try {
-      channel.send(JSON.stringify(message));
+      const id = await waitForPeerOpen(peer);
+      return new FriendRoom(peer, id);
+    } catch (error) {
+      peer.destroy();
+      throw error;
+    }
+  }
+
+  onConnection(handler: (link: FriendLink) => void): void {
+    this.handler = handler;
+  }
+
+  /** Release the current guest connection but keep the saved invitation available. */
+  release(): void {
+    this.busy = false;
+    this.activeLink = null;
+  }
+
+  /** Explicitly end this invitation and its current connection. */
+  close(): void {
+    if (this.closed) return;
+    this.closed = true;
+    this.activeLink?.close();
+    this.activeLink = null;
+    this.handler = null;
+    this.peer.destroy();
+  }
+}
+
+/** One guest connection inside a named Friend Link invitation. */
+export class FriendLink {
+  private messageHandler: ((message: LinkMessage) => void) | null = null;
+  private queue: LinkMessage[] = [];
+  private closeHandler: (() => void) | null = null;
+  private closed = false;
+  private readonly connection: PeerDataConnectionLike;
+  private readonly onClosed?: () => void;
+
+  private constructor(connection: PeerDataConnectionLike, onClosed?: () => void) {
+    this.connection = connection;
+    this.onClosed = onClosed;
+    connection.on("data", (data) => {
+      const message = typeof data === "string" ? parseLinkPayload(data) : parseLinkMessage(data);
+      if (!message || message.t === "ping") return;
+      if (this.messageHandler) this.messageHandler(message);
+      else this.queue.push(message);
+    });
+    connection.on("close", () => this.notifyClosed());
+    connection.on("error", () => this.notifyClosed());
+  }
+
+  static async join(peerId: string): Promise<FriendLink> {
+    const peer = makePeer();
+    try {
+      await waitForPeerOpen(peer);
+      const connection = peer.connect(peerId, { reliable: true });
+      await waitForConnectionOpen(connection);
+      return new FriendLink(connection, () => peer.destroy());
+    } catch (error) {
+      peer.destroy();
+      throw error;
+    }
+  }
+
+  async waitForOpen(): Promise<void> {
+    await waitForConnectionOpen(this.connection);
+  }
+
+  send(message: LinkMessage): boolean {
+    if (this.closed || !this.connection.open) return false;
+    try {
+      this.connection.send(message);
       return true;
     } catch {
-      // A mobile radio transition can close the channel between the readyState
-      // check and send(). Report the same failure path as an unavailable channel.
       this.notifyClosed();
       return false;
     }
@@ -205,6 +276,45 @@ export class FriendLink {
     };
   }
 
+  waitForMessage<T extends LinkMessage["t"]>(type: T, timeoutMs = 20000): Promise<Extract<LinkMessage, { t: T }>> {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      let unsubscribe = () => undefined;
+      let unsubscribeClose = () => undefined;
+      const timer = window.setTimeout(() => finish(new Error("The other player did not respond in time.")), timeoutMs);
+      const cleanup = () => {
+        window.clearTimeout(timer);
+        unsubscribe();
+        unsubscribeClose();
+      };
+      const finish = (error?: Error, message?: LinkMessage) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        if (error) reject(error);
+        else resolve(message as Extract<LinkMessage, { t: T }>);
+      };
+      unsubscribe = this.onMessage((message) => {
+        if (message.t === type) finish(undefined, message);
+      });
+      unsubscribeClose = this.onClose(() => finish(new Error("The other player closed the connection.")));
+    });
+  }
+
+  onClose(handler: () => void): () => void {
+    this.closeHandler = handler;
+    if (this.closed) handler();
+    return () => {
+      if (this.closeHandler === handler) this.closeHandler = null;
+    };
+  }
+
+  close(): void {
+    if (this.closed) return;
+    try { this.connection.close(); } catch { /* already closed */ }
+    this.notifyClosed();
+  }
+
   private flush(): void {
     while (this.messageHandler && this.queue.length > 0) {
       const message = this.queue.shift();
@@ -212,57 +322,10 @@ export class FriendLink {
     }
   }
 
-  onClose(handler: () => void): () => void {
-    this.closeHandler = handler;
-    if (this.closedNotified) handler();
-    return () => {
-      if (this.closeHandler === handler) this.closeHandler = null;
-    };
-  }
-
-  close(): void {
-    this.stopHeartbeat();
-    this.channel?.close();
-    this.pc.close();
-    this.closedNotified = true;
-  }
-
-  private attach(channel: RTCDataChannel): void {
-    this.channel = channel;
-    channel.onopen = () => this.startHeartbeat();
-    if (channel.readyState === "open") this.startHeartbeat();
-    channel.onmessage = (event) => {
-      const message = parseLinkPayload(event.data);
-      if (!message) return;
-      this.lastSeen = Date.now();
-      if (message.t === "ping") return;
-      if (this.messageHandler) this.messageHandler(message);
-      else this.queue.push(message);
-    };
-    channel.onclose = () => this.notifyClosed();
-  }
-
-  private startHeartbeat(): void {
-    if (this.heartbeat !== null) return;
-    this.lastSeen = Date.now();
-    this.heartbeat = window.setInterval(() => {
-      if (Date.now() - this.lastSeen > SILENCE_LIMIT_MS) {
-        this.notifyClosed();
-        return;
-      }
-      this.send({ t: "ping" });
-    }, PING_INTERVAL_MS);
-  }
-
-  private stopHeartbeat(): void {
-    if (this.heartbeat !== null) window.clearInterval(this.heartbeat);
-    this.heartbeat = null;
-  }
-
   private notifyClosed(): void {
-    if (this.closedNotified) return;
-    this.closedNotified = true;
-    this.stopHeartbeat();
+    if (this.closed) return;
+    this.closed = true;
+    this.onClosed?.();
     this.closeHandler?.();
   }
 }
