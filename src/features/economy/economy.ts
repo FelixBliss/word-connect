@@ -302,7 +302,7 @@ export function buyCosmetic(state: EconomyState, cosmeticId: string): EconomyRes
 
 export function equipCosmetic(state: EconomyState, cosmeticId: string): EconomyState {
   const id = cosmeticId.trim();
-  if (!id || !state.ownedCosmetics.includes(id)) return state;
+  if (!id || (id !== "nebula" && !state.ownedCosmetics.includes(id))) return state;
   return id === state.equippedCosmetic ? state : { ...state, equippedCosmetic: id };
 }
 
