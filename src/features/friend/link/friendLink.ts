@@ -103,9 +103,31 @@ declare global {
   }
 }
 
-function makePeer(peerId?: string): PeerClientLike {
-  if (!window.Peer) throw new Error("Online rooms could not load. Check your internet connection and try again.");
-  return new window.Peer(peerId, { debug: 0 });
+let peerLoadPromise: Promise<PeerConstructor> | null = null;
+
+async function makePeer(peerId?: string): Promise<PeerClientLike> {
+  if (window.Peer) return new window.Peer(peerId, { debug: 0 });
+  if (!peerLoadPromise) {
+    peerLoadPromise = new Promise<PeerConstructor>((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js";
+      script.async = true;
+      script.crossOrigin = "anonymous";
+      script.onload = () => window.Peer
+        ? resolve(window.Peer)
+        : reject(new Error("Online rooms could not load. Check your internet connection and try again."));
+      script.onerror = () => reject(new Error("Could not load the online room service. Check your internet connection and retry."));
+      document.head.append(script);
+    });
+  }
+  const pending = peerLoadPromise;
+  try {
+    const Peer = await pending;
+    return new Peer(peerId, { debug: 0 });
+  } catch (error) {
+    if (peerLoadPromise === pending) peerLoadPromise = null;
+    throw error;
+  }
 }
 
 function peerError(error: { type?: string; message?: string }): Error {
@@ -169,7 +191,7 @@ export class FriendRoom {
   }
 
   static async create(peerId?: string): Promise<FriendRoom> {
-    const peer = makePeer(peerId);
+    const peer = await makePeer(peerId);
     try {
       const id = await waitForPeerOpen(peer);
       return new FriendRoom(peer, id);
@@ -223,7 +245,7 @@ export class FriendLink {
   }
 
   static async join(peerId: string): Promise<FriendLink> {
-    const peer = makePeer();
+    const peer = await makePeer();
     try {
       await waitForPeerOpen(peer);
       const connection = peer.connect(peerId, { reliable: true });
