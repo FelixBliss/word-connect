@@ -20,7 +20,8 @@ jobs:
             src/features/vocabulary/lexicon.txt
             src/features/vocabulary/definitions.json
             src/features/vocabulary/definitions.meta.json
-          key: vocabulary-v1-${{ runner.os }}-${{ hashFiles('scripts/build-lexicon.mjs', 'scripts/build-definitions.mjs', 'scripts/word-exclusions.txt') }}
+            src/features/vocabulary/lexicon-rejections.txt
+          key: vocabulary-v2-${{ runner.os }}-${{ hashFiles('scripts/build-lexicon.mjs', 'scripts/build-definitions.mjs', 'scripts/word-exclusions.txt', 'scripts/function-word-glossary.mjs') }}
       - run: npm install --global npm@11.21.2
       - run: npm install
       - run: npm audit --audit-level=high

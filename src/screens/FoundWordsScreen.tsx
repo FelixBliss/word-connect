@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getWordDefinitions } from "../features/vocabulary/definitions";
 import "./modes.css";
 import { ModeIcon } from "../components/ModeIcon";
 import { CosmosStars } from "../components/CosmosStars";
@@ -13,6 +14,18 @@ export type FoundWordsScreenProps = {
 /** Every word the player has found, alphabetically, with its meaning and an example. */
 export function FoundWordsScreen({ entries, onBack }: FoundWordsScreenProps) {
   const [open, setOpen] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<Record<string, string[]>>({});
+  // Words without a curated meaning load their offline dictionary meaning when opened.
+  useEffect(() => {
+    if (!open) return;
+    const entry = entries.find((item) => item.spelling === open);
+    if (!entry || entry.meanings?.length || loaded[open]) return;
+    let active = true;
+    getWordDefinitions(open).then((meanings) => {
+      if (active) setLoaded((current) => ({ ...current, [open]: meanings }));
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [open, entries, loaded]);
   const sorted = [...entries].sort((a, b) => a.spelling.localeCompare(b.spelling));
 
   return (
@@ -36,7 +49,7 @@ export function FoundWordsScreen({ entries, onBack }: FoundWordsScreenProps) {
               </button>
               {expanded && (
                 <div className="word-detail">
-                  {(entry.meanings?.length ? entry.meanings : [entry.definition]).map((meaning, index) => <p key={index}>{entry.meanings && entry.meanings.length > 1 ? `${index + 1}. ` : ""}{meaning}</p>)}
+                  {(entry.meanings?.length ? entry.meanings : loaded[entry.spelling]?.length ? loaded[entry.spelling] : [entry.definition]).map((meaning, index) => <p key={index}>{(entry.meanings?.length ? entry.meanings : loaded[entry.spelling] ?? []).length > 1 ? `${index + 1}. ` : ""}{meaning}</p>)}
                   {entry.example && <small>{entry.example}</small>}
                 </div>
               )}

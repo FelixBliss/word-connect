@@ -8,3 +8,4 @@ coverage/
 src/features/vocabulary/lexicon.txt
 src/features/vocabulary/definitions.json
 src/features/vocabulary/definitions.meta.json
+src/features/vocabulary/lexicon-rejections.txt

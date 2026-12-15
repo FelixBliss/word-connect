@@ -99,3 +99,30 @@ vip
 vpn
 www
 xml
+
+# More abbreviations and initialisms that are not words (also filtered by the definitions build,
+# which rejects anything WordNet records only in capitals or that has no meaning at all).
+asap
+bsc
+dvd
+eta
+faq
+gif
+gpu
+hdmi
+jpeg
+jpg
+lcd
+mba
+pto
+rsvp
+tba
+tbd
+tbh
+tbc
+tmi
+ufo
+diy
+imo
+lol
+omg

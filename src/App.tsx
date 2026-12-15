@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { createPortal } from "react-dom";
 import { ModesScreen } from "./screens/ModesScreen";
 import { LevelsScreen } from "./screens/LevelsScreen";
 import { FoundWordsScreen, type FoundWordEntry } from "./screens/FoundWordsScreen";
@@ -818,23 +819,37 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     completedRef.current = false;
     setMessage("Puzzle reset. Find every required word.");
   };
-  const curatedFoundEntry = lastFound ? wordIndex.get(lastFound) : undefined;
+  // The meaning card shows the last word found, or any found word the player taps in the card.
+  const [pickedWord, setPickedWord] = useState("");
+  useEffect(() => { setPickedWord(""); }, [lastFound]);
+  const meaningWord = pickedWord || lastFound;
+  const curatedFoundEntry = meaningWord ? wordIndex.get(meaningWord) : undefined;
   const [fallbackMeanings, setFallbackMeanings] = useState<string[]>([]);
+  const [meaningLoading, setMeaningLoading] = useState(false);
   useEffect(() => {
     let active = true;
-    if (!meaningOpen || !lastFound || curatedFoundEntry) {
+    if (!meaningOpen || !meaningWord || curatedFoundEntry) {
       setFallbackMeanings([]);
+      setMeaningLoading(false);
       return;
     }
-    getWordDefinitions(lastFound).then((meanings) => {
-      if (active) setFallbackMeanings(meanings);
+    setMeaningLoading(true);
+    getWordDefinitions(meaningWord).then((meanings) => {
+      if (active) { setFallbackMeanings(meanings); setMeaningLoading(false); }
     }).catch(() => {
-      if (active) setFallbackMeanings([]);
+      if (active) { setFallbackMeanings([]); setMeaningLoading(false); }
     });
     return () => { active = false; };
-  }, [meaningOpen, lastFound, curatedFoundEntry]);
+  }, [meaningOpen, meaningWord, curatedFoundEntry]);
+  useEffect(() => {
+    if (!meaningOpen) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setMeaningOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [meaningOpen]);
   const foundMeanings = curatedFoundEntry ? [curatedFoundEntry.definition] : fallbackMeanings;
-  const foundEntry = lastFound ? { spelling: curatedFoundEntry?.spelling ?? lastFound, definition: foundMeanings[0] ?? "Meaning not yet available in the offline dictionary.", meanings: foundMeanings, example: curatedFoundEntry?.example ?? "" } : undefined;
+  const foundEntry = meaningWord ? { spelling: curatedFoundEntry?.spelling ?? meaningWord, definition: foundMeanings[0] ?? (meaningLoading ? "Looking up the meaning…" : "Meaning not yet available in the offline dictionary."), meanings: foundMeanings, example: curatedFoundEntry?.example ?? "" } : undefined;
+  const meaningChoices = [...game.foundRequired, ...game.foundBonus];
 
   return (
     <main className="app-shell arena-play">
@@ -916,7 +931,22 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           </div>
           <div className={"feedback " + (game.completed ? "success" : "")} role="status">{message}</div>
           {hint && <div className="hint-message">💡 {hint}</div>}
-          {foundEntry && meaningOpen && <div className="word-learning"><strong>{foundEntry.spelling}</strong>{(foundEntry.meanings.length ? foundEntry.meanings : [foundEntry.definition]).map((meaning, index) => <span key={index}>{foundEntry.meanings.length > 1 ? `${index + 1}. ` : ""}{meaning}</span>)}<small>{foundEntry.example}</small></div>}
+          {foundEntry && meaningOpen && createPortal(
+            <div className="meaning-overlay" role="presentation" onClick={() => setMeaningOpen(false)}>
+              <div className="meaning-card" role="dialog" aria-modal="true" aria-label={"Meaning of " + foundEntry.spelling} onClick={(event) => event.stopPropagation()}>
+                <button type="button" className="meaning-close" aria-label="Close meaning" onClick={() => setMeaningOpen(false)}>×</button>
+                <strong className="meaning-word">{foundEntry.spelling}</strong>
+                <div className="meaning-body">
+                  {(foundEntry.meanings.length ? foundEntry.meanings : [foundEntry.definition]).map((meaning, index, all) => <p key={index}>{all.length > 1 ? `${index + 1}. ` : ""}{meaning}</p>)}
+                </div>
+                {foundEntry.example && <small className="meaning-example">{foundEntry.example}</small>}
+                {meaningChoices.length > 1 && <div className="meaning-choices" role="group" aria-label="Words found this round">
+                  {meaningChoices.map((word) => <button type="button" key={word} className={"meaning-choice" + (word === meaningWord ? " active" : "")} aria-pressed={word === meaningWord} onClick={() => setPickedWord(word)}>{word}</button>)}
+                </div>}
+              </div>
+            </div>,
+            document.body,
+          )}
         </section>
         {game.completed && !battle && <Confetti />}
         {timerLost && <div role="alert" className="computer-result"><strong>TIME'S UP</strong><span>Every word gets {SECONDS_PER_WORD} seconds. Try the puzzle again.</span><button onClick={reset}>TRY AGAIN</button><button onClick={onHome}>BACK TO LEVELS</button></div>}
@@ -1082,7 +1112,7 @@ export default function App() {
   const foundWords: FoundWordEntry[] = save.foundWords.map((word) => {
     const entry = wordIndex.get(word);
     const meanings = entry ? [entry.definition] : [];
-    return { spelling: entry?.spelling ?? word, definition: meanings[0] ?? "Open a word during gameplay to load its offline dictionary meaning.", meanings, example: entry?.example ?? "" };
+    return { spelling: entry?.spelling ?? word, definition: meanings[0] ?? "Loading the offline dictionary meaning…", meanings, example: entry?.example ?? "" };
   });
   if (showSplash) return <ConnectSplash onComplete={() => setShowSplash(false)} />;
   if (!config) return <>{toastEl}<HomeScreen completedDaily={save.completedDaily} credits={save.credits} badges={badgeStatus} missionCompleted={save.missionDates.includes(todayUtc())} foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} openLevelsOnMount={returnToLevels} initialLevelMode={returnToLevelsMode}  /></>;

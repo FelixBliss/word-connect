@@ -523,3 +523,65 @@
   overscroll-behavior: contain;
   touch-action: pan-x pan-y;
 }
+
+/* Word meaning card: a centred dialog over the whole screen so it is never clipped or hidden. */
+.meaning-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: #05071ccc;
+}
+.meaning-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  width: min(100%, 360px);
+  max-height: min(72vh, 520px);
+  padding: 22px 18px 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border: 1px solid #b29aff;
+  border-radius: 18px;
+  background: #211d50;
+  box-shadow: 0 18px 44px #050818e6;
+  color: #eee7ff;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.meaning-card .meaning-word { color: #ffe5a1; font: 800 18px Manrope, sans-serif; letter-spacing: 1.5px; }
+.meaning-card .meaning-body { display: flex; flex-direction: column; gap: 6px; }
+.meaning-card .meaning-body p { margin: 0; font-size: 13px; line-height: 1.5; white-space: normal; }
+.meaning-card .meaning-example { color: #cfc4f5; font-size: 12px; line-height: 1.45; font-style: italic; }
+.meaning-card .meaning-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #eee7ff;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.meaning-card .meaning-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 6px; }
+.meaning-card .meaning-choice {
+  padding: 4px 10px;
+  border: 1px solid #6e5fb8;
+  border-radius: 999px;
+  background: transparent;
+  color: #eee7ff;
+  font: 700 11px Manrope, sans-serif;
+  letter-spacing: .6px;
+  cursor: pointer;
+}
+.meaning-card .meaning-choice.active { background: #4a3d98; border-color: #ffe5a1; color: #ffe5a1; }
