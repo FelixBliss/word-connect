@@ -749,8 +749,9 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
   test.setTimeout(180000);
   const peerBrowser = await chromium.launch({ headless: true });
   const context = await peerBrowser.newContext({ ...devices["Pixel 7"], baseURL: "http://127.0.0.1:5173" });
+  const guestContext = await peerBrowser.newContext({ ...devices["Pixel 7"], baseURL: "http://127.0.0.1:5173" });
   const host = await context.newPage();
-  const guest = await context.newPage();
+  const guest = await guestContext.newPage();
 
   const submitWord = async (page: import("@playwright/test").Page, word: string) => {
     const usedByLetter = new Map<string, number>([[word[0], 1]]);
@@ -856,6 +857,7 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await host.getByRole("button", { name: /^Friend Link/i }).click();
     await expect(host.locator(".link-invitation")).toHaveCount(0);
   } finally {
+    await Promise.all([context.close().catch(() => undefined), guestContext.close().catch(() => undefined)]);
     await peerBrowser.close().catch(() => undefined);
   }
 });
