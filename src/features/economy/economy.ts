@@ -147,7 +147,7 @@ export function parseEconomyState(raw: string | null): EconomyState {
     const levelBestStars: Record<string, StarRating> = {};
     if (value.levelBestStars && typeof value.levelBestStars === "object" && !Array.isArray(value.levelBestStars)) {
       for (const [key, rating] of Object.entries(value.levelBestStars)) {
-        if (/^[1-9]\\d{0,4}$/.test(key)) levelBestStars[key] = Math.min(3, safeCount(rating)) as StarRating;
+        if (/^[1-9]\d{0,4}$/.test(key)) levelBestStars[key] = Math.min(3, safeCount(rating)) as StarRating;
       }
     }
     const inventory: Record<string, number> = {};
