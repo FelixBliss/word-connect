@@ -242,7 +242,7 @@ const positions = (count: number) => Array.from({ length: count }, (_, index) =>
   return { left: (50 + Math.cos(angle) * 40) + "%", top: (50 + Math.sin(angle) * 40) + "%" };
 });
 
-function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initialTimerSeconds, credits, onCredits, onLevelComplete, onDailyComplete, onWordFound, onRematch }: { onRematch: () => void; credits: number; onCredits: (delta: number) => void; onAbandon: () => void; onTimerComplete: (remainingSeconds: number, score: number, baseScore: number) => void; initialTimerSeconds?: number; onWordFound: (word: string) => void; config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number, baseScore: number) => void; onDailyComplete: (score: number, missionComplete: boolean) => void }) {
+function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initialTimerSeconds, credits, onCredits, onLevelComplete, onDailyComplete, onWordFound, onRematch, onRemoteRematch }: { onRematch: () => void; onRemoteRematch: (puzzle: PuzzleDefinition) => void; credits: number; onCredits: (delta: number) => void; onAbandon: () => void; onTimerComplete: (remainingSeconds: number, score: number, baseScore: number) => void; initialTimerSeconds?: number; onWordFound: (word: string) => void; config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number, baseScore: number) => void; onDailyComplete: (score: number, missionComplete: boolean) => void }) {
   const [puzzle] = useState(() => puzzleFor(config, level));
   const [game, setGame] = useState<GameState>(() => createGame(puzzle));
   const gameRef = useRef(game);
@@ -272,7 +272,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     frame = window.requestAnimationFrame(animate);
     return () => window.cancelAnimationFrame(frame);
   }, [game.completed, earnedCoins]);
-  const goHome = () => { linkConfig?.link.close(); onHome(); };
+  const goHome = () => { if (linkConfig) { linkConfig.link.send({ t: "end" }); linkConfig.link.close(); } onHome(); };
   const leaveGame = () => { if (!game.completed && (config.mode === "campaign" || config.mode === "daily" || config.mode === "timer")) onAbandon(); goHome(); };
   // Timer mode: 15 seconds per required word, and the clock stops when the puzzle is complete or lost.
   const timerTotal = config.mode === "timer" ? (initialTimerSeconds ?? timeBudget(puzzle.requiredWords.length)) : 0;
@@ -498,6 +498,19 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       const current = friendRef.current;
       if (!current) return;
       const remoteRole = linkConfig.role === 0 ? 1 : 0;
+      if (message.t === "end") {
+        linkConfig.link.close();
+        onHome();
+        return;
+      }
+      if (message.t === "rematch-request") {
+        if (linkConfig.role === 0) onRematch();
+        return;
+      }
+      if (message.t === "rematch") {
+        if (linkConfig.role === 1) onRemoteRematch(message.puzzle);
+        return;
+      }
       if ((message.t === "word" || message.t === "timeout") && current.active !== remoteRole) {
         setMessage("Received an out-of-turn action. Leave and start a new match.");
         return;
@@ -908,7 +921,12 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           requiredTotal={game.puzzle.requiredWords.length}
           sides={friend.players.map((player) => ({ label: player.name.toUpperCase(), words: [...player.foundRequired, ...player.foundBonus], score: player.score, requiredFound: player.foundRequired.length })) as [{ label: string; words: string[]; score: number; requiredFound: number }, { label: string; words: string[]; score: number; requiredFound: number }]}
           rematchLabel={friend.outcome === "draw" ? "PLAY AGAIN" : "REMATCH"}
-          onRematch={linkConfig ? undefined : onRematch}
+          homeLabel={linkConfig ? "END GAME" : "BACK TO HOME"}
+          onRematch={linkConfig ? () => {
+            if (linkConfig.role === 0) onRematch();
+            else if (!linkConfig.link.send({ t: "rematch-request" })) setMessage("Could not request a rematch. Check the connection.");
+            else setMessage("Rematch requested. Waiting for the host to start the next question…");
+          } : onRematch}
           onHome={goHome}
         />}
         {battle?.phase === "finished" && battle.outcome && <BattleResult
@@ -986,7 +1004,15 @@ export default function App() {
   // Friend rematches get a fresh puzzle; if generation fails, the same match settings replay with the current puzzle.
   const rematch = () => {
     let nextConfig = config;
-    if (config?.mode === "friend" && config.friend) {
+    if (config?.mode === "link" && config.link) {
+      try {
+        const puzzle = friendPuzzle(config.link.requiredCount);
+        if (!config.link.link.send({ t: "rematch", puzzle })) return;
+        nextConfig = { ...config, link: { ...config.link, puzzle } };
+      } catch {
+        return;
+      }
+    } else if (config?.mode === "friend" && config.friend) {
       try {
         nextConfig = { ...config, friend: { ...config.friend, puzzle: friendPuzzle(config.friend.requiredCount) } };
       } catch {
@@ -994,6 +1020,11 @@ export default function App() {
       }
     }
     setConfig(nextConfig);
+    setRematchCount((count) => count + 1);
+  };
+  const applyRemoteRematch = (puzzle: PuzzleDefinition) => {
+    if (config?.mode !== "link" || !config.link) return;
+    setConfig({ ...config, link: { ...config.link, puzzle } });
     setRematchCount((count) => count + 1);
   };
   const startGame = (next: GameConfig) => {
@@ -1067,7 +1098,7 @@ export default function App() {
   if (showSplash) return <ConnectSplash onComplete={() => setShowSplash(false)} />;
   if (!config) return <>{toastEl}<HomeScreen completedDaily={save.completedDaily} credits={save.credits} badges={badgeStatus} missionCompleted={save.missionDates.includes(todayUtc())} foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} openLevelsOnMount={returnToLevels} initialLevelMode={returnToLevelsMode}  /></>;
   const activeLevel = config.mode === "campaign" || config.mode === "timer" ? (config.level ?? save.campaignLevel) : 1;
-  return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel + "-" + rematchCount} onRematch={rematch} config={config} level={activeLevel} initialTimerSeconds={config.mode === "timer" ? timerRemaining : undefined} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onHome={() => { const returnToMap = config.mode === "campaign" || config.mode === "timer"; setReturnToLevels(returnToMap); if (returnToMap) setReturnToLevelsMode(config.mode as "campaign" | "timer"); setConfig(null); }} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}  /></>;
+  return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel + "-" + rematchCount} onRematch={rematch} onRemoteRematch={applyRemoteRematch} config={config} level={activeLevel} initialTimerSeconds={config.mode === "timer" ? timerRemaining : undefined} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onHome={() => { const returnToMap = config.mode === "campaign" || config.mode === "timer"; setReturnToLevels(returnToMap); if (returnToMap) setReturnToLevelsMode(config.mode as "campaign" | "timer"); setConfig(null); }} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}  /></>;
 }
 
 function GearIcon() {
