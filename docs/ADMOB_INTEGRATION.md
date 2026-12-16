@@ -1,27 +1,29 @@
-# AdMob integration plan
+# Temporary first-party ad system
 
-## Approved ad formats
+## Purpose
 
-Word Connect will support Google AdMob as the primary Android ad provider, behind an SDK-independent placement policy.
+This is a temporary, fully in-app promotion system for Word Connect. It is not connected to AdMob, another ad network, an advertiser, or an external ad server. The creatives promote Word Connect features only. It provides working placement and reward UX while the Android monetization provider is still undecided.
 
-- **Banner:** home, level-selection and Store surfaces only. Never on the letter wheel, answer board, timer, results overlay or any active game surface.
-- **Interstitial:** only after a successfully completed game, after at least three completed rounds since the previous interstitial, and no more than once per five minutes. Never interrupt a live Friend/Link connection, an active round, a failed round or a rematch transition.
-- **Rewarded:** optional and user-initiated. The current economy reward is 500 coins, capped at three completed rewarded ads per UTC week. Credit only after the native provider reports a completed reward event; skipped, failed, dismissed or unavailable ads grant nothing. The existing economy receipt/idempotency and weekly-cap checks remain authoritative within the local save.
+## Formats
 
-## Integration boundary
+- **Banner:** first-party Word Connect promotions on Home and Store. Never render over the letter wheel, answer board, timer, results, game controls, or live Friend/Link play.
+- **Interstitial:** a dismissible first-party promotion at a natural break after three successfully completed solo/daily rounds, with a five-minute minimum cooldown. It never interrupts an active round, failed round, rematch, or live Friend/Link connection.
+- **Rewarded:** optional and user-initiated. The temporary spotlight runs for ten seconds and grants 500 coins only when the full experience completes. Closing early grants nothing. The existing economy enforces a maximum of three claims per UTC week and deduplicates receipt IDs.
 
-The current application is a Vite/React web app and does not contain a Capacitor project or Android native host. Do not import a native AdMob package into the browser bundle, simulate ad callbacks, or display placeholder ad creatives. The placement policy and tests can be developed in the web repository now; the actual AdMob SDK bridge, app IDs, ad unit IDs, test-device configuration, consent flow and native lifecycle wiring require the Android host project.
+## Temporary limitations
 
-Use Google's official Mobile Ads SDK through the Android host (or the supported Capacitor AdMob bridge if/when the project adopts Capacitor). Use Google's UMP consent flow where required, respect privacy choices, and use test ad units during development. Production IDs must be supplied by the app owner; never commit secrets or substitute live ads in automated tests.
+These house promotions do not generate advertising revenue and do not represent paid advertiser impressions. The timed rewarded spotlight is a temporary UX stand-in, not a verified third-party video-ad completion. Its receipt identifier and completion flag are generated locally, so this implementation is not fraud-resistant against a modified client.
+
+## Future provider migration
+
+When the Android host is ready, replace the creative renderer/provider adapter with the selected ad network while keeping the placement policy and economy contract. The production provider must report a genuine rewarded completion before claimCoinAdReward is called. Add consent/privacy handling, test ad units, lifecycle handling, offline fallback, and production IDs supplied by the app owner. Never claim a local timer as provider verification.
 
 ## Release gates
 
-1. Add the Android host and pin compatible Capacitor / AdMob plugin versions.
-2. Implement consent and initialize AdMob only after consent state is resolved.
-3. Wire banner lifecycle to the three approved non-gameplay surfaces.
-4. Wire interstitial display to successful completion transitions with the policy gate above.
-5. Wire rewarded completion to the existing `claimCoinAdReward` economy rule using a unique provider receipt/callback identifier; ensure callbacks cannot be replayed.
-6. Verify Android back navigation, orientation changes, background/resume, offline behavior, no ad overlap with game controls, and no reward on dismissal.
-7. Run automated tests and verify using AdMob test ads before entering production ad unit IDs.
+1. Verify banner placements on Home and Store and confirm there are no gameplay overlays.
+2. Verify interstitial frequency, cooldown, dismissal and live-match suppression.
+3. Verify rewarded early-close, completed reward, duplicate receipt and weekly cap behavior.
+4. Run automated tests and a mobile browser layout check.
+5. Integrate a revenue-generating provider only after an Android host and consent flow exist.
 
 No APK/AAB build or release testing is part of this work stage.
