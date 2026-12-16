@@ -873,6 +873,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     setHintCount(0);
     setWrongSubmissions(0);
     setTimerLost(false);
+    setRecoveryUsed(false);
     setTimeLeft(timerTotal);
     timerDeadlineRef.current = window.performance.now() + timerTotal * 1000;
     completedRef.current = false;
