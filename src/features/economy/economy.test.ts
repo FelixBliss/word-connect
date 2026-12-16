@@ -180,6 +180,15 @@ describe("isolated economy rules", () => {
     expect(claimCoinAdReward(state, "receipt-4", "2026-W49", true).reason).toBe("limit-reached");
   });
 
+  it("charges exactly 250 coins for a Game Over recovery", () => {
+    const funded = grantFirstLaunchCoins({ ...createInitialEconomyState(), coins: 300, firstLaunchGrantClaimed: true });
+    const recovered = payGameOverRecovery(funded);
+    expect(recovered.ok).toBe(true);
+    expect(recovered.state.coins).toBe(50);
+    expect(recovered.state.lifetimeCoinsSpent).toBe(250);
+    expect(payGameOverRecovery(createInitialEconomyState()).reason).toBe("insufficient-coins");
+  });
+
   it("makes challenge rewards idempotent and supports coins, stars and boosters", () => {
     const first = claimChallengeReward(createInitialEconomyState(), "gold-01", {
       coins: 2_500, stars: 1, boosterId: "automatic-required-answer",
