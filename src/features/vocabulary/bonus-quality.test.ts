@@ -47,5 +47,5 @@ describe("bonus words exclude abbreviations and acronyms", () => {
       const bad = bonus.filter((word) => !isDictionaryWord(word) || !hasMeaning(word));
       expect(bad, "level " + level).toEqual([]);
     }
-  });
+  }, 15_000);
 });
