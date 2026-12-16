@@ -63,45 +63,60 @@ test("opens the Store and claims the first daily login reward once", async ({ pa
 
 test("purchases stars and a booster, then preserves inventory after reload", async ({ page }) => {
   test.setTimeout(90000);
-  await page.addInitScript(() => {
-    if (!localStorage.getItem("word-connect-economy-v1")) {
-      localStorage.setItem("word-connect-economy-v1", JSON.stringify({
-        coins: 20000,
-        firstLaunchGrantClaimed: true,
-        spendableStars: 0,
-        boosterInventory: {},
-        ownedCosmetics: [],
-        claimedRewardIds: [],
-        loginClaimedDates: [],
-      }));
-    }
+  await test.step("Seed wallet and open store", async () => {
+    await page.addInitScript(() => {
+      if (!localStorage.getItem("word-connect-economy-v1")) {
+        localStorage.setItem("word-connect-economy-v1", JSON.stringify({
+          coins: 20000,
+          firstLaunchGrantClaimed: true,
+          spendableStars: 0,
+          boosterInventory: {},
+          ownedCosmetics: [],
+          claimedRewardIds: [],
+          loginClaimedDates: [],
+        }));
+      }
+    });
+    await page.goto("/");
+    await waitForHome(page);
+    await test.step("Verify booster is consumed", async () => {
+      await page.getByRole("button", { name: /open store/i }).click();
+      await test.step("Verify initial wallet and buy store items", async () => {
+    
   });
-  await page.goto("/");
-  await waitForHome(page);
-  await page.getByRole("button", { name: /open store/i }).click();
   await expect(page.locator(".store-wallet")).toContainText("20,000");
-  await page.getByRole("button", { name: /1,000/i }).click();
-  await expect(page.locator(".store-wallet")).toContainText("19,000");
-  await expect(page.locator(".store-wallet")).toContainText("1");
-  await page.getByRole("button", { name: /10,000/i }).click();
-  await expect(page.locator(".store-wallet")).toContainText("9,000");
-  await expect(page.locator(".store-stock")).toContainText("1");
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins)).toBe(9000);
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").boosterInventory?.["automatic-required-answer"])).toBe(1);
+      await page.getByRole("button", { name: /1,000/i }).click();
+      await expect(page.locator(".store-wallet")).toContainText("19,000");
+      await expect(page.locator(".store-wallet")).toContainText("1");
+      await page.getByRole("button", { name: /10,000/i }).click();
+      await expect(page.locator(".store-wallet")).toContainText("9,000");
+      await expect(page.locator(".store-stock")).toContainText("1");
+      await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins)).toBe(9000);
+      await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").boosterInventory?.["automatic-required-answer"])).toBe(1);
+      await test.step("Verify purchase persistence after reload", async () => {
+    
+  });
   await page.reload();
-  await waitForHome(page);
-  await page.getByRole("button", { name: /open store/i }).click();
-  await expect(page.locator(".store-wallet")).toContainText("9,000");
-  await expect(page.locator(".store-stock")).toContainText("1");
+      await waitForHome(page);
+      await page.getByRole("button", { name: /open store/i }).click();
+      await expect(page.locator(".store-wallet")).toContainText("9,000");
+      await expect(page.locator(".store-stock")).toContainText("1");
+      await test.step("Use the purchased booster in campaign", async () => {
+    
+  });
   await page.getByRole("button", { name: "Back to home" }).click();
-  await openCampaign(page);
-  const reveal = page.getByRole("button", { name: /automatic word reveal\. 1 available/i });
-  await expect(reveal).toBeEnabled();
-  await reveal.click();
-  await expect(page.locator(".discovered-word-list")).not.toBeEmpty();
-  await page.getByRole("button", { name: "Back to home" }).click();
+      await openCampaign(page);
+      const reveal = page.getByRole("button", { name: /automatic word reveal\. 1 available/i });
+      await expect(reveal).toBeEnabled();
+      await reveal.click();
+      await expect(page.locator(".discovered-word-list")).not.toBeEmpty();
+      await page.getByRole("button", { name: "Back to home" }).click();
+    
+  });
   await page.getByRole("button", { name: /open store/i }).click();
-  await expect(page.locator(".store-stock")).toContainText("0");
+    await expect(page.locator(".store-stock")).toContainText("0");
+  });
+
 });
 
 test("opens the real Word Connect campaign from the home screen", async ({ page }) => {
