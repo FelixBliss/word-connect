@@ -12,7 +12,7 @@ import { ECONOMY_RULES, activateBooster, awardReplayCoins, awardWordCoinsOnce, b
 import { Wordmark } from "./components/Wordmark";
 import { ConnectSplash } from "./components/ConnectSplash";
 import { formatTime, timeBudget } from "./features/timer/timer";
-import { HouseBanner, HouseInterstitial, HouseRewardedAd } from "./components/TemporaryAds";
+import { HouseBanner, HouseInterstitial } from "./components/TemporaryAds";
 
 const todayUtc = () => new Date().toISOString().slice(0, 10);
 const utcWeekKey = () => { const date = new Date(); date.setUTCHours(0, 0, 0, 0); date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7)); return date.toISOString().slice(0, 10); };
