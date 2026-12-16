@@ -1,8 +1,5 @@
 /**
- * Isolated economy domain model.
- *
- * This module is intentionally not imported by the game, puzzle engine, screens,
- * or persistence layer yet. It can be tested independently before integration.
+ * Pure economy domain rules shared by the game, Store, and local persistence.
  * No advertising SDK, UI, clock access, or browser API belongs here.
  */
 
@@ -195,6 +192,20 @@ export function wordCoinValue(kind: "required" | "bonus"): number {
 /** Credits one accepted word; duplicate detection remains the puzzle engine's responsibility. */
 export function awardWordCoins(state: EconomyState, kind: "required" | "bonus"): EconomyState {
   return addCoins(state, wordCoinValue(kind));
+}
+
+/** Credits a word reward once for a stable puzzle/mode/word identifier. */
+export function awardWordCoinsOnce(
+  state: EconomyState,
+  rewardId: string,
+  kind: "required" | "bonus",
+): EconomyState {
+  const id = rewardId.trim();
+  if (!id || id.length > 160) return state;
+  const claimId = `word:${id}`;
+  if (state.claimedRewardIds.includes(claimId)) return state;
+  const awarded = awardWordCoins(state, kind);
+  return { ...awarded, claimedRewardIds: [...awarded.claimedRewardIds, claimId] };
 }
 
 /** Replay earnings are credited only after a successful replay completion. */
