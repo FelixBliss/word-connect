@@ -2,18 +2,18 @@
 
 ## Integration status
 
-The economy domain has now been connected to the local game save and a first Store screen in a separate integration branch. Coins are stored independently from the existing credits and historical star progression. The existing credits/hint system is deliberately left unchanged. Store data is saved locally; no login, server, or advertising SDK is required for normal play.
+The economy domain is connected to the local game save and Store screen on the `feature/store-economy` branch. Coins are stored independently from existing hint credits and historical star progression. The existing credits/hint system remains unchanged. Store data is saved locally; no login, server, or advertising SDK is required for normal play.
 
 ## Agreed balance values
 
 - Starter grant: 50 coins, once.
 - Required word: 10 coins; bonus word: 5 coins.
-- Wrong submission: 10-coin performance deduction for the level's star-performance calculation; it does not debit the separate coin wallet.
+- Wrong submission: 10-point performance deduction for the level's star-performance calculation; it does not debit the separate coin wallet.
 - Star thresholds: 50% / 70% / 100% for 1 / 2 / 3 spendable-star awards.
 - Replay: 10% of eligible earnings, credited only after successful completion.
 - Zero-star next-level unlock: 300 coins.
-- Game Over recovery: 250 coins (domain rule ready; Game Over UI/flow remains a later integration).
-- Coin rewarded ad: 500 coins, maximum 3 coin-reward ads per week (domain rule ready; no ad SDK or mock ad button is wired).
+- Game Over recovery: 250 coins. The domain payment rule is implemented; the current timer-extension behavior is provisional and awaits product approval.
+- Coin rewarded ad: 500 coins, maximum 3 coin-reward ads per week. No ad SDK or mock ad button is wired.
 - Star: 1,000 coins each; no bulk discount.
 - Cosmetic: 5,000 coins.
 - Booster: 10,000 coins.
@@ -37,12 +37,13 @@ The economy domain has now been connected to the local game save and a first Sto
 - A given booster type can be purchased once per game session; earned boosters are not removed by session changes.
 - Daily login streak and daily challenge streak are independent.
 - Daily mission and challenge claims are idempotent.
+- Zero-star completion is recorded without advancing the campaign frontier; the player can pay 300 coins to unlock the next level.
 
-## Remaining integration work
+## Remaining integration and approval work
 
-- Add the dedicated Game Over decision and one-time 250-coin recovery flow, respecting the approved mistake limits.
-- Add the 300-coin zero-star progression payment at the correct level-unlock decision.
-- Integrate a real rewarded-ad provider only after verification callbacks are available; never simulate a successful ad receipt in production.
-- Add device testing for persistence, purchases, inventory consumption and equipped cosmetics.
+- Confirm the exact 250-coin Game Over recovery behavior before treating the current timer extension as final.
+- Complete end-to-end verification of Store purchases, persistence, booster consumption, timer recovery and zero-star progression.
+- Test persistence, purchases, inventory consumption and equipped cosmetics on Android Chrome.
+- Integrate a real rewarded-ad provider only after verified completion callbacks are available; never simulate a successful ad receipt in production.
 - Keep interstitials out of active gameplay and enforce the approved per-session cap if/when a real provider is added.
-- Continue to keep coins separate from the existing credits, gems and historical stars. The existing credits/hint behavior is not modified by this integration.
+- Continue to keep coins separate from existing credits, gems and historical stars. Existing credits/hint behavior is not modified by this integration.
