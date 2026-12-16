@@ -1,6 +1,6 @@
 /**
  * Product-level ad placement rules. This module is deliberately SDK-agnostic:
- * the browser build stays ad-free until a supported native/web provider is installed.
+ * placement rules are shared by temporary first-party house promotions and any future provider.
  */
 
 export type AdMode = "campaign" | "daily" | "timer" | "computer" | "friend" | "link";
