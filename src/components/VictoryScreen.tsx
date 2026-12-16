@@ -13,6 +13,7 @@ export type VictoryScreenProps = {
   requiredTotal: number;
   primaryLabel: string;
   onPrimary: () => void;
+  zeroStarUnlock?: { cost: number; affordable: boolean; onUnlock: () => void };
 };
 
 const COPY: Record<0 | 1 | 2 | 3, { title: string; note: string }> = {
@@ -40,6 +41,7 @@ export const VictoryScreen = memo(function VictoryScreen({
   requiredTotal,
   primaryLabel,
   onPrimary,
+  zeroStarUnlock,
 }: VictoryScreenProps) {
   const copy = COPY[stars];
   return (
@@ -64,6 +66,12 @@ export const VictoryScreen = memo(function VictoryScreen({
           <div><strong>{bonusCount}</strong><small>BONUS</small></div>
         </div>
         <p className="victory-progress">{requiredFound}/{requiredTotal} required words</p>
+        {stars === 0 && zeroStarUnlock && <div className="victory-unlock">
+          <p>Unlock the next level for <strong>{zeroStarUnlock.cost} coins</strong>.</p>
+          <button className="victory-primary" disabled={!zeroStarUnlock.affordable} onClick={zeroStarUnlock.onUnlock}>
+            {zeroStarUnlock.affordable ? "UNLOCK NEXT LEVEL" : "NOT ENOUGH COINS"}
+          </button>
+        </div>}
         <button className="victory-primary" onClick={onPrimary}>{primaryLabel}</button>
       </div>
     </div>
