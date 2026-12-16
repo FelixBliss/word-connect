@@ -113,7 +113,10 @@ test("purchases stars and a booster, then preserves inventory after reload", asy
   });
 
   await test.step("Booster use is persisted and inventory reaches zero", async () => {
-    await page.getByRole("button", { name: "Back to home" }).click();
+    // Leaving a campaign returns to the level map first, not directly to home.
+    await openModes(page);
+    await page.getByRole("button", { name: /back to home/i }).click();
+    await expect(page.locator(".home-shell")).toBeVisible();
     await page.getByRole("button", { name: /open store/i }).click();
     await expect(page.locator(".store-stock")).toContainText("0");
   });
