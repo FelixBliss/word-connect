@@ -2,8 +2,8 @@ import { memo } from "react";
 
 export type VictoryScreenProps = {
   kicker: string;
-  /** 1 to 3 stars earned. The copy and the lit stars follow this rating. */
-  stars: 1 | 2 | 3;
+  /** 0 to 3 stars earned. The copy and the lit stars follow this rating. */
+  stars: 0 | 1 | 2 | 3;
   ratingLabel: string;
   /** Coins shown in the stats row (already animated by the caller). */
   coins: number;
@@ -13,12 +13,14 @@ export type VictoryScreenProps = {
   requiredTotal: number;
   primaryLabel: string;
   onPrimary: () => void;
+  zeroStarUnlock?: { cost: number; affordable: boolean; onUnlock: () => void };
 };
 
-const COPY: Record<1 | 2 | 3, { title: string; note: string }> = {
+const COPY: Record<0 | 1 | 2 | 3, { title: string; note: string }> = {
   3: { title: "Congratulations!", note: "Every word found, plus bonus words" },
   2: { title: "Good job!", note: "Every required word found" },
   1: { title: "Well done!", note: "Level complete" },
+  0: { title: "Keep Going!", note: "Level complete. Fewer mistakes earn more stars." },
 };
 
 const STAR_PATH = "M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.1l-5.7 3.2 1.2-6.4-4.7-4.4 6.4-.8L12 2.8Z";
@@ -39,6 +41,7 @@ export const VictoryScreen = memo(function VictoryScreen({
   requiredTotal,
   primaryLabel,
   onPrimary,
+  zeroStarUnlock,
 }: VictoryScreenProps) {
   const copy = COPY[stars];
   return (
@@ -63,6 +66,12 @@ export const VictoryScreen = memo(function VictoryScreen({
           <div><strong>{bonusCount}</strong><small>BONUS</small></div>
         </div>
         <p className="victory-progress">{requiredFound}/{requiredTotal} required words</p>
+        {stars === 0 && zeroStarUnlock && <div className="victory-unlock">
+          <p>Unlock the next level for <strong>{zeroStarUnlock.cost} coins</strong>.</p>
+          <button className="victory-primary" disabled={!zeroStarUnlock.affordable} onClick={zeroStarUnlock.onUnlock}>
+            {zeroStarUnlock.affordable ? "UNLOCK NEXT LEVEL" : "NOT ENOUGH COINS"}
+          </button>
+        </div>}
         <button className="victory-primary" onClick={onPrimary}>{primaryLabel}</button>
       </div>
     </div>

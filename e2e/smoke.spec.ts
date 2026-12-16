@@ -42,6 +42,89 @@ test("plays the animated Connect splash before opening the home screen", async (
   await expect(page.locator(".connect-splash")).toHaveCount(0);
 });
 
+test("opens the Store and claims the first daily login reward once", async ({ page }) => {
+  await page.goto("/");
+  await waitForHome(page);
+  await expect(page.locator(".home-coin-counter")).toContainText("50");
+  await page.getByRole("button", { name: /open store/i }).click();
+  await expect(page.getByRole("heading", { name: "Store" })).toBeVisible();
+  await expect(page.locator(".store-wallet")).toContainText("50");
+  await page.getByRole("button", { name: "COLLECT" }).click();
+  await expect(page.locator(".store-wallet")).toContainText("70");
+  await expect(page.getByRole("button", { name: "COLLECTED" })).toBeDisabled();
+  await page.getByRole("button", { name: "Back to home" }).click();
+  await expect(page.locator(".home-shell")).toBeVisible();
+  await page.reload();
+  await waitForHome(page);
+  await page.getByRole("button", { name: /open store/i }).click();
+  await expect(page.locator(".store-wallet")).toContainText("70");
+  await expect(page.getByRole("button", { name: "COLLECTED" })).toBeDisabled();
+});
+
+test("purchases stars and a booster, then preserves inventory after reload", async ({ page }) => {
+  test.setTimeout(90000);
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("word-connect-economy-v1")) {
+      localStorage.setItem("word-connect-economy-v1", JSON.stringify({
+        coins: 20000,
+        firstLaunchGrantClaimed: true,
+        spendableStars: 0,
+        boosterInventory: {},
+        ownedCosmetics: [],
+        claimedRewardIds: [],
+        loginClaimedDates: [],
+      }));
+    }
+  });
+
+  await test.step("Seeded wallet opens the Store", async () => {
+    await page.goto("/");
+    await waitForHome(page);
+    await page.getByRole("button", { name: /open store/i }).click();
+    await expect(page.locator(".store-wallet")).toContainText("20,000");
+  });
+
+  await test.step("Buy a star and a booster", async () => {
+    await page.getByRole("button", { name: /1,000/i }).click();
+    await expect(page.locator(".store-wallet")).toContainText("19,000");
+    await expect(page.locator(".store-wallet")).toContainText("1");
+    await page.getByRole("button", { name: /10,000/i }).click();
+    await expect(page.locator(".store-wallet")).toContainText("9,000");
+    await expect(page.locator(".store-stock")).toContainText("1");
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins)).toBe(9000);
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").boosterInventory?.["automatic-required-answer"])).toBe(1);
+  });
+
+  await test.step("Reload preserves wallet and booster inventory", async () => {
+    await page.reload();
+    await waitForHome(page);
+    await page.getByRole("button", { name: /open store/i }).click();
+    await expect(page.locator(".store-wallet")).toContainText("9,000");
+    await expect(page.locator(".store-stock")).toContainText("1");
+  });
+
+  await test.step("Purchased booster reveals a required campaign word", async () => {
+    await page.getByRole("button", { name: "Back to home" }).click();
+    await openCampaign(page);
+    const reveal = page.getByRole("button", { name: /automatic word reveal\. 1 available/i });
+    await expect(reveal).toBeEnabled();
+    await reveal.click();
+    await expect(page.locator(".discovered-word-list")).not.toBeEmpty();
+  });
+
+  await test.step("Booster use is persisted and inventory reaches zero", async () => {
+    // Exit the arena to the campaign map, then return through mode selection to home.
+    await page.getByRole("button", { name: "Back to home" }).click();
+    await expect(page.getByRole("heading", { name: "Choose your planet" })).toBeVisible();
+    await page.getByRole("button", { name: "Back to modes" }).click();
+    await expect(page.getByRole("heading", { name: "Choose your mode" })).toBeVisible();
+    await page.getByRole("button", { name: "Back to home" }).click();
+    await expect(page.locator(".home-shell")).toBeVisible();
+    await page.getByRole("button", { name: /open store/i }).click();
+    await expect(page.locator(".store-stock")).toContainText("0");
+  });
+});
+
 test("opens the real Word Connect campaign from the home screen", async ({ page }) => {
   await page.goto("/");
   await waitForHome(page);
@@ -419,6 +502,9 @@ test("Mercury level 20 uses the same four-tile, four-answer puzzle in Solo and T
 test("timer mode reaches the time-up state and offers retry and exit", async ({ page }) => {
   // Accelerate the first run, then pause the clock to verify retry restores the full budget.
   await page.addInitScript(() => {
+    localStorage.setItem("word-connect-economy-v1", JSON.stringify({
+      version: 1, coins: 300, firstLaunchGrantClaimed: true,
+    }));
     const nativeNow = window.performance.now.bind(window.performance);
     let accelerated = true;
     let realOrigin = nativeNow();
@@ -443,7 +529,14 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
   await expect(page.locator(".arena-title")).toContainText("TIMER");
   await expect(page.locator(".wheel-wrap .letter-tile")).toHaveCount(4);
   await expect(page.locator(".timer-chip")).toBeVisible();
-  await expect(page.getByRole("alert")).toContainText("TIME'S UP", { timeout: 10000 });
+  await expect(page.getByRole("alertdialog", { name: "Game over" })).toContainText("TIME'S UP", { timeout: 10000 });
+  await expect(page.getByRole("button", { name: "RECOVER · 250 COINS" })).toBeEnabled();
+  await page.getByRole("button", { name: "RECOVER · 250 COINS" }).click();
+  await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", "Time left 0:23");
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins)).toBe(50);
+  await page.evaluate(() => (window as Window & { setTimerAcceleration: (enabled: boolean) => void }).setTimerAcceleration(true));
+  await expect(page.getByRole("alertdialog", { name: "Game over" })).toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole("button", { name: /RECOVER/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "TRY AGAIN" })).toBeVisible();
   await expect(page.getByRole("button", { name: "BACK TO LEVELS" })).toBeVisible();
   await page.evaluate(() => (window as Window & { setTimerAcceleration: (enabled: boolean) => void }).setTimerAcceleration(false));
@@ -653,7 +746,7 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
       const wheelTiles = [...document.querySelectorAll(".wheel-wrap .letter-tile")].map((tile) => tile.getBoundingClientRect());
       const dockElements = [...document.querySelectorAll<HTMLElement>(".wheel-row .side-dock")];
       const docks = dockElements.map((dock) => dock.getBoundingClientRect());
-      const dockButtonCounts = dockElements.map((dock) => dock.querySelectorAll(".dock-btn").length);
+      const dockButtonCounts = dockElements.map((dock) => [...dock.querySelectorAll<HTMLElement>(".dock-btn")].filter((button) => { const rect = button.getBoundingClientRect(); const style = getComputedStyle(button); return rect.width > 0 && rect.height > 0 && style.display !== "none" && style.visibility !== "hidden"; }).length);
       const wheelTilesInView = wheelTiles.every((rect) => rect.left >= 0 && rect.right <= window.innerWidth && rect.top >= 0 && rect.bottom <= window.innerHeight);
       const controlsOnBothSides = !!wheel && docks.length === 2 && docks[0].right <= wheel.left + 1 && docks[1].left >= wheel.right - 1;
       return {

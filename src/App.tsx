@@ -7,9 +7,11 @@ import { missionDone, missionFor, progressFrom } from "./features/daily/missions
 import { changeCredits, HINT_COST, hintsAvailable, wordCredits, wrongPenalty, WRONG_RUN } from "./features/credits/credits";
 import { BADGES, unlockBadges } from "./features/badges/badges";
 import { RewardsScreen } from "./screens/RewardsScreen";
+import { StoreScreen } from "./screens/StoreScreen";
+import { ECONOMY_RULES, activateBooster, awardReplayCoins, awardWordCoinsOnce, beginEconomySession, buyBooster, buyCosmetic, buyStars, calculateRequiredPerformance, claimDailyChallenge, claimDailyLogin, claimDailyMission, createInitialEconomyState, equipCosmetic, grantFirstLaunchCoins, parseEconomyState, payGameOverRecovery, payZeroStarProgression, recordLevelStars, type EconomyResult, type EconomyState } from "./features/economy/economy";
 import { Wordmark } from "./components/Wordmark";
 import { ConnectSplash } from "./components/ConnectSplash";
-import { formatTime, SECONDS_PER_WORD, timeBudget } from "./features/timer/timer";
+import { formatTime, timeBudget } from "./features/timer/timer";
 
 const todayUtc = () => new Date().toISOString().slice(0, 10);
 
@@ -51,7 +53,7 @@ type PlayMode = "campaign" | "daily" | "computer" | "friend" | "link" | "timer";
 type FriendConfig = FriendSettings & { puzzle?: PuzzleDefinition };
 type BattleConfig = { difficulty: ComputerDifficulty; turnSeconds: BattleTurnSeconds };
 type GameConfig = { mode: PlayMode; battle?: BattleConfig; friend?: FriendConfig; link?: LinkConfig; level?: number; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5 | 6; requiredCount?: 3 | 4 | 5 | 6 | 7 };
-type HomePanel = "modes" | "battle" | "friend" | "link" | "levels" | "words" | "daily" | "rewards" | "settings" | null;
+type HomePanel = "modes" | "battle" | "friend" | "link" | "levels" | "words" | "daily" | "rewards" | "store" | "settings" | null;
 const wordIndex = buildVocabularyIndex(vocabulary);
 
 function loadSave(): SaveData {
@@ -62,6 +64,25 @@ function loadSave(): SaveData {
 function persistSave(save: SaveData) {
   try { localStorage.setItem(SAVE_KEY, serializeSave(save)); }
   catch { /* Private browsing or storage quota: keep the current session playable. */ }
+}
+
+const ECONOMY_SAVE_KEY = "word-connect-economy-v1";
+function loadEconomy(): EconomyState {
+  try {
+    const economy = parseEconomyState(localStorage.getItem(ECONOMY_SAVE_KEY));
+    const legacyRatings = loadSave().levelStars;
+    const levelBestStars = { ...economy.levelBestStars };
+    for (const [level, rating] of Object.entries(legacyRatings)) {
+      levelBestStars[level] = Math.max(levelBestStars[level] ?? 0, rating) as 0 | 1 | 2 | 3;
+    }
+    return { ...economy, levelBestStars };
+  } catch {
+    return grantFirstLaunchCoins(createInitialEconomyState());
+  }
+}
+function persistEconomy(state: EconomyState) {
+  try { localStorage.setItem(ECONOMY_SAVE_KEY, JSON.stringify(state)); }
+  catch { /* Economy remains available for this session if storage is unavailable. */ }
 }
 
 function hashSeed(value: string): number {
@@ -107,7 +128,7 @@ function puzzleFor(config: GameConfig, level: number) {
   return createCampaignPuzzle(level);
 }
 
-function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missionCompleted, streak, foundWords, credits, badges, completedDaily, openLevelsOnMount, initialLevelMode, initialPeerId, initialEntryName }: { initialPeerId: string | null; initialEntryName: string; initialLevelMode: "campaign" | "timer"; openLevelsOnMount: boolean; completedDaily: string[]; credits: number; badges: { id: string; title: string; description: string; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; streak: number; foundWords: FoundWordEntry[] }) {
+function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missionCompleted, streak, foundWords, credits, badges, completedDaily, openLevelsOnMount, initialLevelMode, initialPeerId, initialEntryName, economy, onBuyStar, onBuyBooster, onBuyCosmetic, onEquipCosmetic, onClaimDailyLogin }: { initialPeerId: string | null; initialEntryName: string; initialLevelMode: "campaign" | "timer"; openLevelsOnMount: boolean; completedDaily: string[]; credits: number; badges: { id: string; title: string; description: string; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; streak: number; foundWords: FoundWordEntry[]; economy: EconomyState; onBuyStar: () => EconomyResult; onBuyBooster: () => EconomyResult; onBuyCosmetic: (id: string) => EconomyResult; onEquipCosmetic: (id: string) => void; onClaimDailyLogin: () => EconomyResult }) {
   const todaysMission = missionFor(todayUtc());
   const [panel, setPanel] = useState<HomePanel>(initialPeerId ? "link" : openLevelsOnMount ? "levels" : null);
   const [friendError, setFriendError] = useState<string | null>(null);
@@ -162,10 +183,10 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
   const start = (config: GameConfig) => { playSfx("start"); startMusic(); closePanel(); onPlay(config); };
 
   return (
-    <main className="home-shell">
+    <main className="home-shell" data-cosmetic={economy.equippedCosmetic}>
       <CosmosStars />
       <header className="home-topbar">
-        <div className="star-counter"><span className="gold-star">★</span><strong>{stars}</strong></div>
+        <div className="home-wallet"><div className="star-counter"><span className="gold-star">★</span><strong>{stars}</strong></div><button type="button" className="home-coin-counter" onClick={() => setPanel("store")} aria-label={`Open store. ${economy.coins} coins`}><CoinIcon /><strong>{economy.coins.toLocaleString()}</strong><span>+</span></button></div>
         <button className="home-settings" aria-label="Settings" onClick={() => setPanel("settings")}>⚙</button>
       </header>
       <section className="home-hero">
@@ -212,6 +233,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
         : panel === "words" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Found words"><FoundWordsScreen entries={foundWords} onBack={closePanel} /></div>
         : panel === "levels" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose a level"><LevelsScreen current={level} starsByLevel={starsByLevel} onBack={() => setPanel("modes")} onPlay={(chosen) => start({ mode: levelSelectionMode, level: chosen })} /></div>
         : panel === "rewards" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Rewards"><RewardsScreen stars={stars} credits={credits} badges={badges} onBack={closePanel} /></div>
+        : panel === "store" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Store"><StoreScreen economy={economy} today={todayUtc()} onBack={closePanel} onBuyStar={onBuyStar} onBuyBooster={onBuyBooster} onBuyCosmetic={onBuyCosmetic} onEquipCosmetic={onEquipCosmetic} onClaimDailyLogin={onClaimDailyLogin} /></div>
         : panel && <div className="home-modal-backdrop" role="presentation" onClick={closePanel}>
         <section className="home-modal" role="dialog" aria-modal="true" aria-labelledby="home-modal-title" onClick={(event) => event.stopPropagation()}>
           <button className="modal-close" onClick={closePanel} aria-label="Close">×</button>
@@ -252,7 +274,7 @@ const positions = (count: number) => Array.from({ length: count }, (_, index) =>
   return { left: (50 + Math.cos(angle) * 40) + "%", top: (50 + Math.sin(angle) * 40) + "%" };
 });
 
-function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initialTimerSeconds, credits, onCredits, onLevelComplete, onDailyComplete, onWordFound, onRematch, onRemoteRematch }: { onRematch: () => void; onRemoteRematch: (puzzle: PuzzleDefinition) => void; credits: number; onCredits: (delta: number) => void; onAbandon: () => void; onTimerComplete: (remainingSeconds: number, score: number, baseScore: number) => void; initialTimerSeconds?: number; onWordFound: (word: string) => void; config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number, baseScore: number) => void; onDailyComplete: (score: number, missionComplete: boolean) => void }) {
+function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initialTimerSeconds, credits, onCredits, onLevelComplete, onDailyComplete, onWordFound, onRematch, onRemoteRematch, onEconomyWord, boosterCount, onActivateBooster, cosmetic, coins, isReplay, claimedRewardIds, onZeroStarUnlock, onRecoverGameOver }: { onRematch: () => void; onRemoteRematch: (puzzle: PuzzleDefinition) => void; credits: number; onCredits: (delta: number) => void; onAbandon: () => void; onTimerComplete: (remainingSeconds: number, score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => void; initialTimerSeconds?: number; onWordFound: (word: string) => void; config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => void; onDailyComplete: (score: number, missionComplete: boolean, earnedCoins: number) => void; onEconomyWord: (kind: "required" | "bonus", rewardId: string) => void; boosterCount: number; onActivateBooster: () => boolean; cosmetic: string; coins: number; isReplay: boolean; claimedRewardIds: string[]; onZeroStarUnlock: (score: number, baseScore: number) => void; onRecoverGameOver: () => boolean }) {
   const [puzzle] = useState(() => puzzleFor(config, level));
   const [game, setGame] = useState<GameState>(() => createGame(puzzle));
   const gameRef = useRef(game);
@@ -263,12 +285,29 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const [hint, setHint] = useState("");
   const [lastFound, setLastFound] = useState("");
   const [hintCount, setHintCount] = useState(0);
-  const [earnedCoins, setEarnedCoins] = useState(0);
+  const [economyCoinsEarned, setEconomyCoinsEarned] = useState(0);
+  const rewardedWordsRef = useRef<Set<string>>(new Set());
+  const rewardAcceptedWord = (word: string, kind: "required" | "bonus") => {
+    const rewardId = `${config.mode}:${config.mode === "daily" ? todayUtc() : puzzle.id}:${word}`;
+    if (rewardedWordsRef.current.has(rewardId)) return;
+    rewardedWordsRef.current.add(rewardId);
+    if (isReplay) {
+      setEconomyCoinsEarned((total) => total + (kind === "required" ? ECONOMY_RULES.requiredWordCoins : ECONOMY_RULES.bonusWordCoins));
+      return;
+    }
+    if (claimedRewardIds.includes(`word:${rewardId}`)) return;
+    onEconomyWord(kind, rewardId);
+    setEconomyCoinsEarned((total) => total + (kind === "required" ? ECONOMY_RULES.requiredWordCoins : ECONOMY_RULES.bonusWordCoins));
+  };
+  const [wrongSubmissions, setWrongSubmissions] = useState(0);
   const [displayCoins, setDisplayCoins] = useState(0);
   const [wrongRun, setWrongRun] = useState(0);
+  const coinPayout = isReplay
+    ? Math.floor(economyCoinsEarned * ECONOMY_RULES.replayRewardPercent / 100)
+    : economyCoinsEarned;
   useEffect(() => {
-    if (!game.completed || earnedCoins <= 0) {
-      setDisplayCoins(earnedCoins);
+    if (!game.completed || coinPayout <= 0) {
+      setDisplayCoins(coinPayout);
       return;
     }
     const startedAt = window.performance.now();
@@ -277,12 +316,12 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     const animate = (now: number) => {
       const progress = Math.min(1, (now - startedAt) / duration);
       const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplayCoins(Math.round(earnedCoins * eased));
+      setDisplayCoins(Math.round(coinPayout * eased));
       if (progress < 1) frame = window.requestAnimationFrame(animate);
     };
     frame = window.requestAnimationFrame(animate);
     return () => window.cancelAnimationFrame(frame);
-  }, [game.completed, earnedCoins]);
+  }, [game.completed, coinPayout]);
   const goHome = () => {
     if (!linkConfig) {
       onHome();
@@ -303,6 +342,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const timerTotal = config.mode === "timer" ? (initialTimerSeconds ?? timeBudget(puzzle.requiredWords.length)) : 0;
   const [timeLeft, setTimeLeft] = useState(timerTotal);
   const [timerLost, setTimerLost] = useState(false);
+  const [recoveryUsed, setRecoveryUsed] = useState(false);
   const timerLostRef = useRef(false);
   timerLostRef.current = timerLost;
   const timerDeadlineRef = useRef(window.performance.now() + timerTotal * 1000);
@@ -684,8 +724,8 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       setGame(submitted.state);
       onWordFound(result.word);
       const coins = wordCredits(result.word, result.status);
+      rewardAcceptedWord(result.word, result.status);
       onCredits(coins);
-      setEarnedCoins((total) => total + coins);
       setWrongRun(0);
       setLastFound(result.word);
       setMessage(result.status === "required"
@@ -700,10 +740,11 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     if (result.status === "required" || result.status === "bonus") onWordFound(result.word);
     if (result.status === "required" || result.status === "bonus") {
       const coins = wordCredits(result.word, result.status);
+      rewardAcceptedWord(result.word, result.status);
       onCredits(coins);
-      setEarnedCoins((total) => total + coins);
       setWrongRun(0);
     } else if (result.status === "not-found") {
+      setWrongSubmissions((count) => count + 1);
       if (wrongRun + 1 >= WRONG_RUN) {
         onCredits(-wrongPenalty(path.map((id) => game.tiles.find((tile) => tile.id === id)?.letter ?? "").join("")));
         setWrongRun(0);
@@ -830,8 +871,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     setHint("");
     setLastFound("");
     setHintCount(0);
-    setEarnedCoins(0);
+    setWrongSubmissions(0);
     setTimerLost(false);
+    setRecoveryUsed(false);
     setTimeLeft(timerTotal);
     timerDeadlineRef.current = window.performance.now() + timerTotal * 1000;
     completedRef.current = false;
@@ -870,12 +912,12 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const meaningChoices = [...game.foundRequired, ...game.foundBonus];
 
   return (
-    <main className="app-shell arena-play">
+    <main className="app-shell arena-play" data-cosmetic={cosmetic}>
       <header className="topbar arena-topbar">
         <button className="back-home" onClick={leaveGame} aria-label="Back to home"><BackIcon /></button>
         <button className="arena-settings" onClick={() => setSettingsOpen(true)} aria-label="Settings" aria-haspopup="dialog"><GearIcon /></button>
         <h1 className="arena-title">{config.mode === "campaign" ? `LEVEL ${level}` : config.mode === "daily" ? "DAILY" : config.mode === "friend" ? "PASS & PLAY" : config.mode === "computer" ? "VS COMPUTER · " + (battleConfig ? COMPUTER_PROFILES[battleConfig.difficulty].label.toUpperCase() : "") : config.mode === "timer" ? "TIMER" : "WORD ADVENTURE"}</h1>
-        <div className="coin-pill" aria-label={`${credits} coins`}><CoinIcon /><span>{credits}</span></div>
+        <div className="coin-pill" aria-label={`${coins} coins`}><CoinIcon /><span>{coins}</span></div>
       </header>
       <section className="game-layout" data-campaign-level={puzzle.campaignLevel} data-puzzle-id={puzzle.id} aria-label={config.mode + " " + game.puzzle.register.toUpperCase() + " " + game.puzzle.difficulty.toUpperCase()}>
         
@@ -916,6 +958,19 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           </div>
           {config.mode === "daily" && <p className="mission-line"><strong>Mission: {missionFor(todayUtc()).text}</strong><span>{Math.min(game.foundBonus.length, missionFor(todayUtc()).target)}/{missionFor(todayUtc()).target} bonus words</span></p>}
           {shownProgress.foundBonus.length > 0 && <div className="bonus-row"><span>✦ BONUS WORDS</span>{shownProgress.foundBonus.map((word) => <b key={word}>{word}</b>)}</div>}
+          <div className="answer-tools">
+            <button type="button" className="answer-booster" onClick={() => {
+              const nextWord = game.puzzle.requiredWords.find((word) => !game.foundRequired.includes(word));
+              if (!nextWord || boosterCount < 1 || boardLocked) return;
+              const available = [...game.tiles];
+              const path = [...nextWord].map((letter) => { const index = available.findIndex((tile) => tile.letter === letter); return index < 0 ? null : available.splice(index, 1)[0].id; }).filter((id): id is string => id !== null);
+              if (path.length !== nextWord.length || !onActivateBooster()) return;
+              const revealed = submitTilePath(gameRef.current, path);
+              if (revealed.result.status === "required") { setGame(revealed.state); onWordFound(nextWord); rewardAcceptedWord(nextWord, "required"); setLastFound(nextWord); setMessage("Booster revealed " + nextWord + "."); playSfx("found"); }
+            }} disabled={boardLocked || boosterCount < 1 || !!friend || !!battle || game.completed} aria-label={`Automatic word reveal. ${boosterCount} available`}>
+              <HintIcon /><span>Reveal word</span><b>{boosterCount}</b>
+            </button>
+          </div>
         </section>
         <section className="wheel-section">
           <div className="wheel-row">
@@ -967,7 +1022,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           )}
         </section>
         {game.completed && !battle && <Confetti />}
-        {timerLost && <div role="alert" className="computer-result"><strong>TIME'S UP</strong><span>Every word gets {SECONDS_PER_WORD} seconds. Try the puzzle again.</span><button onClick={reset}>TRY AGAIN</button><button onClick={onHome}>BACK TO LEVELS</button></div>}
+        {timerLost && <div role="alertdialog" aria-modal="true" aria-label="Game over" className="computer-result"><strong>TIME'S UP</strong><span>Your progress is saved for this run. Recover with {ECONOMY_RULES.gameOverRecoveryCost} coins to keep playing.</span>{!recoveryUsed && <button disabled={coins < ECONOMY_RULES.gameOverRecoveryCost} onClick={() => { if (!onRecoverGameOver()) return; const extension = Math.max(15, Math.ceil(timerTotal / 2)); timerDeadlineRef.current = window.performance.now() + extension * 1000; setTimeLeft(extension); setRecoveryUsed(true); setTimerLost(false); }}>RECOVER · {ECONOMY_RULES.gameOverRecoveryCost} COINS</button>}<button onClick={reset}>TRY AGAIN</button><button onClick={onHome}>BACK TO LEVELS</button></div>}
         {linkLost && friend?.phase !== "finished" && <div className="friend-handoff" role="alertdialog" aria-modal="true" aria-label="Connection lost"><div className="friend-handoff-card"><span className="battle-eyebrow">CONNECTION LOST</span><strong>Your friend disconnected</strong><p>The match cannot continue. Start a new match with a new code.</p><button type="button" onClick={goHome}>BACK TO HOME</button></div></div>}
         {friend?.phase === "handoff" && !linkConfig && <PassDeviceOverlay name={friend.players[friend.active].name} nextName={friend.players[friend.active === 0 ? 1 : 0].name} onReady={() => { const current = friendRef.current; if (current) commitFriend(beginFriendTurn(current)); setMessage(friendRef.current?.players[friendRef.current.active].name + ", your turn. Connect letters to build a word."); }} />}
         {friend?.phase === "finished" && friend.outcome !== undefined && <MatchResult
@@ -997,13 +1052,15 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         {game.completed && !battle && (() => {
           const baseScore = game.puzzle.requiredWords.reduce((sum, word) => sum + word.length * 10, 0);
           const missionComplete = config.mode === "daily" && missionDone(missionFor(todayUtc()), progressFrom(game.foundBonus));
-          const starsEarned = Math.min(3, Math.max(1, rateLevelPerformance(game.score, baseScore))) as 1 | 2 | 3;
+          const starsEarned = config.mode === "daily"
+            ? Math.min(3, Math.max(1, rateLevelPerformance(game.score, baseScore))) as 1 | 2 | 3
+            : calculateRequiredPerformance(game.puzzle.requiredWords.length, game.foundRequired.length, wrongSubmissions).stars;
           const victoryEyebrow = config.mode === "daily" ? "DAILY CHALLENGE COMPLETE" : config.mode === "timer" ? "TIMER LEVEL COMPLETE" : `LEVEL ${String(level).padStart(2, "0")} COMPLETE`;
           const continueLabel = config.mode === "daily" ? "COLLECT REWARDS" : "CONTINUE";
           const continueGame = () => {
-            if (config.mode === "timer") onTimerComplete(timeLeft, game.score, baseScore);
-            else if (config.mode === "daily") onDailyComplete(game.score, missionComplete);
-            else onLevelComplete(game.score, baseScore);
+            if (config.mode === "timer") onTimerComplete(timeLeft, game.score, baseScore, economyCoinsEarned, game.foundRequired.length, game.puzzle.requiredWords.length, wrongSubmissions);
+            else if (config.mode === "daily") onDailyComplete(game.score, missionComplete, economyCoinsEarned);
+            else onLevelComplete(game.score, baseScore, economyCoinsEarned, game.foundRequired.length, game.puzzle.requiredWords.length, wrongSubmissions);
           };
           return <VictoryScreen
             kicker={victoryEyebrow}
@@ -1016,6 +1073,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
             requiredTotal={game.puzzle.requiredWords.length}
             primaryLabel={continueLabel}
             onPrimary={continueGame}
+            zeroStarUnlock={starsEarned === 0 ? { cost: ECONOMY_RULES.zeroStarProgressionCost, affordable: coins >= ECONOMY_RULES.zeroStarProgressionCost, onUnlock: () => onZeroStarUnlock(game.score, baseScore) } : undefined}
           />;
         })()}
       </section>
@@ -1055,6 +1113,7 @@ export default function App() {
   const [friendPeerId, setFriendPeerId] = useState<string | null>(() => new URLSearchParams(window.location.search).get("friend"));
   const [friendEntryName, setFriendEntryName] = useState<string>(() => new URLSearchParams(window.location.search).get("entry") ?? "");
   const [save, setSave] = useState<SaveData>(loadSave);
+  const [economy, setEconomy] = useState<EconomyState>(() => beginEconomySession(loadEconomy(), "home-" + Date.now()));
   const [config, setConfig] = useState<GameConfig | null>(null);
   const [returnToLevels, setReturnToLevels] = useState(false);
   const [returnToLevelsMode, setReturnToLevelsMode] = useState<"campaign" | "timer">("campaign");
@@ -1100,23 +1159,56 @@ export default function App() {
     setTimerRemaining(undefined);
     setConfig(next);
   };
-  const completeTimer = (_remainingSeconds: number, score: number, baseScore: number) => {
+  const completeTimer = (_remainingSeconds: number, score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => {
     const playedLevel = config?.level ?? save.campaignLevel;
-    const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore), winRun: save.winRun + 1 };
+    const replay = save.levelStars[String(playedLevel)] !== undefined;
+    const performance = calculateRequiredPerformance(required, found, mistakes);
+    let nextEconomy = recordLevelStars(economy, String(playedLevel), performance.stars);
+    nextEconomy = awardReplayCoins(nextEconomy, earnedCoins, replay);
+    setEconomy(nextEconomy);
+    const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore, performance.stars), winRun: save.winRun + 1 };
     persistSave(next);
     setSave(next);
-    if (playedLevel < 80) {
-      setTimerRemaining(undefined);
+    setTimerRemaining(undefined);
+    if (performance.stars === 0) {
+      setReturnToLevels(true);
+      setReturnToLevelsMode("timer");
+      setConfig(null);
+    } else if (playedLevel < 80) {
       setConfig({ mode: "timer", level: playedLevel + 1 });
     } else {
-      setTimerRemaining(undefined);
       setReturnToLevels(true);
       setReturnToLevelsMode("timer");
       setConfig(null);
     }
   };
-  const completeDaily = (score: number, missionComplete: boolean) => {
+  const unlockZeroStarLevel = (score: number, baseScore: number) => {
+    if (config?.mode !== "campaign" && config?.mode !== "timer") return;
+    const payment = payZeroStarProgression(economy);
+    if (!payment.ok) return;
+    const playedLevel = config.level ?? save.campaignLevel;
+    setEconomy(payment.state);
+    const recorded = recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore, 0);
+    const next = { ...recorded, campaignLevel: Math.max(recorded.campaignLevel, playedLevel + 1) };
+    persistSave(next);
+    setSave(next);
+    setTimerRemaining(undefined);
+    if (playedLevel < 80) setConfig({ mode: config.mode, level: playedLevel + 1 });
+    else {
+      setReturnToLevels(true);
+      setReturnToLevelsMode(config.mode);
+      setConfig(null);
+    }
+  };
+  const completeDaily = (score: number, missionComplete: boolean, _earnedCoins: number) => {
     const today = todayUtc();
+    let nextEconomy = claimDailyChallenge(economy, today).state;
+    if (missionComplete) {
+      const mission = missionFor(today);
+      const difficulty = mission.target >= 4 ? "hard" : mission.target === 3 ? "medium" : "easy";
+      nextEconomy = claimDailyMission(nextEconomy, today, mission.id, difficulty).state;
+    }
+    setEconomy(nextEconomy);
     const result = recordDailyCompletion(save, score, today, missionComplete);
     result.save = { ...result.save, winRun: save.winRun + 1 };
     if ((result.awarded && result.bonus > 0) || result.missionAwarded) playSfx("bonus");
@@ -1124,15 +1216,23 @@ export default function App() {
     setSave(result.save);
     setConfig(null);
   };
-  const completeLevel = (score: number, baseScore: number) => {
+  const completeLevel = (score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => {
     if (config?.mode === "computer") { setConfig(null); return; }
     const playedLevel = config?.level ?? save.campaignLevel;
-    const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore), winRun: save.winRun + 1 };
+    const replay = save.levelStars[String(playedLevel)] !== undefined;
+    const performance = calculateRequiredPerformance(required, found, mistakes);
+    let nextEconomy = recordLevelStars(economy, String(playedLevel), performance.stars);
+    nextEconomy = awardReplayCoins(nextEconomy, earnedCoins, replay);
+    setEconomy(nextEconomy);
+    const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore, performance.stars), winRun: save.winRun + 1 };
     persistSave(next);
     setSave(next);
-    // Every campaign win advances from the level actually played, including replays
-    // and levels explicitly selected from the map.
-    if (config?.mode === "campaign" && playedLevel < 80) {
+    // A zero-star result is recorded, but does not unlock the next campaign level.
+    if (performance.stars === 0) {
+      setReturnToLevels(true);
+      setReturnToLevelsMode("campaign");
+      setConfig(null);
+    } else if (config?.mode === "campaign" && playedLevel < 80) {
       setConfig({ mode: "campaign", level: playedLevel + 1 });
     } else {
       setReturnToLevels(true);
@@ -1141,6 +1241,7 @@ export default function App() {
     }
   };
   useEffect(() => { persistSave(save); }, [save]);
+  useEffect(() => { persistEconomy(economy); }, [economy]);
   // Badges unlock automatically during play. Newly earned ones show a short banner.
   const [badgeToast, setBadgeToast] = useState<string | null>(null);
   useEffect(() => {
@@ -1163,9 +1264,24 @@ export default function App() {
     return { spelling: entry?.spelling ?? word, definition: meanings[0] ?? "Loading the offline dictionary meaning…", meanings, example: entry?.example ?? "" };
   });
   if (showSplash) return <ConnectSplash onComplete={() => setShowSplash(false)} />;
-  if (!config) return <>{toastEl}<HomeScreen initialPeerId={friendPeerId} initialEntryName={friendEntryName} completedDaily={save.completedDaily} credits={save.credits} badges={badgeStatus} missionCompleted={save.missionDates.includes(todayUtc())} foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} openLevelsOnMount={returnToLevels} initialLevelMode={returnToLevelsMode}  /></>;
+  if (!config) return <>{toastEl}<HomeScreen initialPeerId={friendPeerId} initialEntryName={friendEntryName} completedDaily={save.completedDaily} credits={save.credits} badges={badgeStatus} missionCompleted={save.missionDates.includes(todayUtc())} foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} openLevelsOnMount={returnToLevels} initialLevelMode={returnToLevelsMode} economy={economy}
+    onBuyStar={() => { const result = buyStars(economy, 1); if (result.ok) setEconomy(result.state); return result; }}
+    onBuyBooster={() => { const result = buyBooster(economy, "automatic-required-answer"); if (result.ok) setEconomy(result.state); return result; }}
+    onBuyCosmetic={(id) => { const result = buyCosmetic(economy, id); if (result.ok) setEconomy(result.state); return result; }}
+    onEquipCosmetic={(id) => setEconomy((current) => equipCosmetic(current, id))}
+    onClaimDailyLogin={() => { const result = claimDailyLogin(economy, todayUtc()); if (result.ok) setEconomy(result.state); return result; }}
+  /></>;
   const activeLevel = config.mode === "campaign" || config.mode === "timer" ? (config.level ?? save.campaignLevel) : 1;
-  return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel + "-" + rematchCount} onRematch={rematch} onRemoteRematch={applyRemoteRematch} config={config} level={activeLevel} initialTimerSeconds={config.mode === "timer" ? timerRemaining : undefined} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onHome={() => { const returnToMap = config.mode === "campaign" || config.mode === "timer"; setReturnToLevels(returnToMap); if (returnToMap) setReturnToLevelsMode(config.mode as "campaign" | "timer"); setConfig(null); }} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}  /></>;
+  return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel + "-" + rematchCount} isReplay={(config.mode === "campaign" || config.mode === "timer") && save.levelStars[String(activeLevel)] !== undefined} onRematch={rematch} onRemoteRematch={applyRemoteRematch} config={config} level={activeLevel} initialTimerSeconds={config.mode === "timer" ? timerRemaining : undefined} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onHome={() => { const returnToMap = config.mode === "campaign" || config.mode === "timer"; setReturnToLevels(returnToMap); if (returnToMap) setReturnToLevelsMode(config.mode as "campaign" | "timer"); setConfig(null); }} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}
+    claimedRewardIds={economy.claimedRewardIds}
+    onEconomyWord={(kind, rewardId) => setEconomy((current) => awardWordCoinsOnce(current, rewardId, kind))}
+    onZeroStarUnlock={unlockZeroStarLevel}
+    onRecoverGameOver={() => { const payment = payGameOverRecovery(economy); if (!payment.ok) return false; setEconomy(payment.state); return true; }}
+    coins={economy.coins}
+    boosterCount={economy.boosterInventory["automatic-required-answer"] ?? 0}
+    onActivateBooster={() => { const result = activateBooster(economy, "automatic-required-answer"); if (result.ok) setEconomy(result.state); return result.ok; }}
+    cosmetic={economy.equippedCosmetic}
+   /></>;
 }
 
 function GearIcon() {

@@ -4,6 +4,7 @@ import {
   activateBooster,
   awardReplayCoins,
   awardWordCoins,
+  awardWordCoinsOnce,
   beginEconomySession,
   buyBooster,
   buyCosmetic,
@@ -15,6 +16,8 @@ import {
   claimDailyLogin,
   claimDailyMission,
   createInitialEconomyState,
+  equipCosmetic,
+  parseEconomyState,
   grantChallengeBooster,
   grantFirstLaunchCoins,
   payGameOverRecovery,
@@ -37,6 +40,14 @@ describe("isolated economy rules", () => {
     expect(wordCoinValue("bonus")).toBe(5);
   });
 
+  it("loads a first-run wallet with 50 coins and safely migrates malformed economy data", () => {
+    expect(parseEconomyState(null).coins).toBe(50);
+    expect(parseEconomyState(null).firstLaunchGrantClaimed).toBe(true);
+    const restored = parseEconomyState(JSON.stringify({ coins: 125, firstLaunchGrantClaimed: true, boosterInventory: { "automatic-required-answer": 2 }, ownedCosmetics: ["solar"], equippedCosmetic: "solar" }));
+    expect(restored).toMatchObject({ coins: 125, boosterInventory: { "automatic-required-answer": 2 }, equippedCosmetic: "solar" });
+    expect(parseEconomyState("{broken").coins).toBe(50);
+  });
+
   it("credits accepted words and pays replay earnings only after successful completion", () => {
     let state = awardWordCoins(createInitialEconomyState(), "required");
     state = awardWordCoins(state, "bonus");
@@ -45,6 +56,16 @@ describe("isolated economy rules", () => {
     expect(replayCoinReward(100, true)).toBe(10);
     expect(awardReplayCoins(state, 100, false).coins).toBe(15);
     expect(awardReplayCoins(state, 100, true).coins).toBe(25);
+  });
+
+  it("credits a puzzle word reward only once, including after a reset or reload", () => {
+    const first = awardWordCoinsOnce(grantFirstLaunchCoins(createInitialEconomyState()), "campaign:campaign-1:CARE", "required");
+    expect(first.coins).toBe(60);
+    const repeated = awardWordCoinsOnce(first, "campaign:campaign-1:CARE", "required");
+    expect(repeated).toBe(first);
+    const restored = parseEconomyState(JSON.stringify(first));
+    expect(awardWordCoinsOnce(restored, "campaign:campaign-1:CARE", "required")).toBe(restored);
+    expect(awardWordCoinsOnce(restored, "campaign:campaign-1:RATE", "required").coins).toBe(70);
   });
 
   it("rates only required-word performance and applies wrong-answer penalties", () => {
@@ -83,6 +104,8 @@ describe("isolated economy rules", () => {
     expect(first.ok).toBe(true);
     expect(first.state.coins).toBe(5_000);
     expect(buyCosmetic(first.state, "nebula").reason).toBe("already-owned");
+    expect(equipCosmetic(first.state, "nebula").equippedCosmetic).toBe("nebula");
+    expect(equipCosmetic(first.state, "unknown")).toBe(first.state);
   });
 
   it("keeps unused boosters through session changes and consumes only on activation", () => {
@@ -155,6 +178,15 @@ describe("isolated economy rules", () => {
     state = claimCoinAdReward(state, "receipt-3", "2026-W49", true).state;
     expect(state.coins).toBe(1_500);
     expect(claimCoinAdReward(state, "receipt-4", "2026-W49", true).reason).toBe("limit-reached");
+  });
+
+  it("charges exactly 250 coins for a Game Over recovery", () => {
+    const funded = grantFirstLaunchCoins({ ...createInitialEconomyState(), coins: 300, firstLaunchGrantClaimed: true });
+    const recovered = payGameOverRecovery(funded);
+    expect(recovered.ok).toBe(true);
+    expect(recovered.state.coins).toBe(50);
+    expect(recovered.state.lifetimeCoinsSpent).toBe(250);
+    expect(payGameOverRecovery(createInitialEconomyState()).reason).toBe("insufficient-coins");
   });
 
   it("makes challenge rewards idempotent and supports coins, stars and boosters", () => {
