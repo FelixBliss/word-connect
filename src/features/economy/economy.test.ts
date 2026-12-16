@@ -4,6 +4,7 @@ import {
   activateBooster,
   awardReplayCoins,
   awardWordCoins,
+  awardWordCoinsOnce,
   beginEconomySession,
   buyBooster,
   buyCosmetic,
@@ -55,6 +56,16 @@ describe("isolated economy rules", () => {
     expect(replayCoinReward(100, true)).toBe(10);
     expect(awardReplayCoins(state, 100, false).coins).toBe(15);
     expect(awardReplayCoins(state, 100, true).coins).toBe(25);
+  });
+
+  it("credits a puzzle word reward only once, including after a reset or reload", () => {
+    const first = awardWordCoinsOnce(createInitialEconomyState(), "campaign:campaign-1:CARE", "required");
+    expect(first.coins).toBe(10);
+    const repeated = awardWordCoinsOnce(first, "campaign:campaign-1:CARE", "required");
+    expect(repeated).toBe(first);
+    const restored = parseEconomyState(JSON.stringify(first));
+    expect(awardWordCoinsOnce(restored, "campaign:campaign-1:CARE", "required")).toBe(restored);
+    expect(awardWordCoinsOnce(restored, "campaign:campaign-1:RATE", "required").coins).toBe(20);
   });
 
   it("rates only required-word performance and applies wrong-answer penalties", () => {
