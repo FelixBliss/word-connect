@@ -61,6 +61,35 @@ test("opens the Store and claims the first daily login reward once", async ({ pa
   await expect(page.getByRole("button", { name: "COLLECTED" })).toBeDisabled();
 });
 
+test("purchases stars and a booster, then preserves inventory after reload", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("word-connect-economy-v1", JSON.stringify({
+      coins: 20000,
+      firstLaunchGrantClaimed: true,
+      spendableStars: 0,
+      boosterInventory: {},
+      ownedCosmetics: [],
+      claimedRewardIds: [],
+      loginClaimedDates: [],
+    }));
+  });
+  await page.goto("/");
+  await waitForHome(page);
+  await page.getByRole("button", { name: /open store/i }).click();
+  await expect(page.locator(".store-wallet")).toContainText("20,000");
+  await page.getByRole("button", { name: /1,000/i }).click();
+  await expect(page.locator(".store-wallet")).toContainText("19,000");
+  await expect(page.locator(".store-wallet")).toContainText("1");
+  await page.getByRole("button", { name: /10,000/i }).click();
+  await expect(page.locator(".store-wallet")).toContainText("9,000");
+  await expect(page.locator(".store-stock")).toContainText("1");
+  await page.reload();
+  await waitForHome(page);
+  await page.getByRole("button", { name: /open store/i }).click();
+  await expect(page.locator(".store-wallet")).toContainText("9,000");
+  await expect(page.locator(".store-stock")).toContainText("1");
+});
+
 test("opens the real Word Connect campaign from the home screen", async ({ page }) => {
   await page.goto("/");
   await waitForHome(page);
