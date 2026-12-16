@@ -1047,7 +1047,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           const baseScore = game.puzzle.requiredWords.reduce((sum, word) => sum + word.length * 10, 0);
           const missionComplete = config.mode === "daily" && missionDone(missionFor(todayUtc()), progressFrom(game.foundBonus));
           const starsEarned = config.mode === "daily"
-            ? Math.min(3, Math.max(1, rateLevelPerformance(game.score, baseScore)))
+            ? Math.min(3, Math.max(1, rateLevelPerformance(game.score, baseScore))) as 1 | 2 | 3
             : calculateRequiredPerformance(game.puzzle.requiredWords.length, game.foundRequired.length, wrongSubmissions).stars;
           const victoryEyebrow = config.mode === "daily" ? "DAILY CHALLENGE COMPLETE" : config.mode === "timer" ? "TIMER LEVEL COMPLETE" : `LEVEL ${String(level).padStart(2, "0")} COMPLETE`;
           const continueLabel = config.mode === "daily" ? "COLLECT REWARDS" : "CONTINUE";
