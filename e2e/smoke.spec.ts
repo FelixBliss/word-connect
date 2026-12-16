@@ -90,6 +90,15 @@ test("purchases stars and a booster, then preserves inventory after reload", asy
   await page.getByRole("button", { name: /open store/i }).click();
   await expect(page.locator(".store-wallet")).toContainText("9,000");
   await expect(page.locator(".store-stock")).toContainText("1");
+  await page.getByRole("button", { name: "Back to home" }).click();
+  await openCampaign(page);
+  const reveal = page.getByRole("button", { name: /automatic word reveal\. 1 available/i });
+  await expect(reveal).toBeEnabled();
+  await reveal.click();
+  await expect(page.locator(".discovered-word-list")).not.toBeEmpty();
+  await page.getByRole("button", { name: "Back to home" }).click();
+  await page.getByRole("button", { name: /open store/i }).click();
+  await expect(page.locator(".store-stock")).toContainText("0");
 });
 
 test("opens the real Word Connect campaign from the home screen", async ({ page }) => {
