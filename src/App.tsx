@@ -1159,17 +1159,21 @@ export default function App() {
   const completeTimer = (_remainingSeconds: number, score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => {
     const playedLevel = config?.level ?? save.campaignLevel;
     const replay = save.levelStars[String(playedLevel)] !== undefined;
-    let nextEconomy = recordLevelStars(economy, String(playedLevel), calculateRequiredPerformance(required, found, mistakes).stars);
+    const performance = calculateRequiredPerformance(required, found, mistakes);
+    let nextEconomy = recordLevelStars(economy, String(playedLevel), performance.stars);
     nextEconomy = awardReplayCoins(nextEconomy, earnedCoins, replay);
     setEconomy(nextEconomy);
-    const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore), winRun: save.winRun + 1 };
+    const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore, performance.stars), winRun: save.winRun + 1 };
     persistSave(next);
     setSave(next);
-    if (playedLevel < 80) {
-      setTimerRemaining(undefined);
+    setTimerRemaining(undefined);
+    if (performance.stars === 0) {
+      setReturnToLevels(true);
+      setReturnToLevelsMode("timer");
+      setConfig(null);
+    } else if (playedLevel < 80) {
       setConfig({ mode: "timer", level: playedLevel + 1 });
     } else {
-      setTimerRemaining(undefined);
       setReturnToLevels(true);
       setReturnToLevelsMode("timer");
       setConfig(null);
@@ -1195,15 +1199,19 @@ export default function App() {
     if (config?.mode === "computer") { setConfig(null); return; }
     const playedLevel = config?.level ?? save.campaignLevel;
     const replay = save.levelStars[String(playedLevel)] !== undefined;
-    let nextEconomy = recordLevelStars(economy, String(playedLevel), calculateRequiredPerformance(required, found, mistakes).stars);
+    const performance = calculateRequiredPerformance(required, found, mistakes);
+    let nextEconomy = recordLevelStars(economy, String(playedLevel), performance.stars);
     nextEconomy = awardReplayCoins(nextEconomy, earnedCoins, replay);
     setEconomy(nextEconomy);
-    const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore), winRun: save.winRun + 1 };
+    const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore, performance.stars), winRun: save.winRun + 1 };
     persistSave(next);
     setSave(next);
-    // Every campaign win advances from the level actually played, including replays
-    // and levels explicitly selected from the map.
-    if (config?.mode === "campaign" && playedLevel < 80) {
+    // A zero-star result is recorded, but does not unlock the next campaign level.
+    if (performance.stars === 0) {
+      setReturnToLevels(true);
+      setReturnToLevelsMode("campaign");
+      setConfig(null);
+    } else if (config?.mode === "campaign" && playedLevel < 80) {
       setConfig({ mode: "campaign", level: playedLevel + 1 });
     } else {
       setReturnToLevels(true);
