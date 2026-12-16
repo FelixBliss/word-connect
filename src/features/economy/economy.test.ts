@@ -59,8 +59,8 @@ describe("isolated economy rules", () => {
   });
 
   it("credits a puzzle word reward only once, including after a reset or reload", () => {
-    const first = awardWordCoinsOnce(createInitialEconomyState(), "campaign:campaign-1:CARE", "required");
-    expect(first.coins).toBe(10);
+    const first = awardWordCoinsOnce(grantFirstLaunchCoins(createInitialEconomyState()), "campaign:campaign-1:CARE", "required");
+    expect(first.coins).toBe(60);
     const repeated = awardWordCoinsOnce(first, "campaign:campaign-1:CARE", "required");
     expect(repeated).toBe(first);
     const restored = parseEconomyState(JSON.stringify(first));
