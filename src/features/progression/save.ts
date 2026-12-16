@@ -48,7 +48,7 @@ function sanitizeLevelStars(value: unknown): Record<string, number> {
   for (const [level, rating] of Object.entries(value as Record<string, unknown>)) {
     if (!/^[1-9]\d*$/.test(level)) continue;
     const stars = safeInteger(rating);
-    if (stars >= 1 && stars <= 3) result[level] = stars;
+    if (stars >= 0 && stars <= 3) result[level] = stars;
   }
   return result;
 }
@@ -158,6 +158,7 @@ export function recordLevelCompletion(
   endlessRound: number,
   level = save.campaignLevel,
   baseScore = score,
+  performanceRating?: number,
 ): SaveData {
   const safeScore = safeInteger(score);
   if (mode !== "campaign") {
@@ -169,12 +170,13 @@ export function recordLevelCompletion(
   }
   const levelStars = { ...save.levelStars };
   const previousRating = levelStars[String(level)] ?? 0;
-  const rating = Math.max(previousRating, rateLevelPerformance(safeScore, baseScore));
+  const measuredRating = performanceRating === undefined ? rateLevelPerformance(safeScore, baseScore) : Math.max(0, Math.min(3, Math.floor(performanceRating)));
+  const rating = Math.max(previousRating, measuredRating);
   levelStars[String(level)] = rating;
   return {
     ...save,
     // QA can play future levels without skipping genuine campaign progression.
-    campaignLevel: level <= save.campaignLevel ? Math.max(save.campaignLevel, level + 1) : save.campaignLevel,
+    campaignLevel: measuredRating > 0 && level <= save.campaignLevel ? Math.max(save.campaignLevel, level + 1) : save.campaignLevel,
     stars: starTotal(levelStars, save.bonusStars),
     levelStars,
     totalScore: save.totalScore + safeScore,
