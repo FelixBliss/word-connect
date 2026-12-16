@@ -81,6 +81,16 @@ describe("local progression save", () => {
     expect(rateLevelPerformance(150, 100)).toBe(3);
   });
 
+  it("stores zero-star completion without advancing the campaign frontier", () => {
+    const zero = recordLevelCompletion(createInitialSave(), "campaign", 0, 1, 1, 100, 0);
+    expect(zero.campaignLevel).toBe(1);
+    expect(zero.levelStars["1"]).toBe(0);
+    expect(parseSave(serializeSave(zero)).levelStars["1"]).toBe(0);
+    const improved = recordLevelCompletion(zero, "campaign", 60, 1, 1, 100, 1);
+    expect(improved.campaignLevel).toBe(2);
+    expect(improved.levelStars["1"]).toBe(1);
+  });
+
   it("records QA stars on a future level without skipping campaign progress", () => {
     const save = createInitialSave();
     const tested = recordLevelCompletion(save, "campaign", 150, 1, 41, 100);
