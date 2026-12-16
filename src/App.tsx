@@ -11,7 +11,7 @@ import { StoreScreen } from "./screens/StoreScreen";
 import { ECONOMY_RULES, activateBooster, awardReplayCoins, awardWordCoinsOnce, beginEconomySession, buyBooster, buyCosmetic, buyStars, calculateRequiredPerformance, claimDailyChallenge, claimDailyLogin, claimDailyMission, createInitialEconomyState, equipCosmetic, grantFirstLaunchCoins, parseEconomyState, payGameOverRecovery, payZeroStarProgression, recordLevelStars, type EconomyResult, type EconomyState } from "./features/economy/economy";
 import { Wordmark } from "./components/Wordmark";
 import { ConnectSplash } from "./components/ConnectSplash";
-import { formatTime, SECONDS_PER_WORD, timeBudget } from "./features/timer/timer";
+import { formatTime, timeBudget } from "./features/timer/timer";
 
 const todayUtc = () => new Date().toISOString().slice(0, 10);
 
