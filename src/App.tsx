@@ -13,6 +13,7 @@ import { Wordmark } from "./components/Wordmark";
 import { ConnectSplash } from "./components/ConnectSplash";
 import { formatTime, timeBudget } from "./features/timer/timer";
 import { HouseBanner, HouseInterstitial } from "./components/TemporaryAds";
+import { AD_POLICY } from "./ads/adPolicy";
 
 const todayUtc = () => new Date().toISOString().slice(0, 10);
 const utcWeekKey = () => { const date = new Date(); date.setUTCHours(0, 0, 0, 0); date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7)); return date.toISOString().slice(0, 10); };
@@ -1126,7 +1127,7 @@ export default function App() {
       const completed = Math.max(0, Number(previous.completed) || 0) + 1;
       const lastShownAt = Math.max(0, Number(previous.lastShownAt) || 0);
       const now = Date.now();
-      const eligible = completed >= 3 && now >= lastShownAt && now - lastShownAt >= 5 * 60 * 1000;
+      const eligible = completed >= AD_POLICY.interstitialEveryCompletedRounds && now >= lastShownAt && now - lastShownAt >= AD_POLICY.interstitialCooldownMs;
       localStorage.setItem(key, JSON.stringify({ completed: eligible ? 0 : completed, lastShownAt: eligible ? now : lastShownAt }));
       if (eligible) setShowHouseInterstitial(true);
     } catch { /* Ads must never block game completion when storage is unavailable. */ }
