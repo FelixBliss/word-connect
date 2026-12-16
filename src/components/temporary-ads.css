@@ -1,0 +1,97 @@
+/* Temporary first-party house promotions. No third-party ad network or tracking. */
+.house-banner {
+  position: relative;
+  width: min(100%, 500px);
+  min-height: 74px;
+  margin: 12px auto 0;
+  padding: 17px 12px 10px;
+  display: grid;
+  grid-template-columns: 38px minmax(0,1fr) auto;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #8067e866;
+  border-radius: 15px;
+  background: linear-gradient(110deg,#201d50f2,#172b4af2 65%,#203b58f2);
+  box-shadow: 0 8px 24px #05091f55,inset 0 1px #ffffff12;
+}
+.house-ad-label {
+  color: #b8a8ff;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 1.35px;
+}
+.house-banner > .house-ad-label { position: absolute; top: 6px; left: 12px; font-size: 7px; }
+.house-banner-mark {
+  width: 36px; height: 36px; display: grid; place-items: center;
+  border-radius: 12px; color: #352451; font-size: 20px;
+  background: linear-gradient(145deg,#ffe59a,#ffb94f);
+  box-shadow: 0 4px 0 #a66b38,0 0 16px #ffc85e55;
+}
+.house-banner-copy { min-width: 0; display: grid; gap: 3px; }
+.house-banner-copy strong { color: #fff4dc; font: 800 11px Manrope,sans-serif; }
+.house-banner-copy small { color: #b2bed8; font-size: 9px; line-height: 1.35; }
+.house-banner button,.house-reward-card > button {
+  min-height: 31px; padding: 0 10px; border: 1px solid #ffd98b66; border-radius: 9px;
+  color: #362344; background: linear-gradient(145deg,#ffe59a,#ffb94f);
+  font-size: 8px; font-weight: 900; letter-spacing: .5px; white-space: nowrap;
+}
+.house-ad-backdrop {
+  position: fixed; z-index: 1000; inset: 0; padding: 20px;
+  display: grid; place-items: center;
+  background: #050817df; backdrop-filter: blur(12px);
+}
+.house-interstitial,.house-reward-modal {
+  position: relative; width: min(100%,390px); padding: 27px 23px 22px;
+  overflow: hidden; text-align: center; border: 1px solid #8d78ed88; border-radius: 25px;
+  color: #fff8ec; background: radial-gradient(ellipse at 50% 15%,#3b327b,#1a1b48 52%,#10162f);
+  box-shadow: 0 25px 80px #0009,inset 0 1px #ffffff20;
+}
+.house-interstitial > .house-ad-label,.house-reward-modal > .house-ad-label { display: block; padding-right: 25px; text-align: left; }
+.house-ad-close {
+  position: absolute; top: 14px; right: 14px; width: 30px; height: 30px;
+  border: 1px solid #ffffff35; border-radius: 50%; color: #fff; background: #ffffff12; font-size: 20px;
+}
+.house-interstitial-art,.house-reward-art {
+  position: relative; width: 142px; height: 142px; margin: 22px auto 17px;
+  display: grid; place-items: center; border: 1px solid #b7a4ff99; border-radius: 50%;
+  background: radial-gradient(circle,#51469c,#26245f 68%,#171a43);
+  box-shadow: 0 0 0 10px #8c78e91c,0 0 42px #8d78ed55,inset 0 0 28px #ffffff20;
+}
+.house-interstitial-art span { font: 900 76px Manrope,sans-serif; color: #ffe39a; text-shadow: 0 5px 0 #9b6539,0 0 24px #ffca6c88; }
+.house-interstitial-art i,.house-interstitial-art b,.house-reward-art i { position: absolute; color: #ffe39a; font-style: normal; }
+.house-interstitial-art i { top: 17px; right: 13px; font-size: 25px; }
+.house-interstitial-art b { bottom: 15px; left: 10px; font-size: 24px; }
+.house-ad-eyebrow { margin: 10px 0 7px; color: #ffe09a; font-size: 8px; font-weight: 900; letter-spacing: 1.8px; }
+.house-interstitial h2,.house-reward-modal h2 { margin: 0 auto 9px; max-width: 300px; font: 900 23px/1.12 Manrope,sans-serif; }
+.house-interstitial p:not(.house-ad-eyebrow),.house-reward-modal p:not(.house-ad-eyebrow) { margin: 0 auto 18px; max-width: 290px; color: #c1c5df; font-size: 11px; line-height: 1.55; }
+.house-ad-primary {
+  width: 100%; min-height: 45px; border: 0; border-radius: 12px;
+  color: #352344; background: linear-gradient(100deg,#ffe49a,#ffb94f);
+  font-size: 10px; font-weight: 900; letter-spacing: .8px;
+}
+.house-ad-skip { display: block; margin: 13px auto 0; padding: 7px 12px; border: 0; color: #b8b5d6; background: transparent; font-size: 9px; font-weight: 800; }
+.house-reward-card {
+  position: relative; margin: 14px 0 4px; padding: 13px; display: grid;
+  grid-template-columns: 38px minmax(0,1fr) auto; gap: 10px; align-items: center;
+  border: 1px solid #8c76e955; border-radius: 14px;
+  background: linear-gradient(110deg,#292257,#1c2850);
+}
+.house-reward-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 12px; color: #352344; background: linear-gradient(145deg,#ffe59a,#ffb94f); font-size: 22px; }
+.house-reward-copy { min-width: 0; display: grid; gap: 3px; }
+.house-reward-copy strong { color: #fff2d8; font: 800 11px Manrope,sans-serif; }
+.house-reward-copy small { color: #b8c1dc; font-size: 9px; line-height: 1.35; }
+.house-reward-card > button:disabled { opacity: .4; }
+.house-reward-art { width: 150px; height: 105px; margin: 24px auto 18px; border-radius: 22px; }
+.house-reward-art span { color: #ffe39a; font: 900 22px Manrope,sans-serif; letter-spacing: 2px; text-shadow: 0 3px #9b6539; }
+.house-reward-art i { top: 8px; right: 13px; font-size: 27px; }
+.house-reward-progress { margin: 14px 0 5px; height: 7px; overflow: visible; border-radius: 9px; background: #ffffff20; }
+.house-reward-progress > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#a08aff,#ffe39a); transition: width .2s; }
+.house-reward-progress small { display: block; padding-top: 8px; color: #c4c5e2; font-size: 9px; }
+.house-reward-success { color: #a6f4d7 !important; font-weight: 900; }
+@media(max-width:380px) {
+ .house-banner { grid-template-columns: 31px minmax(0,1fr) auto; gap: 7px; padding-inline: 9px; }
+ .house-banner-mark { width: 31px; height: 31px; }
+ .house-banner-copy strong { font-size: 10px; }
+ .house-banner-copy small { font-size: 8px; }
+ .house-banner button { padding: 0 7px; font-size: 7px; }
+}
