@@ -83,6 +83,8 @@ test("purchases stars and a booster, then preserves inventory after reload", asy
   await page.getByRole("button", { name: /10,000/i }).click();
   await expect(page.locator(".store-wallet")).toContainText("9,000");
   await expect(page.locator(".store-stock")).toContainText("1");
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins)).toBe(9000);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").boosterInventory?.["automatic-required-answer"])).toBe(1);
   await page.reload();
   await waitForHome(page);
   await page.getByRole("button", { name: /open store/i }).click();
@@ -491,7 +493,7 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
   await expect(page.locator(".arena-title")).toContainText("TIMER");
   await expect(page.locator(".wheel-wrap .letter-tile")).toHaveCount(4);
   await expect(page.locator(".timer-chip")).toBeVisible();
-  await expect(page.getByRole("alert")).toContainText("TIME'S UP", { timeout: 10000 });
+  await expect(page.getByRole("alertdialog", { name: "Game over" })).toContainText("TIME'S UP", { timeout: 10000 });
   await expect(page.getByRole("button", { name: "TRY AGAIN" })).toBeVisible();
   await expect(page.getByRole("button", { name: "BACK TO LEVELS" })).toBeVisible();
   await page.evaluate(() => (window as Window & { setTimerAcceleration: (enabled: boolean) => void }).setTimerAcceleration(false));
