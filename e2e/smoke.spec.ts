@@ -54,6 +54,11 @@ test("opens the Store and claims the first daily login reward once", async ({ pa
   await expect(page.getByRole("button", { name: "COLLECTED" })).toBeDisabled();
   await page.getByRole("button", { name: "Back to home" }).click();
   await expect(page.locator(".home-shell")).toBeVisible();
+  await page.reload();
+  await waitForHome(page);
+  await page.getByRole("button", { name: /open store/i }).click();
+  await expect(page.locator(".store-wallet")).toContainText("70");
+  await expect(page.getByRole("button", { name: "COLLECTED" })).toBeDisabled();
 });
 
 test("opens the real Word Connect campaign from the home screen", async ({ page }) => {
