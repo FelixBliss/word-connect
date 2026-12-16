@@ -478,6 +478,9 @@ test("Mercury level 20 uses the same four-tile, four-answer puzzle in Solo and T
 test("timer mode reaches the time-up state and offers retry and exit", async ({ page }) => {
   // Accelerate the first run, then pause the clock to verify retry restores the full budget.
   await page.addInitScript(() => {
+    localStorage.setItem("word-connect-economy-v1", JSON.stringify({
+      version: 1, coins: 300, firstLaunchGrantClaimed: true,
+    }));
     const nativeNow = window.performance.now.bind(window.performance);
     let accelerated = true;
     let realOrigin = nativeNow();
@@ -503,6 +506,13 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
   await expect(page.locator(".wheel-wrap .letter-tile")).toHaveCount(4);
   await expect(page.locator(".timer-chip")).toBeVisible();
   await expect(page.getByRole("alertdialog", { name: "Game over" })).toContainText("TIME'S UP", { timeout: 10000 });
+  await expect(page.getByRole("button", { name: "RECOVER · 250 COINS" })).toBeEnabled();
+  await page.getByRole("button", { name: "RECOVER · 250 COINS" }).click();
+  await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", "Time left 0:23");
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins)).toBe(50);
+  await page.evaluate(() => (window as Window & { setTimerAcceleration: (enabled: boolean) => void }).setTimerAcceleration(true));
+  await expect(page.getByRole("alertdialog", { name: "Game over" })).toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole("button", { name: /RECOVER/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "TRY AGAIN" })).toBeVisible();
   await expect(page.getByRole("button", { name: "BACK TO LEVELS" })).toBeVisible();
   await page.evaluate(() => (window as Window & { setTimerAcceleration: (enabled: boolean) => void }).setTimerAcceleration(false));
