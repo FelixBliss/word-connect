@@ -63,15 +63,17 @@ test("opens the Store and claims the first daily login reward once", async ({ pa
 
 test("purchases stars and a booster, then preserves inventory after reload", async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem("word-connect-economy-v1", JSON.stringify({
-      coins: 20000,
-      firstLaunchGrantClaimed: true,
-      spendableStars: 0,
-      boosterInventory: {},
-      ownedCosmetics: [],
-      claimedRewardIds: [],
-      loginClaimedDates: [],
-    }));
+    if (!localStorage.getItem("word-connect-economy-v1")) {
+      localStorage.setItem("word-connect-economy-v1", JSON.stringify({
+        coins: 20000,
+        firstLaunchGrantClaimed: true,
+        spendableStars: 0,
+        boosterInventory: {},
+        ownedCosmetics: [],
+        claimedRewardIds: [],
+        loginClaimedDates: [],
+      }));
+    }
   });
   await page.goto("/");
   await waitForHome(page);
