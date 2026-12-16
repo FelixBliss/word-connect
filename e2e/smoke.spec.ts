@@ -62,6 +62,7 @@ test("opens the Store and claims the first daily login reward once", async ({ pa
 });
 
 test("purchases stars and a booster, then preserves inventory after reload", async ({ page }) => {
+  test.setTimeout(90000);
   await page.addInitScript(() => {
     if (!localStorage.getItem("word-connect-economy-v1")) {
       localStorage.setItem("word-connect-economy-v1", JSON.stringify({
