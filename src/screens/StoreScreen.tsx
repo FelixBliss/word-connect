@@ -7,6 +7,7 @@ import {
   type EconomyState,
 } from "../features/economy/economy";
 import "./modes.css";
+import { HouseBanner, HouseRewardedAd } from "../components/TemporaryAds";
 
 type StoreScreenProps = {
   economy: EconomyState;
@@ -17,6 +18,8 @@ type StoreScreenProps = {
   onBuyCosmetic: (id: string) => EconomyResult;
   onEquipCosmetic: (id: string) => void;
   onClaimDailyLogin: () => EconomyResult;
+  rewardedAdsAvailable: boolean;
+  onClaimRewardedAd: () => void;
 };
 
 const COSMETICS = [
@@ -33,6 +36,8 @@ export function StoreScreen({
   onBuyCosmetic,
   onEquipCosmetic,
   onClaimDailyLogin,
+  rewardedAdsAvailable,
+  onClaimRewardedAd,
 }: StoreScreenProps) {
   const [notice, setNotice] = useState("");
   const dailyClaimed = economy.loginClaimedDates.includes(today);
@@ -64,6 +69,9 @@ export function StoreScreen({
         <div><span className="store-coin">◉</span><strong>{economy.coins.toLocaleString()}</strong><small>COINS</small></div>
         <div><span className="store-star">★</span><strong>{economy.spendableStars.toLocaleString()}</strong><small>SPENDABLE STARS</small></div>
       </div>
+
+      <HouseBanner placement="store" onAction={() => setNotice("Browse the cosmetic and booster collections below.")} />
+      <HouseRewardedAd available={rewardedAdsAvailable} onComplete={onClaimRewardedAd} />
 
       <article className="store-daily">
         <div><span className="store-eyebrow">DAILY LOGIN</span><strong>{dailyClaimed ? "Today's reward collected" : `Day ${nextLoginDay} reward`}</strong><small>{dailyClaimed ? "Come back tomorrow for the next reward." : `Collect ${dailyAmount} coins. Your login streak is separate from Daily Challenge streaks.`}</small></div>
