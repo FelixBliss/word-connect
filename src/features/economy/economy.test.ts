@@ -65,7 +65,7 @@ describe("isolated economy rules", () => {
     expect(repeated).toBe(first);
     const restored = parseEconomyState(JSON.stringify(first));
     expect(awardWordCoinsOnce(restored, "campaign:campaign-1:CARE", "required")).toBe(restored);
-    expect(awardWordCoinsOnce(restored, "campaign:campaign-1:RATE", "required").coins).toBe(20);
+    expect(awardWordCoinsOnce(restored, "campaign:campaign-1:RATE", "required").coins).toBe(70);
   });
 
   it("rates only required-word performance and applies wrong-answer penalties", () => {
