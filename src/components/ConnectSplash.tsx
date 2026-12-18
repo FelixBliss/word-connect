@@ -51,7 +51,7 @@ export function ConnectSplash({ onComplete }: { onComplete: () => void }) {
   const hand = pointAtFraction(route, frame.draw);
 
   return (
-    <main className="connect-splash" aria-label="WordKonet is connecting letters">
+    <main className="connect-splash" aria-label="Word Connect is connecting letters">
       <CosmosStars />
       <div className="splash-wheel" aria-hidden="true">
         <svg className="splash-route" viewBox="0 0 100 100">
