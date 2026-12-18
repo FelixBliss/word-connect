@@ -8,6 +8,7 @@ import {
   recordDailyCompletion,
   STREAK_BONUS_STARS,
   recordFoundWords,
+  campaignLevelAfterZeroStarUnlock,
   recordLevelCompletion,
   rateLevelPerformance,
   starTargets,
@@ -220,5 +221,17 @@ describe("found words", () => {
   it("drops malformed words from saved data and loads older saves with none", () => {
     expect(parseSave(JSON.stringify({ foundWords: ["CAT", "cat", "x", 3, "DON'T", "ICE CREAM", "<b>"] })).foundWords).toEqual(["CAT", "DON'T", "ICE CREAM"]);
     expect(parseSave(JSON.stringify({ campaignLevel: 2 })).foundWords).toEqual([]);
+  });
+});
+
+describe("campaignLevelAfterZeroStarUnlock", () => {
+  it("advances the frontier when a genuine campaign level is unlocked", () => {
+    const save = { ...createInitialSave(), campaignLevel: 5 };
+    expect(campaignLevelAfterZeroStarUnlock(save, 5)).toBe(6);
+  });
+
+  it("keeps progress unchanged when a future QA level is unlocked", () => {
+    const save = { ...createInitialSave(), campaignLevel: 5 };
+    expect(campaignLevelAfterZeroStarUnlock(save, 50)).toBe(5);
   });
 });

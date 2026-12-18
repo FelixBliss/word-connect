@@ -50,7 +50,7 @@ import { VictoryScreen } from "./components/VictoryScreen";
 import { CosmosStars } from "./components/CosmosStars";
 import { playSfx, setSfxEnabled, sfxEnabled } from "./audio/sfx";
 import { musicEnabled, setMusicEnabled, startMusic } from "./audio/music";
-import { currentStreak, recordFoundWords, parseSave, recordDailyCompletion, recordLevelCompletion, rateLevelPerformance, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
+import { currentStreak, recordFoundWords, parseSave, recordDailyCompletion, campaignLevelAfterZeroStarUnlock, recordLevelCompletion, rateLevelPerformance, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
 
 type PlayMode = "campaign" | "daily" | "computer" | "friend" | "link" | "timer";
 type FriendConfig = FriendSettings & { puzzle?: PuzzleDefinition };
@@ -1208,7 +1208,7 @@ export default function App() {
     const playedLevel = config.level ?? save.campaignLevel;
     setEconomy(payment.state);
     const recorded = recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore, 0);
-    const next = { ...recorded, campaignLevel: Math.max(recorded.campaignLevel, playedLevel + 1) };
+    const next = { ...recorded, campaignLevel: campaignLevelAfterZeroStarUnlock(save, playedLevel) };
     persistSave(next);
     setSave(next);
     setTimerRemaining(undefined);

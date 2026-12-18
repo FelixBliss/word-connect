@@ -236,3 +236,11 @@ export function recordDailyCompletion(save: SaveData, score: number, date: strin
     missionAwarded: missionDue,
   };
 }
+
+/**
+ * Campaign frontier after a player pays to unlock the next level from a zero-star result.
+ * Only a genuine campaign level advances progress; QA access to future levels never does.
+ */
+export function campaignLevelAfterZeroStarUnlock(save: SaveData, playedLevel: number): number {
+  return playedLevel <= save.campaignLevel ? Math.max(save.campaignLevel, playedLevel + 1) : save.campaignLevel;
+}
