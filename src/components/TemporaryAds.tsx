@@ -14,7 +14,7 @@ const CAMPAIGNS: HouseCampaign[] = [
     eyebrow: "WORD CONNECT · DAILY",
     title: "A fresh word challenge awaits.",
     description: "Keep your streak alive with a new puzzle every day.",
-    action: "TRY DAILY",
+    action: "DISCOVER",
     mark: "✦",
   },
   {
