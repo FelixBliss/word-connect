@@ -1178,10 +1178,10 @@ export default function App() {
     setConfig(next);
   };
   const completeTimer = (_remainingSeconds: number, score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => {
-    recordHouseAdRound();
     const playedLevel = config?.level ?? save.campaignLevel;
     const replay = save.levelStars[String(playedLevel)] !== undefined;
     const performance = calculateRequiredPerformance(required, found, mistakes);
+    if (performance.stars > 0) recordHouseAdRound();
     let nextEconomy = recordLevelStars(economy, String(playedLevel), performance.stars);
     nextEconomy = awardReplayCoins(nextEconomy, earnedCoins, replay);
     setEconomy(nextEconomy);
@@ -1238,10 +1238,10 @@ export default function App() {
   };
   const completeLevel = (score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => {
     if (config?.mode === "computer") { setConfig(null); return; }
-    recordHouseAdRound();
     const playedLevel = config?.level ?? save.campaignLevel;
     const replay = save.levelStars[String(playedLevel)] !== undefined;
     const performance = calculateRequiredPerformance(required, found, mistakes);
+    if (performance.stars > 0) recordHouseAdRound();
     let nextEconomy = recordLevelStars(economy, String(playedLevel), performance.stars);
     nextEconomy = awardReplayCoins(nextEconomy, earnedCoins, replay);
     setEconomy(nextEconomy);
