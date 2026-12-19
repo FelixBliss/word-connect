@@ -32,7 +32,7 @@ export function FoundWordsScreen({ entries, onBack }: FoundWordsScreenProps) {
     <section className="modes words" aria-labelledby="words-title">
       <CosmosStars />
       <header className="modes-header">
-        <button type="button" className="modes-back" aria-label="Back to rewards" onClick={onBack}><ModeIcon id="back" size={23} /></button>
+        <button type="button" className="modes-back" aria-label="Back to home" onClick={onBack}><ModeIcon id="back" size={23} /></button>
         <div><span className="modes-kicker">YOUR VOCABULARY</span><h2 id="words-title">Found words</h2></div>
       </header>
 
