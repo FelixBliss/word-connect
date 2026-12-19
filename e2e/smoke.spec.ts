@@ -139,7 +139,7 @@ test("gives one free hint and shuffle, then requires a star for each", async ({ 
   await expect(shuffle).toBeEnabled();
   await shuffle.click();
   await expect(page.locator(".wheel-wrap")).toHaveClass(/wheel-shuffling/);
-  await expect(page.getByRole("button", { name: "Shuffle costs 1 star" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /Shuffle letters.*Costs 1 star/i })).toBeDisabled();
   await expect(page.locator(".letter-tile").first()).toHaveCSS("animation-name", "wheel-orb-flight");
   await expect.poll(() => page.locator(".letter-tile").evaluateAll((tiles) => tiles.some((tile) => {
     const style = (tile as HTMLElement).style;
