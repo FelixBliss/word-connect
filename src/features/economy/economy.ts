@@ -33,6 +33,9 @@ export type EconomyState = {
   version: 1;
   coins: number;
   spendableStars: number;
+  /** One-time first-use freebies; persisted across levels, restarts and app sessions. */
+  freeHintUsed: boolean;
+  freeShuffleUsed: boolean;
   /** Best historical campaign rating per level. Never reduced by spending stars. */
   levelBestStars: Record<string, StarRating>;
   lifetimeLevelStarsEarned: number;
@@ -79,6 +82,8 @@ export function createInitialEconomyState(): EconomyState {
     version: 1,
     coins: 0,
     spendableStars: 0,
+    freeHintUsed: false,
+    freeShuffleUsed: false,
     levelBestStars: {},
     lifetimeLevelStarsEarned: 0,
     lifetimeChallengeStarsEarned: 0,
@@ -158,6 +163,8 @@ export function parseEconomyState(raw: string | null): EconomyState {
       ...base,
       coins: safeCount(value.coins),
       spendableStars: safeCount(value.spendableStars),
+      freeHintUsed: value.freeHintUsed === true,
+      freeShuffleUsed: value.freeShuffleUsed === true,
       levelBestStars,
       lifetimeLevelStarsEarned: safeCount(value.lifetimeLevelStarsEarned),
       lifetimeChallengeStarsEarned: safeCount(value.lifetimeChallengeStarsEarned),
@@ -301,6 +308,19 @@ export function spendStars(state: EconomyState, count: number): EconomyResult {
   if (state.spendableStars < count) return { ok: false, state, reason: "insufficient-stars" };
   return { ok: true, state: { ...state, spendableStars: state.spendableStars - count } };
 }
+
+/** The first hint is free once per player profile; later uses cost one star. */
+export function consumeHint(state: EconomyState): EconomyResult {
+  if (!state.freeHintUsed) return { ok: true, state: { ...state, freeHintUsed: true } };
+  return spendStars(state, 1);
+}
+
+/** The first shuffle is free once per player profile; later uses cost one star. */
+export function consumeShuffle(state: EconomyState): EconomyResult {
+  if (!state.freeShuffleUsed) return { ok: true, state: { ...state, freeShuffleUsed: true } };
+  return spendStars(state, 1);
+}
+
 
 export function buyCosmetic(state: EconomyState, cosmeticId: string): EconomyResult {
   const id = cosmeticId.trim();

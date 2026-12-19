@@ -575,3 +575,18 @@
 .wordmark-home{width:min(100%,340px);height:auto;margin:0 auto;filter:drop-shadow(0 3px 0 #2b1d55) drop-shadow(0 0 16px #b59cff55)}
 .wordmark-game{height:30px;width:auto}
 .wordmark-game{filter:drop-shadow(0 2px 0 #2b1d55) drop-shadow(0 0 10px #b59cff66)}
+
+/* Launch each dimensional letter-orb outward before it drifts into its new wheel position. */
+.app-shell .wheel-shuffling .letter-tile {
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  animation: wheel-orb-flight 900ms cubic-bezier(.18,.72,.22,1) both;
+  animation-delay: calc(var(--orb-index, 0) * 24ms);
+  z-index: 6;
+}
+@keyframes wheel-orb-flight {
+  0% { opacity: 1; transform: translate(-50%,-50%) translate3d(var(--orb-start-x, 0px),var(--orb-start-y, 0px),0) rotateX(0) rotateY(0) scale(1); filter: drop-shadow(0 0 8px #ffe49a); }
+  22% { opacity: .92; transform: translate(-50%,-50%) translate3d(calc(var(--orb-start-x, 0px) + var(--orb-flight-x, 0px)),calc(var(--orb-start-y, 0px) + var(--orb-flight-y, 0px)),42px) rotateX(42deg) rotateY(55deg) scale(.72); filter: drop-shadow(0 0 22px #65eaff); }
+  58% { opacity: .78; transform: translate(-50%,-50%) translate3d(calc(var(--orb-start-x, 0px) * .25 + var(--orb-flight-x, 0px) * -.28),calc(var(--orb-start-y, 0px) * .25 + var(--orb-flight-y, 0px) * -.28),24px) rotateX(-28deg) rotateY(32deg) scale(.86); filter: drop-shadow(0 0 16px #9b85ff); }
+  100% { opacity: 1; transform: translate(-50%,-50%) translate3d(0,0,0) rotateX(0) rotateY(0) scale(1); filter: drop-shadow(0 0 8px #ffe49a); }
+}

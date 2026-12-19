@@ -125,6 +125,43 @@ test("purchases stars and a booster, then preserves inventory after reload", asy
   });
 });
 
+test("gives one free hint and shuffle, then requires a star for each", async ({ page }) => {
+  await page.goto("/");
+  await openCampaign(page);
+
+  const hint = page.getByRole("button", { name: "First hint free" });
+  await expect(hint).toBeEnabled();
+  await hint.click();
+  await expect(page.locator(".hint-message")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hint costs 1 star" })).toBeDisabled();
+
+  const shuffle = page.getByRole("button", { name: "First shuffle free" });
+  await expect(shuffle).toBeEnabled();
+  await shuffle.click();
+  await expect(page.locator(".wheel-wrap")).toHaveClass(/wheel-shuffling/);
+  await expect(page.getByRole("button", { name: /Shuffle letters.*Costs 1 star/i })).toBeDisabled();
+  await expect(page.locator(".letter-tile").first()).toHaveCSS("animation-name", "wheel-orb-flight");
+  await expect.poll(() => page.locator(".letter-tile").evaluateAll((tiles) => tiles.some((tile) => {
+    const style = (tile as HTMLElement).style;
+    return Math.abs(Number.parseFloat(style.getPropertyValue("--orb-start-x"))) > 0.5
+      || Math.abs(Number.parseFloat(style.getPropertyValue("--orb-start-y"))) > 0.5;
+  }))).toBe(true);
+
+  // Free-use flags are persisted in the economy, not scoped to a mounted puzzle.
+  await page.getByRole("button", { name: "Back to home" }).click();
+  await expect(page.getByRole("heading", { name: "Choose your planet" })).toBeVisible();
+  await page.getByRole("button", { name: "Back to modes" }).click();
+  await page.getByRole("button", { name: /solo/i }).click();
+  await page.getByRole("button", { name: /^Level \d+, current campaign level$/i }).click();
+  await expect(page.getByRole("button", { name: "Hint costs 1 star" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /Shuffle letters.*Costs 1 star/i })).toBeDisabled();
+
+  await page.reload();
+  await openCampaign(page);
+  await expect(page.getByRole("button", { name: "Hint costs 1 star" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /Shuffle letters.*Costs 1 star/i })).toBeDisabled();
+});
+
 test("opens the real Word Connect campaign from the home screen", async ({ page }) => {
   await page.goto("/");
   await waitForHome(page);
@@ -317,7 +354,7 @@ test("shuffle changes wheel order without losing or duplicating letter tiles", a
   await openCampaign(page);
   const tiles = page.locator(".wheel-wrap .letter-tile");
   const before = await tiles.evaluateAll((items) => items.map((item) => item.getAttribute("data-tile-id")));
-  await page.getByRole("button", { name: "Shuffle letters" }).click();
+  await page.getByRole("button", { name: /Shuffle letters/i }).click();
   await expect.poll(() => tiles.evaluateAll((items) => items.map((item) => item.getAttribute("data-tile-id")))).not.toEqual(before);
   const after = await tiles.evaluateAll((items) => items.map((item) => item.getAttribute("data-tile-id")));
   expect([...after].sort()).toEqual([...before].sort());

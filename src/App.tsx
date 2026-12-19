@@ -4,11 +4,11 @@ import { ModesScreen } from "./screens/ModesScreen";
 import { LevelsScreen } from "./screens/LevelsScreen";
 import { FoundWordsScreen, type FoundWordEntry } from "./screens/FoundWordsScreen";
 import { missionDone, missionFor, progressFrom } from "./features/daily/missions";
-import { changeCredits, HINT_COST, hintsAvailable, wordCredits, wrongPenalty, WRONG_RUN } from "./features/credits/credits";
+import { changeCredits, wordCredits, wrongPenalty, WRONG_RUN } from "./features/credits/credits";
 import { BADGES, unlockBadges } from "./features/badges/badges";
 import { RewardsScreen } from "./screens/RewardsScreen";
 import { StoreScreen } from "./screens/StoreScreen";
-import { ECONOMY_RULES, activateBooster, awardReplayCoins, awardWordCoinsOnce, beginEconomySession, buyBooster, buyCosmetic, buyStars, calculateRequiredPerformance, claimCoinAdReward, claimDailyChallenge, claimDailyLogin, claimDailyMission, createInitialEconomyState, equipCosmetic, grantFirstLaunchCoins, parseEconomyState, payGameOverRecovery, payZeroStarProgression, recordLevelStars, type EconomyResult, type EconomyState } from "./features/economy/economy";
+import { ECONOMY_RULES, activateBooster, awardReplayCoins, awardWordCoinsOnce, beginEconomySession, buyBooster, buyCosmetic, buyStars, calculateRequiredPerformance, claimCoinAdReward, claimDailyChallenge, claimDailyLogin, claimDailyMission, createInitialEconomyState, equipCosmetic, grantFirstLaunchCoins, parseEconomyState, payGameOverRecovery, payZeroStarProgression, consumeHint, consumeShuffle, recordLevelStars, type EconomyResult, type EconomyState } from "./features/economy/economy";
 import { Wordmark } from "./components/Wordmark";
 import { ConnectSplash } from "./components/ConnectSplash";
 import { formatTime, timeBudget } from "./features/timer/timer";
@@ -279,7 +279,7 @@ const positions = (count: number) => Array.from({ length: count }, (_, index) =>
   return { left: (50 + Math.cos(angle) * 40) + "%", top: (50 + Math.sin(angle) * 40) + "%" };
 });
 
-function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initialTimerSeconds, credits, onCredits, onLevelComplete, onDailyComplete, onWordFound, onRematch, onRemoteRematch, onEconomyWord, boosterCount, onActivateBooster, cosmetic, coins, isReplay, claimedRewardIds, onZeroStarUnlock, onRecoverGameOver }: { onRematch: () => void; onRemoteRematch: (puzzle: PuzzleDefinition) => void; credits: number; onCredits: (delta: number) => void; onAbandon: () => void; onTimerComplete: (remainingSeconds: number, score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => void; initialTimerSeconds?: number; onWordFound: (word: string) => void; config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => void; onDailyComplete: (score: number, missionComplete: boolean, earnedCoins: number) => void; onEconomyWord: (kind: "required" | "bonus", rewardId: string) => void; boosterCount: number; onActivateBooster: () => boolean; cosmetic: string; coins: number; isReplay: boolean; claimedRewardIds: string[]; onZeroStarUnlock: (score: number, baseScore: number) => void; onRecoverGameOver: () => boolean }) {
+function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initialTimerSeconds, onCredits, spendableStars, hintFreeAvailable, shuffleFreeAvailable, onUseHint, onUseShuffle, onLevelComplete, onDailyComplete, onWordFound, onRematch, onRemoteRematch, onEconomyWord, boosterCount, onActivateBooster, cosmetic, coins, isReplay, claimedRewardIds, onZeroStarUnlock, onRecoverGameOver }: { onRematch: () => void; onRemoteRematch: (puzzle: PuzzleDefinition) => void; onCredits: (delta: number) => void; spendableStars: number; hintFreeAvailable: boolean; shuffleFreeAvailable: boolean; onUseHint: () => boolean; onUseShuffle: () => boolean; onAbandon: () => void; onTimerComplete: (remainingSeconds: number, score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => void; initialTimerSeconds?: number; onWordFound: (word: string) => void; config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => void; onDailyComplete: (score: number, missionComplete: boolean, earnedCoins: number) => void; onEconomyWord: (kind: "required" | "bonus", rewardId: string) => void; boosterCount: number; onActivateBooster: () => boolean; cosmetic: string; coins: number; isReplay: boolean; claimedRewardIds: string[]; onZeroStarUnlock: (score: number, baseScore: number) => void; onRecoverGameOver: () => boolean }) {
   const [puzzle] = useState(() => puzzleFor(config, level));
   const [game, setGame] = useState<GameState>(() => createGame(puzzle));
   const gameRef = useRef(game);
@@ -290,6 +290,8 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const [hint, setHint] = useState("");
   const [lastFound, setLastFound] = useState("");
   const [hintCount, setHintCount] = useState(0);
+  const [shuffleAnimating, setShuffleAnimating] = useState(false);
+  const [shuffleOffsets, setShuffleOffsets] = useState<Record<string, { x: number; y: number }>>({});
   const [economyCoinsEarned, setEconomyCoinsEarned] = useState(0);
   const rewardedWordsRef = useRef<Set<string>>(new Set());
   const rewardAcceptedWord = (word: string, kind: "required" | "bonus") => {
@@ -853,16 +855,40 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     };
   }, []);
   const shuffle = () => {
-    setGame((current) => ({ ...current, tiles: shuffleTiles(current.tiles) }));
+    if (!onUseShuffle()) return;
+    activePointerId.current = null;
+    dragging.current = false;
+    pathRef.current = [];
+    setSelected([]);
+    const current = gameRef.current;
+    const nextTiles = shuffleTiles(current.tiles);
+    const oldPositions = positions(current.tiles.length);
+    const nextPositions = positions(nextTiles.length);
+    const width = wheelRef.current?.clientWidth ?? 0;
+    const height = wheelRef.current?.clientHeight ?? 0;
+    const offsets: Record<string, { x: number; y: number }> = {};
+    nextTiles.forEach((tile, nextIndex) => {
+      const oldIndex = current.tiles.findIndex((item) => item.id === tile.id);
+      const oldPosition = oldPositions[oldIndex];
+      const nextPosition = nextPositions[nextIndex];
+      offsets[tile.id] = {
+        x: ((Number.parseFloat(oldPosition.left) - Number.parseFloat(nextPosition.left)) / 100) * width,
+        y: ((Number.parseFloat(oldPosition.top) - Number.parseFloat(nextPosition.top)) / 100) * height,
+      };
+    });
+    setShuffleOffsets(offsets);
+    setGame({ ...current, tiles: nextTiles });
+    setShuffleAnimating(true);
+    window.setTimeout(() => { setShuffleAnimating(false); setShuffleOffsets({}); }, 920);
     playSfx("shuffle");
-    setMessage("Wheel shuffled. Find another connection.");
+    setMessage(shuffleFreeAvailable ? "Free shuffle used. Further shuffles cost 1 star." : "Wheel reshuffled for 1 star.");
   };
   const revealHint = () => {
     // Each hint moves on to the next unfound word, so repeated taps don't repeat the same clue.
     const unfound = game.puzzle.requiredWords.filter((word) => !game.foundRequired.includes(word));
     const next = unfound[Math.min(hintCount, unfound.length - 1)];
-    if (!next || credits < HINT_COST) return;
-    onCredits(-HINT_COST);
+    if (!next) return;
+    if (!onUseHint()) return;
     setHintCount((count) => count + 1);
     playSfx("hint");
     setHint(hintClue(next, wordIndex.get(next)));
@@ -876,6 +902,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     setHint("");
     setLastFound("");
     setHintCount(0);
+    setShuffleAnimating(false);
     setWrongSubmissions(0);
     setTimerLost(false);
     setRecoveryUsed(false);
@@ -980,10 +1007,10 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         <section className="wheel-section">
           <div className="wheel-row">
             <div className="side-dock side-left" role="group" aria-label="Hint and shuffle">
-              <button className="dock-btn dock-hint" onClick={revealHint} disabled={boardLocked || !!friend || credits < HINT_COST} aria-label={`Hint, costs ${HINT_COST} credits`}><HintIcon /><span className="dock-badge" aria-hidden="true">{hintsAvailable(credits)}</span><span className="dock-label">Hint</span></button>
-              <button className="dock-btn dock-shuffle" onClick={shuffle} disabled={boardLocked} aria-label="Shuffle letters"><ShuffleIcon /><span className="dock-label">Shuffle</span></button>
+              <button className="dock-btn dock-hint" onClick={revealHint} disabled={boardLocked || !!friend || (!hintFreeAvailable && spendableStars < 1)} aria-label={hintFreeAvailable ? "First hint free" : "Hint costs 1 star"}><HintIcon /><span className="dock-badge" aria-hidden="true">{hintFreeAvailable ? "FREE" : "★1"}</span><span className="dock-label">Hint</span></button>
+              <button className="dock-btn dock-shuffle" onClick={shuffle} disabled={boardLocked || (!shuffleFreeAvailable && spendableStars < 1)} aria-label={shuffleFreeAvailable ? "Shuffle letters. First shuffle free" : "Shuffle letters. Costs 1 star"}><ShuffleIcon /><span className="dock-badge" aria-hidden="true">{shuffleFreeAvailable ? "FREE" : "★1"}</span><span className="dock-label">Shuffle</span></button>
             </div>
-          <div className="wheel-wrap" ref={wheelRef}>
+          <div className={"wheel-wrap" + (shuffleAnimating ? " wheel-shuffling" : "")} ref={wheelRef}>
             <svg className="wheel-gutter" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" className="gutter-glow" /><circle cx="50" cy="50" r="40" className="gutter-track" /></svg>
             <div className="wheel-ring" aria-hidden="true" />
             <svg className="wheel-connect-path" viewBox="0 0 100 100" aria-hidden="true"><polyline points={selectedPath} fill="none" stroke="#ffd477" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -992,7 +1019,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
               const pos = wheelPositions[index];
               const active = selected.includes(tile.id);
               const computerActive = battle?.phase === "computer-turn" && computerPath.includes(tile.id);
-              return <button className={"letter-tile " + (active ? "active " : "") + (computerActive ? "computer-tracing" : "")} style={{ left: pos.left, top: pos.top }} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
+              return <button className={"letter-tile " + (active ? "active " : "") + (computerActive ? "computer-tracing" : "")} style={{ left: pos.left, top: pos.top, "--orb-index": index, "--orb-start-x": `${shuffleOffsets[tile.id]?.x ?? 0}px`, "--orb-start-y": `${shuffleOffsets[tile.id]?.y ?? 0}px`, "--orb-flight-x": `${Math.cos((index / game.tiles.length) * Math.PI * 2) * 90}px`, "--orb-flight-y": `${Math.sin((index / game.tiles.length) * Math.PI * 2) * 90}px` } as CSSProperties} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
                 onClick={(event) => {
                   if (event.detail !== 0 || boardLocked) return;
                   const next = [...pathRef.current, tile.id];
@@ -1293,7 +1320,7 @@ export default function App() {
     onClaimDailyLogin={() => { const result = claimDailyLogin(economy, todayUtc()); if (result.ok) setEconomy(result.state); return result; }}
   /></>;
   const activeLevel = config.mode === "campaign" || config.mode === "timer" ? (config.level ?? save.campaignLevel) : 1;
-  return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel + "-" + rematchCount} isReplay={(config.mode === "campaign" || config.mode === "timer") && save.levelStars[String(activeLevel)] !== undefined} onRematch={rematch} onRemoteRematch={applyRemoteRematch} config={config} level={activeLevel} initialTimerSeconds={config.mode === "timer" ? timerRemaining : undefined} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onHome={() => { const returnToMap = config.mode === "campaign" || config.mode === "timer"; setReturnToLevels(returnToMap); if (returnToMap) setReturnToLevelsMode(config.mode as "campaign" | "timer"); setConfig(null); }} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}
+  return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel + "-" + rematchCount} isReplay={(config.mode === "campaign" || config.mode === "timer") && save.levelStars[String(activeLevel)] !== undefined} onRematch={rematch} onRemoteRematch={applyRemoteRematch} config={config} level={activeLevel} initialTimerSeconds={config.mode === "timer" ? timerRemaining : undefined} onTimerComplete={completeTimer} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} spendableStars={economy.spendableStars} hintFreeAvailable={!economy.freeHintUsed} shuffleFreeAvailable={!economy.freeShuffleUsed} onUseHint={() => { const result = consumeHint(economy); if (!result.ok) return false; setEconomy(result.state); return true; }} onUseShuffle={() => { const result = consumeShuffle(economy); if (!result.ok) return false; setEconomy(result.state); return true; }} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onHome={() => { const returnToMap = config.mode === "campaign" || config.mode === "timer"; setReturnToLevels(returnToMap); if (returnToMap) setReturnToLevelsMode(config.mode as "campaign" | "timer"); setConfig(null); }} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}
     claimedRewardIds={economy.claimedRewardIds}
     onEconomyWord={(kind, rewardId) => setEconomy((current) => awardWordCoinsOnce(current, rewardId, kind))}
     onZeroStarUnlock={unlockZeroStarLevel}
