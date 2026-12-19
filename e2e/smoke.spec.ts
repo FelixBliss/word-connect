@@ -201,7 +201,7 @@ test("letter-wheel drag submits a word and updates live feedback", async ({ page
 
 test("lets the player backtrack before release and does not score mid-drag", async ({ page }) => {
   await page.goto("/");
-  await openCampaign(page);
+  await openSpecificLevel(page, 15);
   const tiles = page.locator(".wheel-wrap .letter-tile");
   await page.getByRole("button", { name: /back to home/i }).click();
   await openSpecificLevel(page, 21);
