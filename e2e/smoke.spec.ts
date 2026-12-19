@@ -555,6 +555,13 @@ test("campaign Game Over charges 250 coins once and preserves the run", async ({
   const gameOver = page.getByRole("alertdialog", { name: "Game over" });
   await expect(gameOver).toContainText("all 5 mistakes");
   await expect(gameOver.getByRole("button", { name: "RECOVER · 250 COINS" })).toBeEnabled();
+  await gameOver.getByRole("button", { name: "WATCH REWARD AD" }).click();
+  const recoveryAd = page.getByRole("dialog", { name: "Keep your progress." });
+  await expect(recoveryAd).toBeVisible();
+  await expect.poll(() => page.locator(".house-ad-backdrop").evaluate((element) => getComputedStyle(element).zIndex)).toBe("1300");
+  await recoveryAd.getByRole("button", { name: "CLOSE · NO RECOVERY" }).click();
+  await expect(recoveryAd).toHaveCount(0);
+  await expect(gameOver).toBeVisible();
   const before = await page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins);
   await gameOver.getByRole("button", { name: "RECOVER · 250 COINS" }).click();
   await expect(gameOver).toHaveCount(0);
