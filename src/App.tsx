@@ -1129,24 +1129,24 @@ export default function App() {
   // block audio until a real gesture; the first tap unlocks the welcome cue and music.
   useEffect(() => {
     const playWelcomeAndHomeAudio = () => {
-      if (!sfxEnabled()) return;
+      if (!sfxEnabled() && !musicEnabled()) return;
       const audio = sharedContext();
       if (!audio) return;
       void audio.resume().then(() => {
-        if (!welcomeCuePlayed.current) {
+        if (sfxEnabled() && !welcomeCuePlayed.current) {
           welcomeCuePlayed.current = true;
           playSfx("start");
         }
-        if (!showSplash) startMusic();
+        if (!showSplash && musicEnabled()) startMusic();
       }).catch(() => undefined);
     };
-    const audio = sfxEnabled() ? sharedContext() : null;
+    const audio = sfxEnabled() || musicEnabled() ? sharedContext() : null;
     if (audio?.state === "running") {
-      if (!welcomeCuePlayed.current) {
+      if (sfxEnabled() && !welcomeCuePlayed.current) {
         welcomeCuePlayed.current = true;
         playSfx("start");
       }
-      if (!showSplash) startMusic();
+      if (!showSplash && musicEnabled()) startMusic();
       return;
     }
     window.addEventListener("pointerdown", playWelcomeAndHomeAudio);
