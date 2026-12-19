@@ -154,12 +154,12 @@ test("gives one free hint and shuffle, then requires a star for each", async ({ 
   await page.getByRole("button", { name: /solo/i }).click();
   await page.getByRole("button", { name: /^Level \d+, current campaign level$/i }).click();
   await expect(page.getByRole("button", { name: "Hint costs 1 star" })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Shuffle costs 1 star" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /Shuffle letters.*Costs 1 star/i })).toBeDisabled();
 
   await page.reload();
   await openCampaign(page);
   await expect(page.getByRole("button", { name: "Hint costs 1 star" })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Shuffle costs 1 star" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /Shuffle letters.*Costs 1 star/i })).toBeDisabled();
 });
 
 test("opens the real Word Connect campaign from the home screen", async ({ page }) => {
@@ -354,7 +354,7 @@ test("shuffle changes wheel order without losing or duplicating letter tiles", a
   await openCampaign(page);
   const tiles = page.locator(".wheel-wrap .letter-tile");
   const before = await tiles.evaluateAll((items) => items.map((item) => item.getAttribute("data-tile-id")));
-  await page.getByRole("button", { name: "Shuffle letters" }).click();
+  await page.getByRole("button", { name: /Shuffle letters/i }).click();
   await expect.poll(() => tiles.evaluateAll((items) => items.map((item) => item.getAttribute("data-tile-id")))).not.toEqual(before);
   const after = await tiles.evaluateAll((items) => items.map((item) => item.getAttribute("data-tile-id")));
   expect([...after].sort()).toEqual([...before].sort());
