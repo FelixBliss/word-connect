@@ -125,6 +125,24 @@ test("purchases stars and a booster, then preserves inventory after reload", asy
   });
 });
 
+test("gives one free hint and shuffle, then requires a star for each", async ({ page }) => {
+  await page.goto("/");
+  await openCampaign(page);
+
+  const hint = page.getByRole("button", { name: "First hint free" });
+  await expect(hint).toBeEnabled();
+  await hint.click();
+  await expect(page.locator(".hint-message")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hint costs 1 star" })).toBeDisabled();
+
+  const shuffle = page.getByRole("button", { name: "First shuffle free" });
+  await expect(shuffle).toBeEnabled();
+  await shuffle.click();
+  await expect(page.locator(".wheel-wrap")).toHaveClass(/wheel-shuffling/);
+  await expect(page.getByRole("button", { name: "Shuffle costs 1 star" })).toBeDisabled();
+  await expect(page.locator(".letter-tile").first()).toHaveCSS("animation-name", "wheel-orb-flight");
+});
+
 test("opens the real Word Connect campaign from the home screen", async ({ page }) => {
   await page.goto("/");
   await waitForHome(page);
