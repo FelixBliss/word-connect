@@ -201,7 +201,7 @@ test("letter-wheel drag submits a word and updates live feedback", async ({ page
 
 test("lets the player backtrack before release and does not score mid-drag", async ({ page }) => {
   await page.goto("/");
-  await openSpecificLevel(page, 15);
+  await openSpecificLevel(page, 61);
   const tiles = page.locator(".wheel-wrap .letter-tile");
   await page.getByRole("button", { name: /back to home/i }).click();
   await openSpecificLevel(page, 21);
@@ -546,7 +546,7 @@ test("campaign Game Over charges 250 coins once and supports completed ad recove
   if (!invalidPath) throw new Error("Expected at least one invalid three-letter path in the campaign puzzle.");
 
   const repeatUntilGameOver = async () => {
-    for (let attempt = 0; attempt < 5; attempt++) {
+    for (let attempt = 0; attempt < 2; attempt++) {
       await submit(invalidPath!);
       if (await page.getByRole("alertdialog", { name: "Game over" }).isVisible().catch(() => false)) return;
     }
@@ -554,7 +554,7 @@ test("campaign Game Over charges 250 coins once and supports completed ad recove
   };
   await repeatUntilGameOver();
   const gameOver = page.getByRole("alertdialog", { name: "Game over" });
-  await expect(gameOver).toContainText("all 5 mistakes");
+  await expect(gameOver).toContainText("all 2 mistakes");
   await expect(gameOver.getByRole("button", { name: "RECOVER · 250 COINS" })).toBeEnabled();
   await gameOver.getByRole("button", { name: "WATCH REWARD AD" }).click();
   const recoveryAd = page.getByRole("dialog", { name: "Keep your progress." });
