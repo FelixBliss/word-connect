@@ -152,6 +152,39 @@ test("Play Game opens mode selection and Found Words opens the word collection",
 });
 
 
+test("Word Museum searches, filters and runs a local meaning review", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("word-connect-save-v1", JSON.stringify({
+      campaignLevel: 1,
+      foundWords: ["CAT", "SUN", "BAT", "BED", "ART"],
+    }));
+  });
+  await page.goto("/");
+  await waitForHome(page);
+  await page.getByRole("button", { name: /found words/i }).click();
+  await expect(page.getByRole("heading", { name: /found words/i })).toBeVisible();
+  await expect(page.locator(".word-list li")).toHaveCount(5);
+
+  await page.getByRole("textbox", { name: "Search found words" }).fill("cat");
+  await expect(page.locator(".word-list li")).toHaveCount(1);
+  await expect(page.locator(".word-row")).toContainText("CAT");
+
+  await page.getByRole("textbox", { name: "Search found words" }).fill("");
+  await page.getByLabel("Filter by register").selectOption("Medical");
+  await expect(page.locator(".word-list li")).toHaveCount(1);
+  await expect(page.locator(".word-row")).toContainText("BED");
+
+  await page.getByLabel("Filter by register").selectOption("All");
+  await page.getByRole("button", { name: "QUICK REVIEW" }).click();
+  await expect(page.getByRole("region", { name: "Word meaning review" })).toBeVisible();
+  for (let question = 0; question < 5; question++) {
+    await page.locator(".museum-option").first().click();
+    await page.getByRole("button", { name: question === 4 ? "SEE RESULTS" : "NEXT QUESTION" }).click();
+  }
+  await expect(page.getByText("REVIEW COMPLETE")).toBeVisible();
+  await expect(page.getByRole("button", { name: "BACK TO WORD MUSEUM" })).toBeVisible();
+});
+
 test("opens representative levels from all three early chapters for testing", async ({ page }) => {
   await page.goto("/");
   await openModes(page);
