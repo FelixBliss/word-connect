@@ -7,11 +7,13 @@ An Android-first, offline-first English word puzzle game built around a radial l
 The active `main` branch contains the playable game foundation and the current feature set:
 
 - Radial letter-wheel gameplay with touch/pointer selection, shared word validation and crossword-style answer display.
-- Campaign progression, seeded daily play, Custom/Random modes, and local save data.
+- Campaign progression, Random Play, Custom Play, Endless, seeded daily play and local save data.
 - Curated English vocabulary with General, Medical, School and Market registers.
 - Alternating Player-vs-Computer battles with 10- or 15-second turns, bounded opponent search and visible computer word tracing.
 - Two-player friend modes, including local pass-and-play and link-based sessions.
 - Daily rewards and missions, a persistent coin wallet, Store purchases, cosmetics and booster inventory.
+- Searchable local Word Museum with register/difficulty/length filters and an offline meaning-review activity.
+- Installable web app shell with service-worker caching for offline reload after the first successful online load.
 - Unit tests and Playwright browser tests in GitHub Actions.
 
 The game is still under active development. Android Chrome touch verification, release balancing, and Cloudflare Pages production verification remain release checks. The project is not yet represented as a Play Store-ready Android package.
