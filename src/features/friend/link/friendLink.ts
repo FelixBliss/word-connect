@@ -190,10 +190,6 @@ export class FriendRoom {
   private constructor(peer: PeerClientLike, id: string) {
     this.peer = peer;
     this.id = id;
-    peer.on("call", (call) => {
-      if (this.closed || !this.activeLink) { call.close(); return; }
-      this.activeLink.receiveAudioCall(call);
-    });
     peer.on("connection", (connection) => {
       if (this.closed || this.busy || !this.handler) {
         connection.close();
