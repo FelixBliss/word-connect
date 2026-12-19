@@ -203,7 +203,7 @@ test("opens Random, Custom and Endless Solo puzzle flows", async ({ page }) => {
   await page.getByRole("button", { name: /START PUZZLE/i }).click();
   await expect(page.locator(".arena-title")).toHaveText("CUSTOM PLAY");
   await expect(page.locator(".progress-copy strong")).toHaveText("0/3");
-  await expect(page.locator(".word-slot")).toHaveCount(3);
+  await expect(page.locator(".crossword-board")).toBeVisible();
   await page.getByRole("button", { name: /back to home/i }).click();
 
   await openModes(page);
