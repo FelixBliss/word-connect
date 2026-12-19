@@ -141,6 +141,12 @@ test("gives one free hint and shuffle, then requires a star for each", async ({ 
   await expect(page.locator(".wheel-wrap")).toHaveClass(/wheel-shuffling/);
   await expect(page.getByRole("button", { name: "Shuffle costs 1 star" })).toBeDisabled();
   await expect(page.locator(".letter-tile").first()).toHaveCSS("animation-name", "wheel-orb-flight");
+
+  // Free-use flags are persisted in the economy, not scoped to a mounted puzzle.
+  await page.reload();
+  await openCampaign(page);
+  await expect(page.getByRole("button", { name: "Hint costs 1 star" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Shuffle costs 1 star" })).toBeDisabled();
 });
 
 test("opens the real Word Connect campaign from the home screen", async ({ page }) => {
