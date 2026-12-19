@@ -48,7 +48,7 @@ import { BackIcon, DefinitionIcon, HintIcon, RestartIcon, ShuffleIcon } from "./
 import { Confetti } from "./components/Confetti";
 import { VictoryScreen } from "./components/VictoryScreen";
 import { CosmosStars } from "./components/CosmosStars";
-import { playSfx, setSfxEnabled, sfxEnabled } from "./audio/sfx";
+import { playSfx, setSfxEnabled, sfxEnabled, sharedContext } from "./audio/sfx";
 import { musicEnabled, setMusicEnabled, startMusic } from "./audio/music";
 import { currentStreak, recordFoundWords, parseSave, recordDailyCompletion, campaignLevelAfterZeroStarUnlock, recordLevelCompletion, rateLevelPerformance, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
 
@@ -1124,6 +1124,38 @@ function MusicToggle() {
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
+  const welcomeCuePlayed = useRef(false);
+  // Keep audio unlocking alive across the splash-to-home transition. Mobile browsers
+  // block audio until a real gesture; the first tap unlocks the welcome cue and music.
+  useEffect(() => {
+    const playWelcomeAndHomeAudio = () => {
+      if (!sfxEnabled()) return;
+      const audio = sharedContext();
+      if (!audio) return;
+      void audio.resume().then(() => {
+        if (!welcomeCuePlayed.current) {
+          welcomeCuePlayed.current = true;
+          playSfx("start");
+        }
+        if (!showSplash) startMusic();
+      }).catch(() => undefined);
+    };
+    const audio = sfxEnabled() ? sharedContext() : null;
+    if (audio?.state === "running") {
+      if (!welcomeCuePlayed.current) {
+        welcomeCuePlayed.current = true;
+        playSfx("start");
+      }
+      if (!showSplash) startMusic();
+      return;
+    }
+    window.addEventListener("pointerdown", playWelcomeAndHomeAudio);
+    window.addEventListener("keydown", playWelcomeAndHomeAudio);
+    return () => {
+      window.removeEventListener("pointerdown", playWelcomeAndHomeAudio);
+      window.removeEventListener("keydown", playWelcomeAndHomeAudio);
+    };
+  }, [showSplash]);
   const [friendPeerId, setFriendPeerId] = useState<string | null>(() => new URLSearchParams(window.location.search).get("friend"));
   const [friendEntryName, setFriendEntryName] = useState<string>(() => new URLSearchParams(window.location.search).get("entry") ?? "");
   const [save, setSave] = useState<SaveData>(loadSave);
