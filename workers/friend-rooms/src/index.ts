@@ -82,7 +82,8 @@ export default {
     const action = match[2] ?? "status";
     const stub = env.FRIEND_ROOMS.get(env.FRIEND_ROOMS.idFromName(code));
     if (action === "connect" && request.headers.get("Upgrade")?.toLowerCase() === "websocket") {
-      return stub.fetch("https://room.internal/connect" + url.search, request);
+      const forwarded = new Request("https://room.internal/connect" + url.search, request);
+      return stub.fetch(forwarded);
     }
     if (action === "end" && request.method === "POST") {
       const response = await stub.fetch("https://room.internal/end", {
