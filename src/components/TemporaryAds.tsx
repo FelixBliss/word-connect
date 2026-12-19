@@ -109,3 +109,40 @@ export function HouseRewardedAd({ available, onComplete }: { available: boolean;
     </>
   );
 }
+
+
+/** Temporary local rewarded-ad preview used by the Game Over recovery flow. */
+export function HouseRecoveryAd({ onComplete, onCancel }: { onComplete: () => void; onCancel: () => void }) {
+  const [seconds, setSeconds] = useState(10);
+  const [completed, setCompleted] = useState(false);
+
+  useEffect(() => {
+    if (seconds <= 0 || completed) return;
+    const timer = window.setTimeout(() => setSeconds((value) => Math.max(0, value - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [seconds, completed]);
+
+  useEffect(() => {
+    if (seconds !== 0 || completed) return;
+    setCompleted(true);
+    onComplete();
+  }, [seconds, completed, onComplete]);
+
+  return (
+    <div className="house-ad-backdrop" role="presentation">
+      <section className="house-reward-modal" role="dialog" aria-modal="true" aria-labelledby="house-recovery-title">
+        <span className="house-ad-label">WORD CONNECT · TEST REWARDED AD</span>
+        <button type="button" className="house-ad-close" aria-label="Close promotion" onClick={onCancel}>×</button>
+        <div className="house-reward-art" aria-hidden="true"><span>CONNECT</span><i>✦</i></div>
+        <p className="house-ad-eyebrow">OPTIONAL RECOVERY</p>
+        <h2 id="house-recovery-title">Keep your progress.</h2>
+        <p>Complete this short test spotlight to recover without spending coins.</p>
+        <div className="house-reward-progress" role="status">
+          <span style={{ width: ((10 - seconds) * 10) + "%" }} />
+          <small>{seconds > 0 ? "Recovery unlocks in " + seconds + "s" : "Completing…"}</small>
+        </div>
+        <button type="button" className="house-ad-skip" onClick={onCancel}>CLOSE · NO RECOVERY</button>
+      </section>
+    </div>
+  );
+}
