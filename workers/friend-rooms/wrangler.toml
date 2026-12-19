@@ -1,0 +1,14 @@
+name = "word-connect-friend-rooms"
+main = "src/index.ts"
+compatibility_date = "2026-12-19"
+
+[[durable_objects.bindings]]
+name = "FRIEND_ROOMS"
+class_name = "FriendRoomDurableObject"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["FriendRoomDurableObject"]
+
+[vars]
+ALLOWED_ORIGINS = "https://word-connect-c7j.pages.dev"
