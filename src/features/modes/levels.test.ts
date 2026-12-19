@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CAMPAIGN_LEVELS, levelSpec, levelState } from "./levels";
+import { CAMPAIGN_LEVELS, levelSpec, levelState, wrongAnswerLimitForLevel } from "./levels";
 
 const order = { Beginner: 0, Intermediate: 1, Advanced: 2, Expert: 3 } as const;
 
@@ -8,6 +8,10 @@ describe("80-level planetary campaign", () => {
     expect(CAMPAIGN_LEVELS).toBe(80);
     expect([1, 20, 21, 40, 41, 60, 61, 80].map((level) => levelSpec(level).planet))
       .toEqual(["Mercury", "Mercury", "Venus", "Venus", "Earth", "Earth", "Mars", "Mars"]);
+  });
+  it("applies the approved wrong-answer limit to each planetary chapter", () => {
+    expect([1, 20, 21, 40, 41, 60, 61, 80].map(wrongAnswerLimitForLevel))
+      .toEqual([5, 5, 4, 4, 3, 3, 2, 2]);
   });
   it("uses the correct wheel sizes and permitted answer lengths", () => {
     expect(levelSpec(1)).toMatchObject({ wheelSize: 3, allowedLengths: [3] });
