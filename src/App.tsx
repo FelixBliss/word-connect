@@ -877,6 +877,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     setLastFound("");
     setHintCount(0);
     setWrongSubmissions(0);
+    setWrongRun(0);
     setTimerLost(false);
     setRecoveryUsed(false);
     setTimeLeft(timerTotal);
