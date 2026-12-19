@@ -860,25 +860,24 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     dragging.current = false;
     pathRef.current = [];
     setSelected([]);
-    setGame((current) => {
-      const nextTiles = shuffleTiles(current.tiles);
-      const oldPositions = positions(current.tiles.length);
-      const nextPositions = positions(nextTiles.length);
-      const width = wheelRef.current?.clientWidth ?? 0;
-      const height = wheelRef.current?.clientHeight ?? 0;
-      const offsets: Record<string, { x: number; y: number }> = {};
-      nextTiles.forEach((tile, nextIndex) => {
-        const oldIndex = current.tiles.findIndex((item) => item.id === tile.id);
-        const oldPosition = oldPositions[oldIndex];
-        const nextPosition = nextPositions[nextIndex];
-        offsets[tile.id] = {
-          x: ((Number.parseFloat(oldPosition.left) - Number.parseFloat(nextPosition.left)) / 100) * width,
-          y: ((Number.parseFloat(oldPosition.top) - Number.parseFloat(nextPosition.top)) / 100) * height,
-        };
-      });
-      setShuffleOffsets(offsets);
-      return { ...current, tiles: nextTiles };
+    const current = gameRef.current;
+    const nextTiles = shuffleTiles(current.tiles);
+    const oldPositions = positions(current.tiles.length);
+    const nextPositions = positions(nextTiles.length);
+    const width = wheelRef.current?.clientWidth ?? 0;
+    const height = wheelRef.current?.clientHeight ?? 0;
+    const offsets: Record<string, { x: number; y: number }> = {};
+    nextTiles.forEach((tile, nextIndex) => {
+      const oldIndex = current.tiles.findIndex((item) => item.id === tile.id);
+      const oldPosition = oldPositions[oldIndex];
+      const nextPosition = nextPositions[nextIndex];
+      offsets[tile.id] = {
+        x: ((Number.parseFloat(oldPosition.left) - Number.parseFloat(nextPosition.left)) / 100) * width,
+        y: ((Number.parseFloat(oldPosition.top) - Number.parseFloat(nextPosition.top)) / 100) * height,
+      };
     });
+    setShuffleOffsets(offsets);
+    setGame({ ...current, tiles: nextTiles });
     setShuffleAnimating(true);
     window.setTimeout(() => { setShuffleAnimating(false); setShuffleOffsets({}); }, 920);
     playSfx("shuffle");
