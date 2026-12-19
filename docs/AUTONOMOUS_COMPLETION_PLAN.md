@@ -29,8 +29,8 @@
 
 ### Gaps found during audit
 
-1. **Solo mode entry points:** Random Play, Custom Play and Endless are specified in the approved plan and the generator/save domain partly supports them, but they are not exposed as playable mode flows in the current UI.
-2. **Word Museum:** Found Words is a useful alphabetical collection, but it does not yet provide the planned filters/organization and optional review challenges.
+1. **Solo mode entry points:** Random Play, Custom Play and Endless are now wired to the shared offline generator and have setup/navigation coverage; full-round progression and browser validation remain gated on PR #80 CI.
+2. **Word Museum:** Found Words now supports search, register/difficulty/length filters, sorting and a local meaning-review activity; final browser verification remains gated on PR #80 CI.
 3. **Graduated hints:** Current clue flow is a single progressive clue with an economy cost. The approved three-tier clue/reveal flow is not fully represented.
 4. **Intelligent Puzzle Director:** The local adaptive selection/personalization layer is not implemented.
 5. **Vocabulary editorial quality:** The bundled lexicon is playable and structurally tested, but the documented catalog/source/part-of-speech editorial review remains incomplete. Do not claim editorial approval.
