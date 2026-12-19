@@ -646,7 +646,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     const tiles = gameRef.current.tiles;
     const letters = path.map((id) => tiles.find((tile) => tile.id === id)?.letter ?? "").join("");
     if (path.length < 3 || new Set(path).size !== path.length) {
-      setMessage("Use each letter tile only once in a word.");
+      setMessage(path.length < 3 ? "Connect at least three letters." : "Use each letter tile only once in a word.");
       playSfx("miss");
       return;
     }
@@ -767,7 +767,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       if (navigator.vibrate) navigator.vibrate(8);
     } else if (result.status === "duplicate") setMessage(result.word + " has already been discovered.");
     else if (result.status === "not-found") setMessage(result.word + " is not in this puzzle's vocabulary. Try another word.");
-    else setMessage("Use each letter tile only once in a word.");
+    else setMessage(path.length < 3 ? "Connect at least three letters." : "Use each letter tile only once in a word.");
     if (result.status === "duplicate" || result.status === "not-found" || result.status === "invalid-path") playSfx("miss");
     setGame(submitted.state);
   };
