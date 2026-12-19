@@ -4,7 +4,7 @@ import { ModesScreen } from "./screens/ModesScreen";
 import { LevelsScreen } from "./screens/LevelsScreen";
 import { FoundWordsScreen, type FoundWordEntry } from "./screens/FoundWordsScreen";
 import { missionDone, missionFor, progressFrom } from "./features/daily/missions";
-import { changeCredits, HINT_COST, hintsAvailable, wordCredits, wrongPenalty, WRONG_RUN } from "./features/credits/credits";
+import { changeCredits, wordCredits, wrongPenalty, WRONG_RUN } from "./features/credits/credits";
 import { BADGES, unlockBadges } from "./features/badges/badges";
 import { RewardsScreen } from "./screens/RewardsScreen";
 import { StoreScreen } from "./screens/StoreScreen";
@@ -888,8 +888,6 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     setHint("");
     setLastFound("");
     setHintCount(0);
-    setHintFreeAvailable(true);
-    setShuffleFreeAvailable(true);
     setShuffleAnimating(false);
     setWrongSubmissions(0);
     setTimerLost(false);
