@@ -44,6 +44,24 @@ test("plays the animated Connect splash before opening the home screen", async (
   await expect(page.locator(".connect-splash")).toHaveCount(0);
 });
 
+test("reloads the playable shell and opens modes while offline", async ({ page, context }) => {
+  await page.goto("/");
+  await waitForHome(page);
+  await page.evaluate(async () => {
+    if (!("serviceWorker" in navigator)) throw new Error("Service workers are unavailable in this browser.");
+    await navigator.serviceWorker.ready;
+  });
+  await page.reload();
+  await waitForHome(page);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+
+  await context.setOffline(true);
+  await page.reload();
+  await waitForHome(page);
+  await page.getByRole("button", { name: /play game/i }).click();
+  await expect(page.getByRole("heading", { name: /choose your mode/i })).toBeVisible();
+});
+
 test("opens the Store and claims the first daily login reward once", async ({ page }) => {
   await page.goto("/");
   await waitForHome(page);
