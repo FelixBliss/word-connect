@@ -75,8 +75,16 @@ export function waitForIce(pc: GatherPeer, timing = { timeoutMs: ICE_TIMEOUT_MS,
   });
 }
 
+type MediaCallLike = {
+  answer(stream: MediaStream): void;
+  close(): void;
+  on(event: "stream", handler: (stream: MediaStream) => void): void;
+  on(event: "close" | "error", handler: () => void): void;
+};
+
 type PeerDataConnectionLike = {
   open: boolean;
+  peer: string;
   on(event: "open", handler: () => void): void;
   on(event: "data", handler: (data: unknown) => void): void;
   on(event: "close", handler: () => void): void;
@@ -90,9 +98,11 @@ type PeerClientLike = {
   open: boolean;
   on(event: "open", handler: (id: string) => void): void;
   on(event: "connection", handler: (connection: PeerDataConnectionLike) => void): void;
+  on(event: "call", handler: (call: MediaCallLike) => void): void;
   on(event: "error", handler: (error: { type?: string; message?: string }) => void): void;
   on(event: "disconnected", handler: (currentId: string) => void): void;
   connect(peerId: string, options?: { reliable?: boolean }): PeerDataConnectionLike;
+  call(peerId: string, stream: MediaStream): MediaCallLike;
   destroy(): void;
   reconnect(): void;
 };
@@ -186,7 +196,7 @@ export class FriendRoom {
         return;
       }
       this.busy = true;
-      const link = new FriendLink(connection, () => this.release());
+      const link = new FriendLink(connection, () => this.release(), this.peer, connection.peer);
       this.activeLink = link;
       this.handler(link);
     });
@@ -237,10 +247,17 @@ export class FriendLink {
   private closed = false;
   private readonly connection: PeerDataConnectionLike;
   private readonly onClosed?: () => void;
+  private readonly peer?: PeerClientLike;
+  private readonly remotePeerId?: string;
+  private incomingAudioHandler: ((call: { answer: (stream: MediaStream) => void; close: () => void; onStream: (handler: (stream: MediaStream) => void) => void }) => void) | null = null;
+  private audioCall: MediaCallLike | null = null;
 
-  constructor(connection: PeerDataConnectionLike, onClosed?: () => void) {
+  constructor(connection: PeerDataConnectionLike, onClosed?: () => void, peer?: PeerClientLike, remotePeerId?: string) {
     this.connection = connection;
     this.onClosed = onClosed;
+    this.peer = peer;
+    this.remotePeerId = remotePeerId;
+    peer?.on("call", (call) => this.receiveAudioCall(call));
     connection.on("data", (data) => {
       const message = typeof data === "string" ? parseLinkPayload(data) : parseLinkMessage(data);
       if (!message || message.t === "ping") return;
@@ -257,7 +274,7 @@ export class FriendLink {
       await waitForPeerOpen(peer);
       const connection = peer.connect(peerId, { reliable: true });
       await waitForConnectionOpen(connection);
-      return new FriendLink(connection, () => peer.destroy());
+      return new FriendLink(connection, () => peer.destroy(), peer, peerId);
     } catch (error) {
       peer.destroy();
       throw error;
@@ -267,6 +284,27 @@ export class FriendLink {
   async waitForOpen(): Promise<void> {
     await waitForConnectionOpen(this.connection);
   }
+
+  onIncomingAudioCall(handler: (call: { answer: (stream: MediaStream) => void; close: () => void; onStream: (handler: (stream: MediaStream) => void) => void }) => void): () => void {
+    this.incomingAudioHandler = handler;
+    return () => { this.incomingAudioHandler = null; };
+  }
+
+  receiveAudioCall(call: MediaCallLike): void {
+    if (this.closed || this.audioCall) { call.close(); return; }
+    this.incomingAudioHandler?.({ answer: (stream) => { call.answer(stream); this.audioCall = call; }, close: () => call.close(), onStream: (listener) => call.on("stream", listener) });
+  }
+
+  startAudioCall(stream: MediaStream, onRemoteStream: (stream: MediaStream) => void): void {
+    if (!this.peer || !this.remotePeerId || this.audioCall) throw new Error("Voice calling is not available on this connection.");
+    const call = this.peer.call(this.remotePeerId, stream);
+    this.audioCall = call;
+    call.on("stream", onRemoteStream);
+    call.on("close", () => { this.audioCall = null; });
+    call.on("error", () => { this.audioCall = null; });
+  }
+
+  endAudioCall(): void { this.audioCall?.close(); this.audioCall = null; }
 
   send(message: LinkMessage): boolean {
     if (this.closed || !this.connection.open) return false;
@@ -334,6 +372,7 @@ export class FriendLink {
   private notifyClosed(): void {
     if (this.closed) return;
     this.closed = true;
+    this.endAudioCall();
     this.onClosed?.();
     for (const handler of [...this.closeHandlers]) handler();
     this.closeHandlers.clear();
