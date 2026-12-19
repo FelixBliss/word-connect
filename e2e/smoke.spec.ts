@@ -513,7 +513,7 @@ test("campaign Game Over charges 250 coins once and supports completed ad recove
     }));
   });
   await page.goto("/");
-  await openCampaign(page);
+  await openSpecificLevel(page, 61);
   const tiles = page.locator(".wheel-wrap .letter-tile");
   const count = await tiles.count();
   const points = await Promise.all(Array.from({ length: count }, async (_, index) => {
