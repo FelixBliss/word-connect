@@ -499,7 +499,8 @@ test("Mercury level 20 uses the same four-tile, four-answer puzzle in Solo and T
   await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", "Time left 1:00");
 });
 
-test("campaign Game Over charges 250 coins once and preserves the run", async ({ page }) => {
+test("campaign Game Over charges 250 coins once and supports completed ad recovery on replay", async ({ page }) => {
+  test.setTimeout(90000);
   await page.addInitScript(() => {
     localStorage.setItem("word-connect-economy-v1", JSON.stringify({
       coins: 5000,
@@ -572,6 +573,16 @@ test("campaign Game Over charges 250 coins once and preserves the run", async ({
   await expect(gameOver).toContainText("already used your recovery");
   await expect(gameOver.getByRole("button", { name: /RECOVER/ })).toHaveCount(0);
   await expect(gameOver.getByRole("button", { name: "WATCH REWARD AD" })).toHaveCount(0);
+
+  // A replay is a new run and restores its one-time recovery allowance.
+  await gameOver.getByRole("button", { name: "REPLAY LEVEL" }).click();
+  await expect(gameOver).toHaveCount(0);
+  await repeatUntilGameOver();
+  const beforeAd = await page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins);
+  await gameOver.getByRole("button", { name: "WATCH REWARD AD" }).click();
+  await expect(page.getByRole("dialog", { name: "Keep your progress." })).toBeVisible();
+  await expect(gameOver).toHaveCount(0, { timeout: 15000 });
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins)).toBe(beforeAd);
 });
 
 test("timer mode reaches the time-up state and offers retry and exit", async ({ page }) => {
