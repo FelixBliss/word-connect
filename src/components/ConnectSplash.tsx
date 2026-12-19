@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CosmosStars } from "./CosmosStars";
+import { playSfx, sfxEnabled, sharedContext } from "../audio/sfx";
+import pointerHand from "../assets/pointer-hand.png";
 import { pointAtFraction, revealedCount, SPLASH_MS, SPLASH_WORD, splashFrame, vertexFractions } from "../features/splash/timeline";
 
 /** Letter positions on the wheel, in CONNECT order, as percentages of the wheel. */
@@ -26,9 +28,28 @@ export function ConnectSplash({ onComplete }: { onComplete: () => void }) {
   completeRef.current = onComplete;
 
   useEffect(() => {
+    // Play the opening cue when autoplay is permitted; otherwise play it on the
+    // first real user gesture. The normal SFX preference is always respected.
+    let soundPlayed = false;
+    const audio = sfxEnabled() ? sharedContext() : null;
+    const playOpeningCue = () => {
+      if (soundPlayed || !sfxEnabled()) return;
+      soundPlayed = true;
+      playSfx("start");
+    };
+    const unlockOpeningCue = () => {
+      if (!audio || soundPlayed || !sfxEnabled()) return;
+      void audio.resume().then(() => playOpeningCue()).catch(() => undefined);
+    };
+    if (audio?.state === "running") playOpeningCue();
+    else if (audio) {
+      window.addEventListener("pointerdown", unlockOpeningCue, { once: true });
+      window.addEventListener("keydown", unlockOpeningCue, { once: true });
+    }
+
     if (reduced) {
       const timer = window.setTimeout(() => completeRef.current(), REDUCED_MOTION_MS);
-      return () => window.clearTimeout(timer);
+      return () => { window.clearTimeout(timer); window.removeEventListener("pointerdown", unlockOpeningCue); window.removeEventListener("keydown", unlockOpeningCue); };
     }
     const start = performance.now();
     let frame = 0;
@@ -43,7 +64,7 @@ export function ConnectSplash({ onComplete }: { onComplete: () => void }) {
       frame = window.requestAnimationFrame(tick);
     };
     frame = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(frame);
+    return () => { window.cancelAnimationFrame(frame); window.removeEventListener("pointerdown", unlockOpeningCue); window.removeEventListener("keydown", unlockOpeningCue); };
   }, [reduced]);
 
   const frame = reduced ? { draw: 1, ring: 1, reveal: 1 } : splashFrame(elapsed);
@@ -68,11 +89,11 @@ export function ConnectSplash({ onComplete }: { onComplete: () => void }) {
         </svg>
         <div
           className={"splash-center" + (frame.reveal > 0 ? " is-final" : "")}
-          aria-label={SPLASH_WORD.slice(0, revealed) || " "}
+          aria-label={frame.reveal > 0 ? "WORD CONNECT" : SPLASH_WORD.slice(0, revealed) || " "}
           style={{ transform: `translate(-50%, -50%) scale(${1 + frame.reveal * 0.12})` }}
         >
           <span className="splash-center-top" style={{ opacity: frame.reveal }}>WORD</span>
-          <span className="splash-center-word">{frame.reveal > 0 ? "KONET" : SPLASH_WORD.slice(0, revealed)}</span>
+          <span className="splash-center-word">{frame.reveal > 0 ? "CONNECT" : SPLASH_WORD.slice(0, revealed)}</span>
         </div>
         {letters.map((item, index) => (
           <span
@@ -83,14 +104,8 @@ export function ConnectSplash({ onComplete }: { onComplete: () => void }) {
             {item.letter}
           </span>
         ))}
-        <span className="splash-hand" style={{ left: hand.x + "%", top: hand.y + "%", opacity: 1 - frame.reveal }}>
-          <svg viewBox="0 0 64 64" width="46" height="46">
-            <path
-              className="splash-hand-shape"
-              d="M22 6c2-4 8-4 9 0l1 20c1-2 4-3 6-1 2-2 5-1 6 2 2-1 5 0 5 4l1 13c1 10-5 18-14 18h-8c-6 0-10-4-13-9L8 41c-2-4 1-7 4-5l5 4V14c0-3 2-6 5-8z"
-            />
-            <path className="splash-hand-line" d="M33 30c2 1 4 1 6 0M34 40c3 1 6 1 9-1" />
-          </svg>
+        <span className="splash-hand splash-hand-image" style={{ left: hand.x + "%", top: hand.y + "%", opacity: 1 - frame.reveal }}>
+          <img src={pointerHand} alt="" draggable={false} />
         </span>
       </div>
     </main>
