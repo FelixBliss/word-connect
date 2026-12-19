@@ -36,7 +36,8 @@
   font-size: 8px; font-weight: 900; letter-spacing: .5px; white-space: nowrap;
 }
 .house-ad-backdrop {
-  position: fixed; z-index: 1000; inset: 0; padding: 20px;
+  /* Must sit above the Game Over overlay so recovery can be completed or cancelled. */
+  position: fixed; z-index: 1300; inset: 0; padding: 20px;
   display: grid; place-items: center;
   background: #050817df; backdrop-filter: blur(12px);
 }

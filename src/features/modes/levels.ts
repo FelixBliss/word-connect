@@ -22,6 +22,17 @@ export type LevelSpec = {
   requiredCount: 2 | 3 | 4 | 5 | 6;
 };
 
+export const WRONG_ANSWER_LIMIT_BY_PLANET: Record<CampaignPlanet, number> = {
+  Mercury: 5,
+  Venus: 4,
+  Earth: 3,
+  Mars: 2,
+};
+
+export function wrongAnswerLimitForLevel(level: number): number {
+  return WRONG_ANSWER_LIMIT_BY_PLANET[levelSpec(level).planet];
+}
+
 export function levelSpec(level: number): LevelSpec {
   const n = Math.min(Math.max(1, Math.floor(level)), CAMPAIGN_LEVELS);
   const chapterIndex = Math.floor((n - 1) / 20);

@@ -12,7 +12,7 @@ import { ECONOMY_RULES, activateBooster, awardReplayCoins, awardWordCoinsOnce, b
 import { Wordmark } from "./components/Wordmark";
 import { ConnectSplash } from "./components/ConnectSplash";
 import { formatTime, timeBudget } from "./features/timer/timer";
-import { HouseBanner, HouseInterstitial } from "./components/TemporaryAds";
+import { HouseBanner, HouseInterstitial, HouseRecoveryAd } from "./components/TemporaryAds";
 import { AD_POLICY } from "./ads/adPolicy";
 
 const todayUtc = () => new Date().toISOString().slice(0, 10);
@@ -29,7 +29,7 @@ function lastSevenDays(completed: string[], today: string) {
 }
 import { createGame, submitTilePath, updateTilePath, type GameState } from "./game/engine";
 import { createCampaignPuzzle } from "./features/puzzle/generator";
-import { levelSpec } from "./features/modes/levels";
+import { levelSpec, wrongAnswerLimitForLevel } from "./features/modes/levels";
 import { shuffleTiles } from "./features/puzzle/shuffle";
 import { closeBattleTurn, createBattle, getBattleProgress, submitBattleWord, turnMilliseconds, type BattleState, type BattleTurnSeconds } from "./features/battle/battle";
 import { advanceComputerTurnSearch, COMPUTER_PROFILES, createComputerTurnPlan, createComputerTurnSearch, getComputerCampaignLevel, type ComputerDifficulty } from "./features/battle/computer";
@@ -279,7 +279,7 @@ const positions = (count: number) => Array.from({ length: count }, (_, index) =>
   return { left: (50 + Math.cos(angle) * 40) + "%", top: (50 + Math.sin(angle) * 40) + "%" };
 });
 
-function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initialTimerSeconds, credits, onCredits, onLevelComplete, onDailyComplete, onWordFound, onRematch, onRemoteRematch, onEconomyWord, boosterCount, onActivateBooster, cosmetic, coins, isReplay, claimedRewardIds, onZeroStarUnlock, onRecoverGameOver }: { onRematch: () => void; onRemoteRematch: (puzzle: PuzzleDefinition) => void; credits: number; onCredits: (delta: number) => void; onAbandon: () => void; onTimerComplete: (remainingSeconds: number, score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => void; initialTimerSeconds?: number; onWordFound: (word: string) => void; config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => void; onDailyComplete: (score: number, missionComplete: boolean, earnedCoins: number) => void; onEconomyWord: (kind: "required" | "bonus", rewardId: string) => void; boosterCount: number; onActivateBooster: () => boolean; cosmetic: string; coins: number; isReplay: boolean; claimedRewardIds: string[]; onZeroStarUnlock: (score: number, baseScore: number) => void; onRecoverGameOver: () => boolean }) {
+function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initialTimerSeconds, credits, onCredits, onLevelComplete, onDailyComplete, onWordFound, onRematch, onRemoteRematch, onEconomyWord, boosterCount, onActivateBooster, cosmetic, coins, isReplay, claimedRewardIds, onZeroStarUnlock, onRecoverGameOver }: { onRematch: () => void; onRemoteRematch: (puzzle: PuzzleDefinition) => void; credits: number; onCredits: (delta: number) => void; onAbandon: () => void; onTimerComplete: (remainingSeconds: number, score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => void; initialTimerSeconds?: number; onWordFound: (word: string) => void; config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => void; onDailyComplete: (score: number, missionComplete: boolean, earnedCoins: number) => void; onEconomyWord: (kind: "required" | "bonus", rewardId: string) => void; boosterCount: number; onActivateBooster: () => boolean; cosmetic: string; coins: number; isReplay: boolean; claimedRewardIds: string[]; onZeroStarUnlock: (score: number, baseScore: number) => void; onRecoverGameOver: (method: "coins" | "ad") => boolean }) {
   const [puzzle] = useState(() => puzzleFor(config, level));
   const [game, setGame] = useState<GameState>(() => createGame(puzzle));
   const gameRef = useRef(game);
@@ -307,6 +307,11 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const [wrongSubmissions, setWrongSubmissions] = useState(0);
   const [displayCoins, setDisplayCoins] = useState(0);
   const [wrongRun, setWrongRun] = useState(0);
+  const [recoveryAdOpen, setRecoveryAdOpen] = useState(false);
+  const mistakeLimit = config.mode === "campaign" ? wrongAnswerLimitForLevel(level) : Number.POSITIVE_INFINITY;
+  const campaignGameOver = config.mode === "campaign" && wrongSubmissions >= mistakeLimit;
+  const campaignGameOverRef = useRef(campaignGameOver);
+  campaignGameOverRef.current = campaignGameOver;
   const coinPayout = isReplay
     ? Math.floor(economyCoinsEarned * ECONOMY_RULES.replayRewardPercent / 100)
     : economyCoinsEarned;
@@ -614,7 +619,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   }, [linkConfig?.link]);
 
   // Board locks: during battle only the player's turn accepts input; otherwise the puzzle's completion locks it.
-  const boardLocked = friend ? friend.phase !== "turn" || linkLost || (!!linkConfig && friend.active !== linkConfig.role) : battle ? !opponentReady || battle.phase !== "player-turn" : game.completed || timerLost;
+  const boardLocked = friend ? friend.phase !== "turn" || linkLost || (!!linkConfig && friend.active !== linkConfig.role) : battle ? !opponentReady || battle.phase !== "player-turn" : game.completed || timerLost || campaignGameOver;
   const shownProgress = friend ? { foundRequired: sharedFound(friend).required, foundBonus: sharedFound(friend).bonus } : battle
     ? getBattleProgress(battle)
     : { foundRequired: game.foundRequired, foundBonus: game.foundBonus };
@@ -683,7 +688,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   };
 
   const finishWord = () => {
-    if (!dragging.current || timerLostRef.current) return;
+    if (campaignGameOverRef.current || !dragging.current || timerLostRef.current) return;
     if (config.mode === "timer" && window.performance.now() >= timerDeadlineRef.current) {
       setTimerLost(true);
       dragging.current = false;
@@ -780,6 +785,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   }, [game.completed]);
 
   const beginWord = (id: string) => {
+    if (campaignGameOverRef.current) return;
     if (timerLostRef.current || (config.mode === "timer" && window.performance.now() >= timerDeadlineRef.current)) {
       if (config.mode === "timer") setTimerLost(true);
       return;
@@ -877,12 +883,22 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     setLastFound("");
     setHintCount(0);
     setWrongSubmissions(0);
+    setWrongRun(0);
+    setRecoveryAdOpen(false);
     setTimerLost(false);
     setRecoveryUsed(false);
     setTimeLeft(timerTotal);
     timerDeadlineRef.current = window.performance.now() + timerTotal * 1000;
     completedRef.current = false;
     setMessage("Puzzle reset. Find every required word.");
+  };
+  const recoverGameOver = (method: "coins" | "ad") => {
+    if (recoveryUsed || !onRecoverGameOver(method)) return;
+    setWrongSubmissions(0);
+    setWrongRun(0);
+    setRecoveryUsed(true);
+    setRecoveryAdOpen(false);
+    setMessage("Recovered. Your found words and earned coins are preserved. Keep connecting.");
   };
   // The meaning card shows the last word found, or any found word the player taps in the card.
   const [pickedWord, setPickedWord] = useState("");
@@ -1027,7 +1043,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           )}
         </section>
         {game.completed && !battle && <Confetti />}
-        {timerLost && <div role="alertdialog" aria-modal="true" aria-label="Game over" className="computer-result"><strong>TIME'S UP</strong><span>Your progress is saved for this run. Recover with {ECONOMY_RULES.gameOverRecoveryCost} coins to keep playing.</span>{!recoveryUsed && <button disabled={coins < ECONOMY_RULES.gameOverRecoveryCost} onClick={() => { if (!onRecoverGameOver()) return; const extension = Math.max(15, Math.ceil(timerTotal / 2)); timerDeadlineRef.current = window.performance.now() + extension * 1000; setTimeLeft(extension); setRecoveryUsed(true); setTimerLost(false); }}>RECOVER · {ECONOMY_RULES.gameOverRecoveryCost} COINS</button>}<button onClick={reset}>TRY AGAIN</button><button onClick={onHome}>BACK TO LEVELS</button></div>}
+        {timerLost && <div role="alertdialog" aria-modal="true" aria-label="Time expired" className="computer-result"><strong>TIME'S UP</strong><span>The timer has ended. Replay this level to try again.</span><button onClick={reset}>TRY AGAIN</button><button onClick={onHome}>BACK TO LEVELS</button></div>}
+        {campaignGameOver && <div role="alertdialog" aria-modal="true" aria-label="Game over" className="computer-result"><strong>GAME OVER</strong><span>You've used all {mistakeLimit} mistakes for {levelSpec(level).planet}. Your found words and earned coins are saved.</span>{!recoveryUsed ? <><button disabled={coins < ECONOMY_RULES.gameOverRecoveryCost} onClick={() => recoverGameOver("coins")}>RECOVER · {ECONOMY_RULES.gameOverRecoveryCost} COINS</button><button onClick={() => setRecoveryAdOpen(true)}>WATCH REWARD AD</button></> : <span>You've already used your recovery for this run.</span>}<button onClick={reset}>REPLAY LEVEL</button><button onClick={onHome}>BACK TO LEVELS</button></div>}
+        {recoveryAdOpen && <HouseRecoveryAd onCancel={() => setRecoveryAdOpen(false)} onComplete={() => recoverGameOver("ad")} />}
         {linkLost && friend?.phase !== "finished" && <div className="friend-handoff" role="alertdialog" aria-modal="true" aria-label="Connection lost"><div className="friend-handoff-card"><span className="battle-eyebrow">CONNECTION LOST</span><strong>Your friend disconnected</strong><p>The match cannot continue. Start a new match with a new code.</p><button type="button" onClick={goHome}>BACK TO HOME</button></div></div>}
         {friend?.phase === "handoff" && !linkConfig && <PassDeviceOverlay name={friend.players[friend.active].name} nextName={friend.players[friend.active === 0 ? 1 : 0].name} onReady={() => { const current = friendRef.current; if (current) commitFriend(beginFriendTurn(current)); setMessage(friendRef.current?.players[friendRef.current.active].name + ", your turn. Connect letters to build a word."); }} />}
         {friend?.phase === "finished" && friend.outcome !== undefined && <MatchResult
@@ -1297,7 +1315,7 @@ export default function App() {
     claimedRewardIds={economy.claimedRewardIds}
     onEconomyWord={(kind, rewardId) => setEconomy((current) => awardWordCoinsOnce(current, rewardId, kind))}
     onZeroStarUnlock={unlockZeroStarLevel}
-    onRecoverGameOver={() => { const payment = payGameOverRecovery(economy); if (!payment.ok) return false; setEconomy(payment.state); return true; }}
+    onRecoverGameOver={(method) => { if (method === "ad") return true; const payment = payGameOverRecovery(economy); if (!payment.ok) return false; setEconomy(payment.state); return true; }}
     coins={economy.coins}
     boosterCount={economy.boosterInventory["automatic-required-answer"] ?? 0}
     onActivateBooster={() => { const result = activateBooster(economy, "automatic-required-answer"); if (result.ok) setEconomy(result.state); return result.ok; }}

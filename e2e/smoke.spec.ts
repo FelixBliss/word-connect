@@ -201,7 +201,7 @@ test("letter-wheel drag submits a word and updates live feedback", async ({ page
 
 test("lets the player backtrack before release and does not score mid-drag", async ({ page }) => {
   await page.goto("/");
-  await openCampaign(page);
+  await openSpecificLevel(page, 61);
   const tiles = page.locator(".wheel-wrap .letter-tile");
   await page.getByRole("button", { name: /back to home/i }).click();
   await openSpecificLevel(page, 21);
@@ -499,6 +499,95 @@ test("Mercury level 20 uses the same four-tile, four-answer puzzle in Solo and T
   await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", "Time left 1:00");
 });
 
+test("campaign Game Over charges 250 coins once and supports completed ad recovery on replay", async ({ page }) => {
+  test.setTimeout(90000);
+  await page.addInitScript(() => {
+    localStorage.setItem("word-connect-economy-v1", JSON.stringify({
+      coins: 5000,
+      firstLaunchGrantClaimed: true,
+      spendableStars: 0,
+      boosterInventory: {},
+      ownedCosmetics: [],
+      claimedRewardIds: [],
+      loginClaimedDates: [],
+    }));
+  });
+  await page.goto("/");
+  await openSpecificLevel(page, 61);
+  const tiles = page.locator(".wheel-wrap .letter-tile");
+  const count = await tiles.count();
+  const points = await Promise.all(Array.from({ length: count }, async (_, index) => {
+    const box = await tiles.nth(index).boundingBox();
+    if (!box) throw new Error("Expected visible campaign wheel tile");
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  }));
+  const candidates: number[][] = [];
+  const permute = (prefix: number[], remaining: number[]) => {
+    if (prefix.length === 3) { candidates.push(prefix); return; }
+    remaining.forEach((value, index) => permute([...prefix, value], remaining.filter((_, i) => i !== index)));
+  };
+  permute([], points.map((_, index) => index));
+  let invalidPath: number[] | null = null;
+  const submit = async (path: number[]) => {
+    await page.mouse.move(points[path[0]].x, points[path[0]].y);
+    await page.mouse.down();
+    for (const index of path.slice(1)) await page.mouse.move(points[index].x, points[index].y, { steps: 3 });
+    await page.mouse.up();
+    await page.waitForTimeout(120);
+    await expect(page.locator(".feedback")).not.toHaveText("Keep connecting letters. Release to submit.");
+  };
+  for (const candidate of candidates) {
+    await submit(candidate);
+    if ((await page.locator(".feedback").innerText()).includes("not in this puzzle's vocabulary")) {
+      invalidPath = candidate;
+      break;
+    }
+  }
+  if (!invalidPath) throw new Error("Expected at least one invalid three-letter path in the campaign puzzle.");
+
+  const repeatUntilGameOver = async () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await submit(invalidPath!);
+      if (await page.getByRole("alertdialog", { name: "Game over" }).isVisible().catch(() => false)) return;
+    }
+    throw new Error("Planet mistake limit did not trigger Game Over.");
+  };
+  await repeatUntilGameOver();
+  const gameOver = page.getByRole("alertdialog", { name: "Game over" });
+  await expect(gameOver).toContainText("all 2 mistakes");
+  await expect(gameOver.getByRole("button", { name: "RECOVER · 250 COINS" })).toBeEnabled();
+  await gameOver.getByRole("button", { name: "WATCH REWARD AD" }).click();
+  const recoveryAd = page.getByRole("dialog", { name: "Keep your progress." });
+  await expect(recoveryAd).toBeVisible();
+  await expect.poll(() => page.locator(".house-ad-backdrop").evaluate((element) => getComputedStyle(element).zIndex)).toBe("1300");
+  await recoveryAd.getByRole("button", { name: "CLOSE · NO RECOVERY" }).click();
+  await expect(recoveryAd).toHaveCount(0);
+  await expect(gameOver).toBeVisible();
+  const before = await page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins);
+  await gameOver.getByRole("button", { name: "RECOVER · 250 COINS" }).click();
+  await expect(gameOver).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins)).toBe(before - 250);
+  await expect(page.locator(".progress-card")).toBeVisible();
+
+  await repeatUntilGameOver();
+  await expect(gameOver).toContainText("already used your recovery");
+  await expect(gameOver.getByRole("button", { name: /RECOVER/ })).toHaveCount(0);
+  await expect(gameOver.getByRole("button", { name: "WATCH REWARD AD" })).toHaveCount(0);
+
+  // A replay is a new run and restores its one-time recovery allowance.
+  await gameOver.getByRole("button", { name: "REPLAY LEVEL" }).click();
+  await expect(gameOver).toHaveCount(0);
+  const beforeReplayMistake = await page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins);
+  await submit(invalidPath!);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins)).toBe(beforeReplayMistake);
+  await repeatUntilGameOver();
+  const beforeAd = await page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins);
+  await gameOver.getByRole("button", { name: "WATCH REWARD AD" }).click();
+  await expect(page.getByRole("dialog", { name: "Keep your progress." })).toBeVisible();
+  await expect(gameOver).toHaveCount(0, { timeout: 15000 });
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins)).toBe(beforeAd);
+});
+
 test("timer mode reaches the time-up state and offers retry and exit", async ({ page }) => {
   // Accelerate the first run, then pause the clock to verify retry restores the full budget.
   await page.addInitScript(() => {
@@ -529,16 +618,13 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
   await expect(page.locator(".arena-title")).toContainText("TIMER");
   await expect(page.locator(".wheel-wrap .letter-tile")).toHaveCount(4);
   await expect(page.locator(".timer-chip")).toBeVisible();
-  await expect(page.getByRole("alertdialog", { name: "Game over" })).toContainText("TIME'S UP", { timeout: 10000 });
-  await expect(page.getByRole("button", { name: "RECOVER · 250 COINS" })).toBeEnabled();
-  await page.getByRole("button", { name: "RECOVER · 250 COINS" }).click();
-  await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", "Time left 0:23");
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins)).toBe(50);
-  await page.evaluate(() => (window as Window & { setTimerAcceleration: (enabled: boolean) => void }).setTimerAcceleration(true));
-  await expect(page.getByRole("alertdialog", { name: "Game over" })).toBeVisible({ timeout: 10000 });
+  const timeoutDialog = page.getByRole("alertdialog", { name: "Time expired" });
+  await expect(timeoutDialog).toContainText("TIME'S UP", { timeout: 10000 });
+  await expect(timeoutDialog).toContainText("Replay this level to try again.");
   await expect(page.getByRole("button", { name: /RECOVER/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "TRY AGAIN" })).toBeVisible();
   await expect(page.getByRole("button", { name: "BACK TO LEVELS" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins)).toBe(300);
   await page.evaluate(() => (window as Window & { setTimerAcceleration: (enabled: boolean) => void }).setTimerAcceleration(false));
   await page.getByRole("button", { name: "TRY AGAIN" }).click();
   await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", "Time left 0:45");
