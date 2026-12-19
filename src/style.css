@@ -1149,3 +1149,7 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 .answer-booster{display:inline-flex;align-items:center;gap:8px;padding:7px 11px;border:1px solid #ffd47766;border-radius:12px;background:linear-gradient(145deg,#39336d,#24234f);color:#ffe3a0;font-size:10px;font-weight:850;cursor:pointer}
 .answer-booster b{display:grid;place-items:center;min-width:17px;height:17px;padding:0 4px;border-radius:10px;background:#ffc75e;color:#30203a;font-size:9px}
 .answer-booster:disabled{opacity:.45;cursor:not-allowed}
+
+/* Splash pointer: the illustrated hand, with its fingertip (about 33% across, at the top edge) on the traced point. */
+.splash-hand.splash-hand-image{transform:translate(-33%,0)}
+.splash-hand-image img{display:block;height:60px;width:auto;user-select:none}
