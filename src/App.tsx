@@ -44,7 +44,7 @@ import { buildCrosswordLayout } from "./features/board/crossword";
 import { vocabulary } from "./features/vocabulary/catalog";
 import { buildVocabularyIndex } from "./features/vocabulary/normalize";
 import { getWordDefinitions } from "./features/vocabulary/definitions";
-import { hintClue } from "./features/hints/clue";
+import { graduatedHint } from "./features/hints/graduated";
 import type { Difficulty, PuzzleDefinition, VocabularyRegister } from "./features/vocabulary/types";
 import { BackIcon, DefinitionIcon, HintIcon, RestartIcon, ShuffleIcon } from "./components/GameIcons";
 import { Confetti } from "./components/Confetti";
@@ -333,7 +333,8 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const [rematchRequested, setRematchRequested] = useState(false);
   const [hint, setHint] = useState("");
   const [lastFound, setLastFound] = useState("");
-  const [hintCount, setHintCount] = useState(0);
+  const [hintTarget, setHintTarget] = useState<string | null>(null);
+  const [hintTier, setHintTier] = useState<1 | 2 | 3 | 4>(1);
   const [economyCoinsEarned, setEconomyCoinsEarned] = useState(0);
   const rewardedWordsRef = useRef<Set<string>>(new Set());
   const rewardAcceptedWord = (word: string, kind: "required" | "bonus") => {
@@ -901,15 +902,22 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     setMessage("Wheel shuffled. Find another connection.");
   };
   const revealHint = () => {
-    // Each hint moves on to the next unfound word, so repeated taps don't repeat the same clue.
     const unfound = game.puzzle.requiredWords.filter((word) => !game.foundRequired.includes(word));
-    const next = unfound[Math.min(hintCount, unfound.length - 1)];
-    if (!next || credits < HINT_COST) return;
+    const target = hintTarget && unfound.includes(hintTarget) ? hintTarget : unfound[0];
+    const tier = target && target === hintTarget ? hintTier : 1;
+    if (!target || tier > 3 || credits < HINT_COST) return;
     onCredits(-HINT_COST);
-    setHintCount((count) => count + 1);
+    setHintTarget(target);
+    setHintTier((tier + 1) as 2 | 3 | 4);
     playSfx("hint");
-    setHint(hintClue(next, wordIndex.get(next)));
+    setHint(graduatedHint(target, tier as 1 | 2 | 3, wordIndex.get(target)));
   };
+  useEffect(() => {
+    if (!hintTarget || !game.foundRequired.includes(hintTarget)) return;
+    setHintTarget(null);
+    setHintTier(1);
+    setHint("");
+  }, [game.foundRequired, hintTarget]);
   const reset = () => {
     activePointerId.current = null;
     dragging.current = false;
@@ -918,7 +926,8 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     setSelected([]);
     setHint("");
     setLastFound("");
-    setHintCount(0);
+    setHintTarget(null);
+    setHintTier(1);
     setWrongSubmissions(0);
     setTimerLost(false);
     setTimeLeft(timerTotal);
@@ -1022,7 +1031,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         <section className="wheel-section">
           <div className="wheel-row">
             <div className="side-dock side-left" role="group" aria-label="Hint and shuffle">
-              <button className="dock-btn dock-hint" onClick={revealHint} disabled={boardLocked || !!friend || credits < HINT_COST} aria-label={`Hint, costs ${HINT_COST} credits`}><HintIcon /><span className="dock-badge" aria-hidden="true">{hintsAvailable(credits)}</span><span className="dock-label">Hint</span></button>
+              <button className="dock-btn dock-hint" onClick={revealHint} disabled={boardLocked || !!friend || credits < HINT_COST || (hintTier === 4 && !!hintTarget)} aria-label={`Hint, costs ${HINT_COST} credits`}><HintIcon /><span className="dock-badge" aria-hidden="true">{hintsAvailable(credits)}</span><span className="dock-label">Hint</span></button>
               <button className="dock-btn dock-shuffle" onClick={shuffle} disabled={boardLocked} aria-label="Shuffle letters"><ShuffleIcon /><span className="dock-label">Shuffle</span></button>
             </div>
           <div className="wheel-wrap" ref={wheelRef}>
