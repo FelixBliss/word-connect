@@ -287,3 +287,16 @@ A release candidate must pass:
 - No generic educational dashboard replacing the game UI.
 - No redesign of the approved home screen or unapproved redesign of the puzzle screen.
 - No claims of unique market features without competitor verification.
+
+
+### 8.1 Campaign Game Over and recovery
+
+- Campaign mistake limits are planet-specific: Mercury allows 5 wrong submissions, Venus 4, Earth 3 and Mars 2.
+- A wrong submission is an attempted word that is not in the puzzle vocabulary. Duplicate discoveries and invalid tile paths do not consume a mistake.
+- Reaching the planet's limit pauses the run and shows Game Over. Do not silently reset the puzzle or discard the player's progress.
+- The player may recover once per run by spending 250 coins or by completing the optional rewarded-ad flow. A cancelled or incomplete ad grants no recovery.
+- Recovery preserves the current puzzle, already-found words and coins already earned; it clears the current mistake count so the player can continue. A second Game Over in that same run offers replay or return to levels, not another recovery.
+- Replaying the level starts a fresh run with a fresh one-time recovery allowance.
+- The separate zero-star campaign progression/unlock cost remains 300 coins.
+- Timer-mode timeout remains a separate end condition. No timer extension is specified by this recovery rule; do not reintroduce the provisional 50% extension without separate approval.
+- The current rewarded-ad presentation is a temporary local test spotlight, not a production ad-network integration or verified third-party ad receipt.
