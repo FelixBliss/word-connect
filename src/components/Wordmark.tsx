@@ -2,7 +2,7 @@ import { useId } from "react";
 
 /**
  * A restrained typographic wordmark. Keeping every character in one type style
- * makes WORDKONET readable at small sizes and avoids decorative letter
+ * makes WORD CONNECT readable at small sizes and avoids decorative letter
  * constructions that can make the name look inconsistent.
  */
 export function Wordmark({ variant = "home" }: { variant?: "home" | "game" }) {
@@ -16,7 +16,7 @@ export function Wordmark({ variant = "home" }: { variant?: "home" | "game" }) {
       width={variant === "home" ? 330 : 170}
       height={variant === "home" ? 67 : 35}
       role="img"
-      aria-label="WordKonet"
+      aria-label="Word Connect"
       focusable="false"
       style={{ display: "block", maxWidth: "100%", height: "auto", overflow: "visible" }}
     >
@@ -37,7 +37,7 @@ export function Wordmark({ variant = "home" }: { variant?: "home" | "game" }) {
         fontWeight="900"
         letterSpacing="-2.2"
       >
-        WORDKONET
+        WORD CONNECT
       </text>
     </svg>
   );
