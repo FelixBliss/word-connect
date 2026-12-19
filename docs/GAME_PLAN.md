@@ -190,6 +190,11 @@ These features are intended to distinguish the product through quality and integ
 
 ## 8. Progress, rewards and presentation
 
+- The first hint and first wheel shuffle in each new puzzle are free. Every later hint or shuffle costs one spendable star.
+- Earned stars from level performance and stars purchased with coins share the same spendable-star wallet. If the player has no stars, paid hint and shuffle actions are unavailable.
+- Restarting the same puzzle does not restore its free hint or shuffle; a new puzzle/rematch does.
+- A shuffle animates the 3D-style letter orbs flying outward, floating and settling into their newly shuffled wheel positions. Do not animate only the letters or instantly swap positions.
+
 - Preserve the established home-screen design and existing visual direction being developed in the current home-screen/gameplay PR stack.
 - Do not redesign the actual puzzle screen until the user supplies/approves its separate visual reference.
 - Use custom game-grade tiles, wheel feedback, transitions, score displays, world art and reward animations.
