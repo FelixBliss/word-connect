@@ -11,7 +11,7 @@ Build a maintainable client-side application for Android browsers and the web, w
 - Vitest for unit/component tests.
 - Playwright for end-to-end browser tests, including mobile viewport and touch/pointer flows.
 - LocalStorage or IndexedDB behind a persistence adapter; choose IndexedDB if data volume requires it.
-- Add PWA/offline caching after the first reliable playable build.
+- A production service worker caches the app shell and same-origin static assets, with an offline navigation fallback. The PWA manifest and icon support installation.
 Validate dependency versions, licences, bundle size and Android browser compatibility before adoption. Avoid unnecessary packages.
 
 ## Suggested structure
