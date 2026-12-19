@@ -1,0 +1,18 @@
+{
+  "name": "Word Connect",
+  "short_name": "Word Connect",
+  "description": "Connect letters, discover words and build your streak.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080e24",
+  "theme_color": "#101a2d",
+  "icons": [
+    {
+      "src": "/word-connect-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
