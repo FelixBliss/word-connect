@@ -3,8 +3,10 @@ import { graduatedHint } from "./graduated";
 
 describe("graduated required-word hints", () => {
   it("starts with a definition-based clue", () => {
-    expect(graduatedHint("CAT", 1, { spelling: "CAT", definition: "A small domesticated animal." }))
-      .toContain("small domesticated animal");
+    const clue = graduatedHint("CAT", 1, { spelling: "CAT", definition: "A small domesticated animal." });
+    expect(clue).toContain("small");
+    expect(clue).toContain("animal");
+    expect(clue).not.toContain("domesticated");
   });
 
   it("reveals one positioned letter at the second tier", () => {
