@@ -204,3 +204,30 @@
 .store-notice{margin:0;padding:10px 12px;border-radius:10px;background:#1d3c43;color:#b6f3dd;font-size:11px;font-weight:800}
 .store-footnote{margin:0;color:#8582aa;font-size:9px;line-height:1.5;text-align:center}
 @media(max-width:360px){.store-item{gap:8px;padding:10px}.store-item-art{width:36px;height:36px}.store-buy{min-width:67px;padding:8px 7px;font-size:8px}.store-section-heading>strong{font-size:8px}}
+
+/* Store redesign: icon-led wallet, login tracker, featured power-up, cosmetics grid. */
+.store-wallet>.store-wallet-card{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 13px}
+.store-wallet>.store-wallet-card>strong{font-size:19px}
+.store-wallet>.store-wallet-card>small{flex-basis:100%;margin-top:-6px}
+.store-icon{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:11px;background:#3a2f63;color:#ffd477;box-shadow:inset 0 1px 2px #ffffff22}
+.store-icon.gift{background:#4b3a78;color:#ffe3a0}
+.store-daily>.store-daily-head{display:flex;align-items:center;gap:12px;justify-content:flex-start}
+.store-daily>.store-daily-head>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.store-daily{flex-direction:column;align-items:stretch;gap:12px}
+.store-pips{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.store-pip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:46px;border-radius:10px;border:1px solid #ffffff18;background:#1c1f49;color:#aaa6ce;font-size:8px;font-weight:900}
+.store-pip-day{letter-spacing:.6px}
+.store-pip-coins{font-size:10px;color:#e4c77f}
+.store-pip.done{background:#2b4a4f;border-color:#8bd6bd55;color:#9be8cb}
+.store-pip.next{border-color:#ffe3a0;color:#ffe3a0;box-shadow:0 0 0 1px #ffe3a033 inset}
+.store-item.featured{border-color:#d6b15d66;background:linear-gradient(110deg,#3b3159,#25224d)}
+.store-buy{display:inline-flex;align-items:center;gap:5px}
+.store-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.store-tile{min-width:0;display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid #ffffff18;border-radius:15px;background:linear-gradient(145deg,#282657,#171b40)}
+.store-tile .store-buy,.store-tile .store-owned{align-self:stretch;justify-content:center;text-align:center}
+.store-tile .store-owned{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.store-swatch{display:block;height:54px;border-radius:12px;box-shadow:inset 0 0 0 1px #ffffff26}
+.store-swatch.solar{background:linear-gradient(135deg,#ffd477,#e0862f 60%,#754b33)}
+.store-swatch.aurora{background:linear-gradient(135deg,#7fe0ff,#4a7dff 55%,#7f5cff)}
+.store-swatch.nebula{background:linear-gradient(135deg,#5144a4,#2a2466)}
+@media(max-width:360px){.store-pip{min-height:40px}.store-pip-coins{font-size:9px}}
