@@ -140,25 +140,14 @@ export class FriendRoomDurableObject {
     const room = await this.state.storage.get<RoomRecord>("room");
     if (!room || room.ended) return json({ error: "This room has ended." }, 410);
     const role = url.searchParams.get("role");
-    const suppliedToken = url.searchParams.get("token") ?? "";
     if (role !== "host" && role !== "guest") return json({ error: "Invalid room role." }, 400);
-    if (role === "host" && suppliedToken !== room.hostToken) return json({ error: "Invalid host invitation token." }, 403);
-    if (role === "guest" && room.guestToken && suppliedToken !== room.guestToken) return json({ error: "This room belongs to another guest session." }, 403);
-    if (role === "guest" && !room.guestToken) {
-      room.guestToken = randomToken();
-      await this.state.storage.put("room", room);
-    }
+    // Authenticate in the first WebSocket frame: browsers cannot set Authorization
+    // headers on WebSocket handshakes, and credentials must not leak into URL logs.
     const pair = new WebSocketPair();
     const client = pair[0];
     const server = pair[1];
     this.state.acceptWebSocket(server, [role]);
-    server.serializeAttachment({ role });
-    server.send(JSON.stringify({
-      type: "connected", role, guestToken: role === "guest" ? room.guestToken : undefined,
-      settings: room.settings, snapshot: room.snapshot,
-      hostOnline: this.state.getWebSockets().some((socket) => socket !== server && socket.deserializeAttachment()?.role === "host"),
-    }));
-    this.broadcastPresence();
+    server.serializeAttachment({ role, authenticated: false });
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -173,11 +162,39 @@ export class FriendRoomDurableObject {
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return;
       event = parsed as Record<string, unknown>;
     } catch { return; }
+    const attachment = socket.deserializeAttachment() as { role?: string; authenticated?: boolean } | null;
+    if (!attachment?.authenticated) {
+      if (event.type !== "auth" || (attachment?.role !== "host" && attachment?.role !== "guest") || typeof event.token !== "string") {
+        socket.close(1008, "Authenticate before sending room events");
+        return;
+      }
+      if (attachment.role === "host" && event.token !== room.hostToken) {
+        socket.close(1008, "Invalid host token");
+        return;
+      }
+      if (attachment.role === "guest" && room.guestToken && event.token !== room.guestToken) {
+        socket.close(1008, "Invalid guest token");
+        return;
+      }
+      if (attachment.role === "guest" && !room.guestToken) {
+        room.guestToken = randomToken();
+        await this.state.storage.put("room", room);
+      }
+      socket.serializeAttachment({ role: attachment.role, authenticated: true });
+      socket.send(JSON.stringify({
+        type: "connected", role: attachment.role,
+        guestToken: attachment.role === "guest" ? room.guestToken : undefined,
+        settings: room.settings, snapshot: room.snapshot,
+        hostOnline: this.state.getWebSockets().some((candidate) => candidate !== socket && candidate.deserializeAttachment()?.role === "host"),
+      }));
+      this.broadcastPresence();
+      return;
+    }
     if (event.type === "snapshot") {
       room.snapshot = event.state;
       await this.state.storage.put("room", room);
     }
-    this.broadcast({ type: "event", event, from: socket.deserializeAttachment()?.role ?? "unknown" }, socket);
+    this.broadcast({ type: "event", event, from: attachment.role ?? "unknown" }, socket);
   }
 
   async webSocketClose(): Promise<void> { this.broadcastPresence(); }
