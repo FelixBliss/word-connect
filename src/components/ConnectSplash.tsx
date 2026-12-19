@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { CosmosStars } from "./CosmosStars";
+import { playSfx, sfxEnabled, sharedContext } from "../audio/sfx";
 import pointerHand from "../assets/pointer-hand.png";
 import { pointAtFraction, revealedCount, SPLASH_MS, SPLASH_WORD, splashFrame, vertexFractions } from "../features/splash/timeline";
 
@@ -27,9 +28,28 @@ export function ConnectSplash({ onComplete }: { onComplete: () => void }) {
   completeRef.current = onComplete;
 
   useEffect(() => {
+    // Play the opening cue when autoplay is permitted; otherwise play it on the
+    // first real user gesture. The normal SFX preference is always respected.
+    let soundPlayed = false;
+    const audio = sfxEnabled() ? sharedContext() : null;
+    const playOpeningCue = () => {
+      if (soundPlayed || !sfxEnabled()) return;
+      soundPlayed = true;
+      playSfx("start");
+    };
+    const unlockOpeningCue = () => {
+      if (!audio || soundPlayed || !sfxEnabled()) return;
+      void audio.resume().then(() => playOpeningCue()).catch(() => undefined);
+    };
+    if (audio?.state === "running") playOpeningCue();
+    else if (audio) {
+      window.addEventListener("pointerdown", unlockOpeningCue, { once: true });
+      window.addEventListener("keydown", unlockOpeningCue, { once: true });
+    }
+
     if (reduced) {
       const timer = window.setTimeout(() => completeRef.current(), REDUCED_MOTION_MS);
-      return () => window.clearTimeout(timer);
+      return () => { window.clearTimeout(timer); window.removeEventListener("pointerdown", unlockOpeningCue); window.removeEventListener("keydown", unlockOpeningCue); };
     }
     const start = performance.now();
     let frame = 0;
@@ -44,7 +64,7 @@ export function ConnectSplash({ onComplete }: { onComplete: () => void }) {
       frame = window.requestAnimationFrame(tick);
     };
     frame = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(frame);
+    return () => { window.cancelAnimationFrame(frame); window.removeEventListener("pointerdown", unlockOpeningCue); window.removeEventListener("keydown", unlockOpeningCue); };
   }, [reduced]);
 
   const frame = reduced ? { draw: 1, ring: 1, reveal: 1 } : splashFrame(elapsed);
@@ -69,11 +89,11 @@ export function ConnectSplash({ onComplete }: { onComplete: () => void }) {
         </svg>
         <div
           className={"splash-center" + (frame.reveal > 0 ? " is-final" : "")}
-          aria-label={SPLASH_WORD.slice(0, revealed) || " "}
+          aria-label={frame.reveal > 0 ? "WORD CONNECT" : SPLASH_WORD.slice(0, revealed) || " "}
           style={{ transform: `translate(-50%, -50%) scale(${1 + frame.reveal * 0.12})` }}
         >
           <span className="splash-center-top" style={{ opacity: frame.reveal }}>WORD</span>
-          <span className="splash-center-word">{frame.reveal > 0 ? "KONET" : SPLASH_WORD.slice(0, revealed)}</span>
+          <span className="splash-center-word">{frame.reveal > 0 ? "CONNECT" : SPLASH_WORD.slice(0, revealed)}</span>
         </div>
         {letters.map((item, index) => (
           <span
