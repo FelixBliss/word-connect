@@ -82,8 +82,7 @@ export default {
     const action = match[2] ?? "status";
     const stub = env.FRIEND_ROOMS.get(env.FRIEND_ROOMS.idFromName(code));
     if (action === "connect" && request.headers.get("Upgrade")?.toLowerCase() === "websocket") {
-      const forwarded = new Request("https://room.internal/connect" + url.search, request);
-      return stub.fetch(forwarded);
+      return stub.fetch(request);
     }
     if (action === "end" && request.method === "POST") {
       const response = await stub.fetch("https://room.internal/end", {
@@ -133,7 +132,7 @@ export class FriendRoomDurableObject {
       for (const socket of this.state.getWebSockets()) socket.close(1000, "Room ended by host");
       return json({ status: "ended" });
     }
-    if (url.pathname === "/connect" && request.headers.get("Upgrade")?.toLowerCase() === "websocket") return this.connect(url);
+    if (url.pathname.endsWith("/connect") && request.headers.get("Upgrade")?.toLowerCase() === "websocket") return this.connect(url);
     return json({ error: "Not found." }, 404);
   }
 
