@@ -47,8 +47,6 @@ self.addEventListener("fetch", (event) => {
   }
 
   event.respondWith((async () => {
-    const cached = await caches.match(request);
-    if (cached) return cached;
     try {
       const response = await fetch(request);
       if (response.ok && response.type === "basic") {
@@ -57,7 +55,7 @@ self.addEventListener("fetch", (event) => {
       }
       return response;
     } catch {
-      return Response.error();
+      return (await caches.match(request)) || Response.error();
     }
   })());
 });
