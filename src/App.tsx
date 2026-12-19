@@ -1008,7 +1008,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           <div className="wheel-row">
             <div className="side-dock side-left" role="group" aria-label="Hint and shuffle">
               <button className="dock-btn dock-hint" onClick={revealHint} disabled={boardLocked || !!friend || (!hintFreeAvailable && spendableStars < 1)} aria-label={hintFreeAvailable ? "First hint free" : "Hint costs 1 star"}><HintIcon /><span className="dock-badge" aria-hidden="true">{hintFreeAvailable ? "FREE" : "★1"}</span><span className="dock-label">Hint</span></button>
-              <button className="dock-btn dock-shuffle" onClick={shuffle} disabled={boardLocked || (!shuffleFreeAvailable && spendableStars < 1)} aria-label={shuffleFreeAvailable ? "First shuffle free" : "Shuffle costs 1 star"}><ShuffleIcon /><span className="dock-badge" aria-hidden="true">{shuffleFreeAvailable ? "FREE" : "★1"}</span><span className="dock-label">Shuffle</span></button>
+              <button className="dock-btn dock-shuffle" onClick={shuffle} disabled={boardLocked || (!shuffleFreeAvailable && spendableStars < 1)} aria-label={shuffleFreeAvailable ? "Shuffle letters. First shuffle free" : "Shuffle letters. Costs 1 star"}><ShuffleIcon /><span className="dock-badge" aria-hidden="true">{shuffleFreeAvailable ? "FREE" : "★1"}</span><span className="dock-label">Shuffle</span></button>
             </div>
           <div className={"wheel-wrap" + (shuffleAnimating ? " wheel-shuffling" : "")} ref={wheelRef}>
             <svg className="wheel-gutter" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" className="gutter-glow" /><circle cx="50" cy="50" r="40" className="gutter-track" /></svg>
