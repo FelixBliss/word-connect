@@ -107,7 +107,7 @@ The product must feel like a finished mobile game, not a generic educational app
 - The AI must not submit a word it cannot form from the supplied tiles.
 - The AI search is local and bounded by its turn deadline. It searches incrementally under a defined compute budget, then submits at most one accepted answer per turn. It must stop immediately when time expires.
 - Difficulty changes search budget, candidate prioritization and playing style—not the allowed letters, dictionary, score rules or clock.
-- Easy, Medium and Hard are available across all 80 campaign levels.
+- Computer question access follows the campaign planets: Easy selects Mercury levels 1–20, Medium selects Venus levels 21–40, and Hard selects Earth and Mars levels 41–80. Within each assigned range, the computer continues to use the same Solo campaign puzzle data and the same FairPlay validation rules. Difficulty also controls search budget, candidate prioritization and playing style—not the allowed letters, dictionary or scoring rules.
 - Before the player's clock starts, show a short opponent preparation sequence labelled as a local opponent; do not imply a network service is being contacted.
 - The AI may miss valid words because of its search limits and prioritization. Do not inject fake random mistakes solely to simulate thinking.
 - A tie must be displayed as a draw, not forced into a win/loss.

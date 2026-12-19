@@ -406,12 +406,10 @@ test("keeps the complete game arena inside a phone viewport without scrolling", 
 
 test("alternates one answer per turn in computer battle while friend mode stays unavailable", async ({ page }) => {
   test.setTimeout(45000);
-  // Computer battles pick a random campaign level. Levels 1-8 have only two required answers, so a
-  // lucky player drag plus the computer's answer legitimately ends the match before this test's
-  // "control returns to the player" assertion. Keep the random level at 9 or higher (3+ answers).
+  // Pin the easy opponent to Mercury level 20 (four required answers) so this
+  // turn-alternation test cannot randomly finish before control returns to the player.
   await page.addInitScript(() => {
-    const nativeRandom = Math.random.bind(Math);
-    Math.random = () => 0.1 + nativeRandom() * 0.9;
+    Math.random = () => 0.999999;
   });
   await page.goto("/");
   await openModes(page);
@@ -531,6 +529,9 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
   await expect(page.locator(".timer-chip")).toBeVisible();
   await expect(page.getByRole("alertdialog", { name: "Game over" })).toContainText("TIME'S UP", { timeout: 10000 });
   await expect(page.getByRole("button", { name: "RECOVER · 250 COINS" })).toBeEnabled();
+  // Pause the accelerated clock before recovery; otherwise the 23-second extension
+  // can expire between the click and the next render on a busy CI worker.
+  await page.evaluate(() => (window as Window & { setTimerAcceleration: (enabled: boolean) => void }).setTimerAcceleration(false));
   await page.getByRole("button", { name: "RECOVER · 250 COINS" }).click();
   await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", "Time left 0:23");
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins)).toBe(50);
