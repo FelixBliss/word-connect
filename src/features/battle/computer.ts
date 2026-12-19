@@ -1,6 +1,6 @@
 import type { PuzzleDefinition } from "../vocabulary/types";
 import { classifyWord } from "../../game/engine";
-import { commonWords } from "../vocabulary/common-words";
+import { commonWords, isCommonWord } from "../vocabulary/common-words";
 import { turnMilliseconds, type BattleTurnSeconds } from "./battle";
 export type ComputerDifficulty = "easy" | "medium" | "hard";
 export type ComputerProfile = {
@@ -89,4 +89,43 @@ export function planComputerTurn(puzzle: PuzzleDefinition, difficulty: ComputerD
   const search = createComputerTurnSearch(puzzle, difficulty, turnSeconds, matchSeed);
   while (!advanceComputerTurnSearch(search, puzzle.requiredWords.length || 1, 0)) { /* bounded pure search for tests */ }
   return createComputerTurnPlan(search, 0);
+}
+
+/**
+ * Chooses the computer's next word from the words still unclaimed right now, so it never replays an
+ * answer the player has already claimed and never gets stuck with a stale plan.
+ *
+ * It behaves like a person rather than a solver: it prefers words it would notice first (short and
+ * common words on easy, required answers on every level), varies from game to game, sometimes misses
+ * a turn, and returns null when nothing is left for the turn.
+ */
+const MISS_CHANCE: Record<ComputerDifficulty, number> = { easy: 0.25, medium: 0.12, hard: 0.05 };
+
+export function chooseComputerWord(
+  puzzle: PuzzleDefinition,
+  difficulty: ComputerDifficulty,
+  claimedWords: readonly string[],
+  random: () => number,
+): string | null {
+  const claimed = new Set(claimedWords.map((word) => word.trim().toUpperCase()));
+  const required = new Set(puzzle.requiredWords.map((word) => word.toUpperCase()));
+  const pool = [...new Set([...puzzle.requiredWords, ...puzzle.bonusWords].map((word) => word.toUpperCase()))]
+    .filter((word) => !claimed.has(word));
+  if (pool.length === 0) return null;
+  if (random() < MISS_CHANCE[difficulty]) return null;
+
+  const weights = pool.map((word) => {
+    let weight = required.has(word) ? 3 : 1;
+    if (isCommonWord(word)) weight *= 2;
+    if (difficulty === "easy") weight *= word.length <= 4 ? 3 : 1;
+    if (difficulty === "hard") weight *= 1 + 0.15 * (word.length - 4);
+    return Math.max(0.05, weight);
+  });
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  let roll = random() * total;
+  for (let index = 0; index < pool.length; index++) {
+    roll -= weights[index];
+    if (roll <= 0) return pool[index];
+  }
+  return pool[pool.length - 1];
 }
