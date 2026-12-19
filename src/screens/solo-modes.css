@@ -1,0 +1,188 @@
+.solo-modes,
+.solo-setup {
+  width: 100%;
+  min-height: 100%;
+  overflow-y: auto;
+  padding-bottom: max(28px, env(safe-area-inset-bottom));
+}
+
+.solo-mode-stack {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 520px);
+  margin: 24px auto 0;
+}
+
+.solo-mode-tile {
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 14px;
+  min-height: 82px;
+  padding: 15px 17px;
+  border: 1px solid rgba(176, 196, 255, .2);
+  border-radius: 18px;
+  color: #f4f6ff;
+  text-align: left;
+  background: linear-gradient(115deg, rgba(27, 37, 76, .94), rgba(12, 18, 43, .96));
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .2), inset 0 1px rgba(255, 255, 255, .06);
+  cursor: pointer;
+  transition: transform .16s ease, border-color .16s ease, background .16s ease;
+}
+
+.solo-mode-tile:active {
+  transform: scale(.985);
+}
+
+.solo-mode-tile:hover,
+.solo-mode-tile:focus-visible {
+  border-color: rgba(255, 202, 111, .72);
+  outline: none;
+}
+
+.solo-mode-featured {
+  border-color: rgba(255, 198, 94, .5);
+  background: linear-gradient(115deg, rgba(91, 61, 30, .76), rgba(22, 29, 61, .98));
+}
+
+.solo-mode-symbol {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgba(255, 211, 130, .35);
+  border-radius: 15px;
+  color: #ffd27f;
+  background: rgba(255, 196, 94, .1);
+  font-size: 25px;
+}
+
+.solo-mode-copy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.solo-mode-copy strong {
+  color: #fff;
+  font-size: 15px;
+  letter-spacing: .04em;
+}
+
+.solo-mode-copy small {
+  color: rgba(225, 232, 255, .68);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.solo-mode-arrow {
+  color: #ffd27f;
+  font-size: 21px;
+}
+
+.solo-setup-description {
+  width: min(100%, 520px);
+  margin: 18px auto;
+  color: rgba(225, 232, 255, .72);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.solo-setup-form {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 520px);
+  margin: 0 auto;
+}
+
+.solo-field {
+  display: grid;
+  gap: 7px;
+  color: rgba(235, 239, 255, .84);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.solo-field select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid rgba(176, 196, 255, .22);
+  border-radius: 13px;
+  color: #fff;
+  background: rgba(16, 23, 52, .96);
+  font: inherit;
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.solo-field select:focus-visible {
+  outline: 2px solid #ffd27f;
+  outline-offset: 2px;
+}
+
+.solo-field option {
+  color: #fff;
+  background: #101734;
+}
+
+.solo-setup-note,
+.solo-setup-error {
+  margin: 0;
+  padding: 11px 13px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.solo-setup-note {
+  color: rgba(225, 232, 255, .72);
+  background: rgba(100, 125, 190, .1);
+}
+
+.solo-setup-error {
+  color: #ffd0c9;
+  border: 1px solid rgba(255, 112, 98, .35);
+  background: rgba(150, 45, 43, .18);
+}
+
+.solo-start-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 52px;
+  margin-top: 6px;
+  border: 1px solid rgba(255, 216, 142, .58);
+  border-radius: 15px;
+  color: #21170b;
+  background: linear-gradient(105deg, #ffe09a, #eeb85e);
+  box-shadow: 0 9px 24px rgba(226, 160, 69, .18);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: .1em;
+  cursor: pointer;
+}
+
+@media (max-width: 360px) {
+  .solo-mode-tile {
+    grid-template-columns: 42px minmax(0, 1fr) 16px;
+    gap: 10px;
+    padding: 13px;
+  }
+
+  .solo-mode-symbol {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .solo-mode-tile {
+    transition: none;
+  }
+}
