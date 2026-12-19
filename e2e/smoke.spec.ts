@@ -532,6 +532,7 @@ test("campaign Game Over charges 250 coins once and preserves the run", async ({
     await page.mouse.down();
     for (const index of path.slice(1)) await page.mouse.move(points[index].x, points[index].y, { steps: 3 });
     await page.mouse.up();
+    await page.waitForTimeout(120);
     await expect(page.locator(".feedback")).not.toHaveText("Keep connecting letters. Release to submit.");
   };
   for (const candidate of candidates) {
