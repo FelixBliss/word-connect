@@ -57,7 +57,7 @@ import { currentStreak, recordFoundWords, parseSave, recordDailyCompletion, camp
 type PlayMode = "campaign" | "daily" | "computer" | "friend" | "link" | "timer" | "random" | "custom" | "endless";
 type FriendConfig = FriendSettings & { puzzle?: PuzzleDefinition };
 type BattleConfig = { difficulty: ComputerDifficulty; turnSeconds: BattleTurnSeconds };
-type GameConfig = { mode: PlayMode; battle?: BattleConfig; friend?: FriendConfig; link?: LinkConfig; level?: number; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5 | 6; requiredCount?: 3 | 4 | 5 | 6 | 7; seed?: number; endlessRound?: number; puzzle?: PuzzleDefinition };
+type GameConfig = { mode: PlayMode; battle?: BattleConfig; friend?: FriendConfig; link?: LinkConfig; level?: number; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5 | 6; requiredCount?: 3 | 4 | 5 | 6 | 7; targetLength?: 3 | 4 | 5; seed?: number; endlessRound?: number; puzzle?: PuzzleDefinition };
 type HomePanel = "modes" | "solo" | "solo-setup" | "battle" | "friend" | "link" | "levels" | "words" | "daily" | "rewards" | "store" | "settings" | null;
 const wordIndex = buildVocabularyIndex(vocabulary);
 
@@ -128,7 +128,7 @@ function soloPuzzleFor(config: GameConfig, round = 1): PuzzleDefinition {
   for (let attempt = 0; attempt < 12; attempt++) {
     try {
       return createPuzzle({
-        ...(mode === "custom" ? { targetLength: config.length ?? 4 } : {}),
+        ...(mode === "custom" ? { targetLength: config.targetLength ?? 4 } : {}),
         register: config.register ?? "General",
         difficulty,
         requiredCount: config.requiredCount ?? 4,
