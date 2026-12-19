@@ -36,6 +36,7 @@ import { chooseComputerWord, COMPUTER_PROFILES, getComputerCampaignLevel, type C
 import { BattleResult, BattleSetupScreen, MatchResult } from "./screens/BattleScreens";
 import { FriendSetupScreen, PassDeviceOverlay, type FriendSettings } from "./screens/FriendScreens";
 import { FriendLinkScreen, type LinkConfig } from "./screens/FriendLinkScreens";
+import { FriendAudioCall } from "./screens/FriendAudioCall";
 import { beginFriendTurn, closeFriendTurn, createFriendMatch, friendTurnMilliseconds, sharedFound, submitFriendWord, type FriendMatch, type FriendRequiredCount } from "./features/friend/friendMatch";
 import { normalizeWord } from "./features/vocabulary/normalize";
 import { buildCrosswordLayout } from "./features/board/crossword";
@@ -941,6 +942,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
             <div className="battle-connection-track" aria-hidden="true"><i /></div>
           </div>
         </div>}
+        {linkConfig && <FriendAudioCall link={linkConfig.link} />}
         <section className="progress-card" aria-label="Puzzle progress">
           <div className="progress-copy"><strong>{shownProgress.foundRequired.length}<i>/</i>{game.puzzle.requiredWords.length}</strong></div>
           <div className="progress-track"><span style={{ width: percent + "%" }} /></div>
