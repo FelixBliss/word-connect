@@ -141,8 +141,21 @@ test("gives one free hint and shuffle, then requires a star for each", async ({ 
   await expect(page.locator(".wheel-wrap")).toHaveClass(/wheel-shuffling/);
   await expect(page.getByRole("button", { name: "Shuffle costs 1 star" })).toBeDisabled();
   await expect(page.locator(".letter-tile").first()).toHaveCSS("animation-name", "wheel-orb-flight");
+  await expect.poll(() => page.locator(".letter-tile").evaluateAll((tiles) => tiles.some((tile) => {
+    const style = (tile as HTMLElement).style;
+    return Math.abs(Number.parseFloat(style.getPropertyValue("--orb-start-x"))) > 0.5
+      || Math.abs(Number.parseFloat(style.getPropertyValue("--orb-start-y"))) > 0.5;
+  }))).toBe(true);
 
   // Free-use flags are persisted in the economy, not scoped to a mounted puzzle.
+  await page.getByRole("button", { name: "Back to home" }).click();
+  await expect(page.getByRole("heading", { name: "Choose your planet" })).toBeVisible();
+  await page.getByRole("button", { name: "Back to modes" }).click();
+  await page.getByRole("button", { name: /solo/i }).click();
+  await page.getByRole("button", { name: /^Level \d+, current campaign level$/i }).click();
+  await expect(page.getByRole("button", { name: "Hint costs 1 star" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Shuffle costs 1 star" })).toBeDisabled();
+
   await page.reload();
   await openCampaign(page);
   await expect(page.getByRole("button", { name: "Hint costs 1 star" })).toBeDisabled();
