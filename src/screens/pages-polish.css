@@ -1,0 +1,103 @@
+/*
+ * Secondary-page polish (Levels, Modes, Rewards, Found Words, Store, battle and friend setup).
+ * Home and the puzzle screen are intentionally not styled here, per AGENTS.md.
+ * Uses only the existing palette: gold, violet, cyan and the ink/panel tones.
+ */
+
+/* Header: a gold hairline under the title and a tagged kicker, so every page opens the same way. */
+.modes .modes-header {
+  position: relative;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+}
+.modes .modes-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #ffc75e, #ffc75e33 60%, transparent);
+}
+.modes .modes-kicker {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #ffc75e55;
+  background: #ffc75e14;
+  color: #ffd98a;
+  font-size: 9px;
+  letter-spacing: 1.6px;
+}
+.modes h2 {
+  letter-spacing: -.2px;
+  text-shadow: 0 2px 0 #05071e, 0 6px 14px #05071e80;
+}
+
+/* Summary chips: one consistent stat card across the pages. */
+.modes .levels-summary,
+.modes .levels-overview,
+.modes .rewards-totals > span,
+.modes .levels-star-total {
+  border: 1px solid #ffffff1c;
+  background: linear-gradient(180deg, #1d2250, #151a3e);
+  box-shadow: inset 0 1px 0 #ffffff14, 0 3px 0 #0a0c22, 0 6px 12px #05071e66;
+}
+.modes .rewards-totals > span strong,
+.modes .levels-star-total strong {
+  color: #ffd98a;
+  text-shadow: 0 1px 0 #05071e;
+}
+
+/* Chapter progress: a readable count with a gold readout. */
+.modes .planet-progress strong {
+  color: #ffd98a;
+  text-shadow: 0 1px 0 #05071e;
+  font-variant-numeric: tabular-nums;
+}
+.modes .planet-meta span:last-child {
+  letter-spacing: 1.2px;
+  color: #c9bfff;
+}
+
+/* List rows (Found Words) and medal cards: raised rows with a gold accent edge. */
+.modes .word-list > li {
+  position: relative;
+  border: 1px solid #ffffff18;
+  box-shadow: inset 0 1px 0 #ffffff12, 0 3px 0 #0a0c22;
+}
+.modes .word-list > li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 3px;
+  background: #ffc75e;
+  opacity: .7;
+}
+.modes .medal-item {
+  box-shadow: inset 0 1px 0 #ffffff12, 0 3px 0 #0a0c22;
+}
+
+/* Section headings on the Store and similar pages share one treatment. */
+.modes .store-section-heading h3 {
+  letter-spacing: -.1px;
+  text-shadow: 0 1px 0 #05071e;
+}
+
+/* Keyboard focus: a clear gold ring on every control in these pages. */
+.modes button:focus-visible,
+.modes [role="button"]:focus-visible {
+  outline: 2px solid #ffe3a0;
+  outline-offset: 3px;
+}
+
+/* Empty states read as guidance, not as missing content. */
+.modes .levels-test-note,
+.modes .store-footnote {
+  color: #9d98c4;
+  line-height: 1.45;
+}
