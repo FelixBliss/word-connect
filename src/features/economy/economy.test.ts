@@ -10,6 +10,8 @@ import {
   buyCosmetic,
   buyStars,
   calculateRequiredPerformance,
+  consumeHint,
+  consumeShuffle,
   claimChallengeReward,
   claimCoinAdReward,
   claimDailyChallenge,
@@ -74,6 +76,28 @@ describe("isolated economy rules", () => {
     expect(calculateRequiredPerformance(3, 2, 0).stars).toBe(1);
     expect(calculateRequiredPerformance(3, 1, 0).stars).toBe(0);
     expect(calculateRequiredPerformance(3, 3, 2).stars).toBe(0);
+  });
+
+  it("grants one lifetime free hint and charges one star for each later hint", () => {
+    let state = consumeHint(createInitialEconomyState()).state;
+    expect(state.freeHintUsed).toBe(true);
+    expect(consumeHint(state).reason).toBe("insufficient-stars");
+    state = recordLevelStars(state, "1", 1);
+    const paid = consumeHint(state);
+    expect(paid.ok).toBe(true);
+    expect(paid.state.spendableStars).toBe(0);
+    expect(parseEconomyState(JSON.stringify(paid.state)).freeHintUsed).toBe(true);
+  });
+
+  it("grants one lifetime free shuffle and charges one star for each later shuffle", () => {
+    let state = consumeShuffle(createInitialEconomyState()).state;
+    expect(state.freeShuffleUsed).toBe(true);
+    expect(consumeShuffle(state).reason).toBe("insufficient-stars");
+    state = buyStars({ ...state, coins: 1_000 }, 1).state;
+    const paid = consumeShuffle(state);
+    expect(paid.ok).toBe(true);
+    expect(paid.state.spendableStars).toBe(0);
+    expect(parseEconomyState(JSON.stringify(paid.state)).freeShuffleUsed).toBe(true);
   });
 
   it("retains historical level ratings and credits only rating improvements", () => {
