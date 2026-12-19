@@ -124,14 +124,17 @@ The product must feel like a finished mobile game, not a generic educational app
 - Search is bounded and does not freeze the UI or delay the player's turn.
 - Tests cover 10- and 15-second settings, alternating turns, timeout boundaries, global duplicates, match completion, ties and all difficulty profiles.
 
-### 5.6 Friend Link and future modes
+### 5.6 Friend Link — cross-platform persistent rooms
 
-- Friend Link uses named invitations. The host enters a human-readable entry name, sets both players' turn lengths and the required-word count, then creates a shareable invitation URL. Multiple invitations are saved locally and persist until explicitly ended.
-- A guest opens the invitation URL, enters only their own player name and joins directly. Guests cannot override the host's match settings.
-- PeerJS Cloud provides signalling; gameplay messages use a WebRTC data connection between the two browsers. The host browser must remain online for the invitation to accept new guests. No account or app-owned game backend is required.
-- Every Friend Link match reuses an approved Solo campaign question, keeps the six-letter wheel maximum, and sends the same question and settings to both players.
-- Completing a round does not close the connection. Either player may request a rematch; the host supplies the next Solo question. End Game is the explicit action that closes the active connection. A guest ending a game leaves the host's saved invitation available; the host can explicitly end the invitation.
-- Challenge Creator remains a later feature allowing a player to configure a valid letter puzzle and share a challenge. Online community discovery is not part of the offline-first release.
+- Friend Link uses named invitations backed by a persistent room service, not a host-owned browser process. The host sets both players' turn lengths and the required-word count; guests enter only their own player name and cannot override host settings.
+- A single room service/API is shared by the Android app, iPhone web client, desktop web client and any future native iOS app. Platform-specific app links are only invitation entry points; room identity and match state are platform-independent.
+- Android shares an HTTPS invitation link. Android App Links open the installed Android app when configured; iPhone and desktop open the responsive web game. A short room code is also available for manual entry. No iOS installation is required to join.
+- The room service persists room identity, player roles, invitation settings, match puzzle, claimed answers, scores, turn and match lifecycle. A guest may join while the host is offline and sees a waiting-for-host state. Returning players reconnect to the same room and match.
+- Backgrounding, refreshing, changing apps or temporarily losing connectivity must not end a room. Use presence/heartbeat and a reconnect grace period; preserve match state and restore the active session. Voice media may need renegotiation after a device resumes.
+- Both players can request a synchronized skip to another approved Solo campaign question. A rematch selects a new question without closing the room. Only the explicit End Game / End Invitation action terminates the relevant session; guest departure must not delete the host's invitation.
+- Every Friend Link match reuses an approved Solo campaign question, keeps the six-letter wheel maximum, and sends identical puzzle and settings to both players.
+- Keep the room service behind a platform-independent client interface. Cloudflare Durable Objects are the current deployment candidate; do not couple game rules or the Android/iOS clients to Cloudflare-specific APIs.
+- Core single-player play remains offline and must not depend on this service. Challenge Creator remains a later feature.
 - Do not show unavailable modes as active or playable.
 
 ## 6. Differentiating player experiences
