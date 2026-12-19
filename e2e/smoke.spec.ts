@@ -512,7 +512,7 @@ test("campaign Game Over charges 250 coins once and preserves the run", async ({
     }));
   });
   await page.goto("/");
-  await openSpecificLevel(page, 1);
+  await openCampaign(page);
   const tiles = page.locator(".wheel-wrap .letter-tile");
   const count = await tiles.count();
   const points = await Promise.all(Array.from({ length: count }, async (_, index) => {
