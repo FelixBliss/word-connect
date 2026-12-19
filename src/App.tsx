@@ -121,16 +121,24 @@ function soloPuzzleFor(config: GameConfig, round = 1): PuzzleDefinition {
   const difficulty = mode === "endless"
     ? endlessDifficultyForRound(round, config.difficulty ?? "Beginner")
     : config.difficulty ?? "Beginner";
-  const seed = mode === "endless"
+  const baseSeed = mode === "endless"
     ? hashSeed(String(config.seed ?? 0) + ":endless:" + round)
     : config.seed ?? hashSeed(String(Date.now()) + ":" + String(Math.random()));
-  return createPuzzle({
-    ...(mode === "custom" ? { targetLength: config.length ?? 4 } : {}),
-    register: config.register ?? "General",
-    difficulty,
-    requiredCount: config.requiredCount ?? 4,
-    seed,
-  });
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 12; attempt++) {
+    try {
+      return createPuzzle({
+        ...(mode === "custom" ? { targetLength: config.length ?? 4 } : {}),
+        register: config.register ?? "General",
+        difficulty,
+        requiredCount: config.requiredCount ?? 4,
+        seed: (baseSeed + attempt * 7919) >>> 0,
+      });
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("No compatible puzzle could be generated.");
 }
 
 function puzzleFor(config: GameConfig, level: number) {
@@ -1274,6 +1282,25 @@ export default function App() {
   };
   const completeLevel = (score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => {
     if (config?.mode === "computer") { setConfig(null); return; }
+    if (config?.mode === "random" || config?.mode === "custom" || config?.mode === "endless") {
+      recordHouseAdRound();
+      const round = config.endlessRound ?? 1;
+      const next = { ...recordLevelCompletion(save, config.mode, score, round), winRun: save.winRun + 1 };
+      persistSave(next);
+      setSave(next);
+      if (config.mode === "endless") {
+        const nextRound = round + 1;
+        try {
+          const nextPuzzle = soloPuzzleFor({ ...config, endlessRound: nextRound, puzzle: undefined }, nextRound);
+          setConfig({ ...config, endlessRound: nextRound, puzzle: nextPuzzle });
+        } catch {
+          setConfig(null);
+        }
+      } else {
+        setConfig(null);
+      }
+      return;
+    }
     const playedLevel = config?.level ?? save.campaignLevel;
     const replay = save.levelStars[String(playedLevel)] !== undefined;
     const performance = calculateRequiredPerformance(required, found, mistakes);
