@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ModeIcon } from "../components/ModeIcon";
 import { CosmosStars } from "../components/CosmosStars";
 import "./solo-modes.css";
@@ -71,10 +72,10 @@ export function SoloSetupScreen({
   onStart: (setup: SoloSetup) => void;
   onBack: () => void;
 }) {
-  const [register, setRegister] = React.useState<SoloSetup["register"]>("General");
-  const [difficulty, setDifficulty] = React.useState<SoloSetup["difficulty"]>("Beginner");
-  const [requiredCount, setRequiredCount] = React.useState<SoloSetup["requiredCount"]>(4);
-  const [targetLength, setTargetLength] = React.useState<3 | 4 | 5>(4);
+  const [register, setRegister] = useState<SoloSetup["register"]>("General");
+  const [difficulty, setDifficulty] = useState<SoloSetup["difficulty"]>("Beginner");
+  const [requiredCount, setRequiredCount] = useState<SoloSetup["requiredCount"]>(4);
+  const [targetLength, setTargetLength] = useState<3 | 4 | 5>(4);
   const title = mode === "random" ? "Random Play" : mode === "custom" ? "Custom Play" : "Endless";
   const description = mode === "random"
     ? "A new mixed-length puzzle, selected from the offline vocabulary."
