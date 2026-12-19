@@ -310,6 +310,8 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const [recoveryAdOpen, setRecoveryAdOpen] = useState(false);
   const mistakeLimit = config.mode === "campaign" ? wrongAnswerLimitForLevel(level) : Number.POSITIVE_INFINITY;
   const campaignGameOver = config.mode === "campaign" && wrongSubmissions >= mistakeLimit;
+  const campaignGameOverRef = useRef(campaignGameOver);
+  campaignGameOverRef.current = campaignGameOver;
   const coinPayout = isReplay
     ? Math.floor(economyCoinsEarned * ECONOMY_RULES.replayRewardPercent / 100)
     : economyCoinsEarned;
@@ -617,7 +619,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   }, [linkConfig?.link]);
 
   // Board locks: during battle only the player's turn accepts input; otherwise the puzzle's completion locks it.
-  const boardLocked = friend ? friend.phase !== "turn" || linkLost || (!!linkConfig && friend.active !== linkConfig.role) : battle ? !opponentReady || battle.phase !== "player-turn" : game.completed || timerLost;
+  const boardLocked = friend ? friend.phase !== "turn" || linkLost || (!!linkConfig && friend.active !== linkConfig.role) : battle ? !opponentReady || battle.phase !== "player-turn" : game.completed || timerLost || campaignGameOver;
   const shownProgress = friend ? { foundRequired: sharedFound(friend).required, foundBonus: sharedFound(friend).bonus } : battle
     ? getBattleProgress(battle)
     : { foundRequired: game.foundRequired, foundBonus: game.foundBonus };
@@ -686,7 +688,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   };
 
   const finishWord = () => {
-    if (campaignGameOver || !dragging.current || timerLostRef.current) return;
+    if (campaignGameOverRef.current || !dragging.current || timerLostRef.current) return;
     if (config.mode === "timer" && window.performance.now() >= timerDeadlineRef.current) {
       setTimerLost(true);
       dragging.current = false;
@@ -783,7 +785,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   }, [game.completed]);
 
   const beginWord = (id: string) => {
-    if (campaignGameOver) return;
+    if (campaignGameOverRef.current) return;
     if (timerLostRef.current || (config.mode === "timer" && window.performance.now() >= timerDeadlineRef.current)) {
       if (config.mode === "timer") setTimerLost(true);
       return;
