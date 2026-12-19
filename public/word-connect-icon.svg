@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1b2a55"/><stop offset="1" stop-color="#080e24"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b9"/><stop offset="1" stop-color="#e6a744"/></linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="164" fill="none" stroke="#8ea7e8" stroke-opacity=".28" stroke-width="5"/>
+  <circle cx="256" cy="256" r="126" fill="none" stroke="#e9bd70" stroke-opacity=".35" stroke-width="3" stroke-dasharray="8 12"/>
+  <path d="M256 92 388 174 388 338 256 420 124 338 124 174Z" fill="none" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round" opacity=".75"/>
+  <g fill="url(#gold)" stroke="#fff0c6" stroke-width="4" filter="url(#glow)">
+    <circle cx="256" cy="92" r="27"/><circle cx="388" cy="174" r="27"/><circle cx="388" cy="338" r="27"/>
+    <circle cx="256" cy="420" r="27"/><circle cx="124" cy="338" r="27"/><circle cx="124" cy="174" r="27"/>
+  </g>
+  <circle cx="256" cy="256" r="68" fill="#111b39" stroke="url(#gold)" stroke-width="7"/>
+  <path d="M294 216a54 54 0 1 0 0 80" fill="none" stroke="url(#gold)" stroke-width="18" stroke-linecap="round"/>
+</svg>
