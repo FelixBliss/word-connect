@@ -291,6 +291,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const [lastFound, setLastFound] = useState("");
   const [hintCount, setHintCount] = useState(0);
   const [shuffleAnimating, setShuffleAnimating] = useState(false);
+  const [shuffleOffsets, setShuffleOffsets] = useState<Record<string, { x: number; y: number }>>({});
   const [economyCoinsEarned, setEconomyCoinsEarned] = useState(0);
   const rewardedWordsRef = useRef<Set<string>>(new Set());
   const rewardAcceptedWord = (word: string, kind: "required" | "bonus") => {
@@ -859,9 +860,27 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     dragging.current = false;
     pathRef.current = [];
     setSelected([]);
-    setGame((current) => ({ ...current, tiles: shuffleTiles(current.tiles) }));
+    setGame((current) => {
+      const nextTiles = shuffleTiles(current.tiles);
+      const oldPositions = positions(current.tiles.length);
+      const nextPositions = positions(nextTiles.length);
+      const width = wheelRef.current?.clientWidth ?? 0;
+      const height = wheelRef.current?.clientHeight ?? 0;
+      const offsets: Record<string, { x: number; y: number }> = {};
+      nextTiles.forEach((tile, nextIndex) => {
+        const oldIndex = current.tiles.findIndex((item) => item.id === tile.id);
+        const oldPosition = oldPositions[oldIndex];
+        const nextPosition = nextPositions[nextIndex];
+        offsets[tile.id] = {
+          x: ((Number.parseFloat(oldPosition.left) - Number.parseFloat(nextPosition.left)) / 100) * width,
+          y: ((Number.parseFloat(oldPosition.top) - Number.parseFloat(nextPosition.top)) / 100) * height,
+        };
+      });
+      setShuffleOffsets(offsets);
+      return { ...current, tiles: nextTiles };
+    });
     setShuffleAnimating(true);
-    window.setTimeout(() => setShuffleAnimating(false), 920);
+    window.setTimeout(() => { setShuffleAnimating(false); setShuffleOffsets({}); }, 920);
     playSfx("shuffle");
     setMessage(shuffleFreeAvailable ? "Free shuffle used. Further shuffles cost 1 star." : "Wheel reshuffled for 1 star.");
   };
@@ -1001,7 +1020,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
               const pos = wheelPositions[index];
               const active = selected.includes(tile.id);
               const computerActive = battle?.phase === "computer-turn" && computerPath.includes(tile.id);
-              return <button className={"letter-tile " + (active ? "active " : "") + (computerActive ? "computer-tracing" : "")} style={{ left: pos.left, top: pos.top, "--orb-index": index, "--orb-flight-x": `${Math.cos((index / game.tiles.length) * Math.PI * 2) * 90}px`, "--orb-flight-y": `${Math.sin((index / game.tiles.length) * Math.PI * 2) * 90}px` } as CSSProperties} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
+              return <button className={"letter-tile " + (active ? "active " : "") + (computerActive ? "computer-tracing" : "")} style={{ left: pos.left, top: pos.top, "--orb-index": index, "--orb-start-x": `${shuffleOffsets[tile.id]?.x ?? 0}px`, "--orb-start-y": `${shuffleOffsets[tile.id]?.y ?? 0}px`, "--orb-flight-x": `${Math.cos((index / game.tiles.length) * Math.PI * 2) * 90}px`, "--orb-flight-y": `${Math.sin((index / game.tiles.length) * Math.PI * 2) * 90}px` } as CSSProperties} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
                 onClick={(event) => {
                   if (event.detail !== 0 || boardLocked) return;
                   const next = [...pathRef.current, tile.id];
