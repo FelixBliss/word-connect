@@ -72,7 +72,10 @@ async function copyText(value: string): Promise<boolean> {
 }
 
 function invitationUrl(entry: SavedInvitation): string {
-  const url = new URL(window.location.href);
+  // A native Android WebView must share the public web entry point, not its
+  // app-local origin (for example capacitor://localhost).
+  const publicWebUrl = import.meta.env.VITE_PUBLIC_WEB_APP_URL?.trim();
+  const url = new URL(publicWebUrl || window.location.href);
   url.search = "";
   url.hash = "";
   url.searchParams.set("friend", entry.peerId);
