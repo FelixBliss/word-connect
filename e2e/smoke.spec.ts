@@ -577,6 +577,9 @@ test("campaign Game Over charges 250 coins once and supports completed ad recove
   // A replay is a new run and restores its one-time recovery allowance.
   await gameOver.getByRole("button", { name: "REPLAY LEVEL" }).click();
   await expect(gameOver).toHaveCount(0);
+  const beforeReplayMistake = await page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins);
+  await submit(invalidPath!);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins)).toBe(beforeReplayMistake);
   await repeatUntilGameOver();
   const beforeAd = await page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins);
   await gameOver.getByRole("button", { name: "WATCH REWARD AD" }).click();
