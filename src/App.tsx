@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { ModesScreen } from "./screens/ModesScreen";
+import { SoloModesScreen, SoloSetupScreen, type SoloActivity, type SoloSetup } from "./screens/SoloModesScreen";
 import { LevelsScreen } from "./screens/LevelsScreen";
 import { FoundWordsScreen, type FoundWordEntry } from "./screens/FoundWordsScreen";
 import { missionDone, missionFor, progressFrom } from "./features/daily/missions";
@@ -28,7 +29,8 @@ function lastSevenDays(completed: string[], today: string) {
   });
 }
 import { createGame, submitTilePath, updateTilePath, type GameState } from "./game/engine";
-import { createCampaignPuzzle } from "./features/puzzle/generator";
+import { createCampaignPuzzle, createPuzzle } from "./features/puzzle/generator";
+import { endlessDifficultyForRound } from "./features/modes/soloModes";
 import { levelSpec } from "./features/modes/levels";
 import { shuffleTiles } from "./features/puzzle/shuffle";
 import { closeBattleTurn, createBattle, getBattleProgress, submitBattleWord, turnMilliseconds, type BattleState, type BattleTurnSeconds } from "./features/battle/battle";
@@ -52,11 +54,11 @@ import { playSfx, setSfxEnabled, sfxEnabled } from "./audio/sfx";
 import { musicEnabled, setMusicEnabled, startMusic } from "./audio/music";
 import { currentStreak, recordFoundWords, parseSave, recordDailyCompletion, campaignLevelAfterZeroStarUnlock, recordLevelCompletion, rateLevelPerformance, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
 
-type PlayMode = "campaign" | "daily" | "computer" | "friend" | "link" | "timer";
+type PlayMode = "campaign" | "daily" | "computer" | "friend" | "link" | "timer" | "random" | "custom" | "endless";
 type FriendConfig = FriendSettings & { puzzle?: PuzzleDefinition };
 type BattleConfig = { difficulty: ComputerDifficulty; turnSeconds: BattleTurnSeconds };
-type GameConfig = { mode: PlayMode; battle?: BattleConfig; friend?: FriendConfig; link?: LinkConfig; level?: number; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5 | 6; requiredCount?: 3 | 4 | 5 | 6 | 7 };
-type HomePanel = "modes" | "battle" | "friend" | "link" | "levels" | "words" | "daily" | "rewards" | "store" | "settings" | null;
+type GameConfig = { mode: PlayMode; battle?: BattleConfig; friend?: FriendConfig; link?: LinkConfig; level?: number; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5 | 6; requiredCount?: 3 | 4 | 5 | 6 | 7; seed?: number; endlessRound?: number; puzzle?: PuzzleDefinition };
+type HomePanel = "modes" | "solo" | "solo-setup" | "battle" | "friend" | "link" | "levels" | "words" | "daily" | "rewards" | "store" | "settings" | null;
 const wordIndex = buildVocabularyIndex(vocabulary);
 
 function loadSave(): SaveData {
@@ -114,7 +116,26 @@ function friendPuzzle(requiredCount: FriendRequiredCount, excludeLevel?: number)
   return { ...soloQuestion, requiredWords, bonusWords, friendMode: true };
 }
 
+function soloPuzzleFor(config: GameConfig, round = 1): PuzzleDefinition {
+  const mode = config.mode;
+  const difficulty = mode === "endless"
+    ? endlessDifficultyForRound(round, config.difficulty ?? "Beginner")
+    : config.difficulty ?? "Beginner";
+  const seed = mode === "endless"
+    ? hashSeed(String(config.seed ?? 0) + ":endless:" + round)
+    : config.seed ?? hashSeed(String(Date.now()) + ":" + String(Math.random()));
+  return createPuzzle({
+    ...(mode === "custom" ? { targetLength: config.length ?? 4 } : {}),
+    register: config.register ?? "General",
+    difficulty,
+    requiredCount: config.requiredCount ?? 4,
+    seed,
+  });
+}
+
 function puzzleFor(config: GameConfig, level: number) {
+  if (config.puzzle) return config.puzzle;
+  if (config.mode === "random" || config.mode === "custom" || config.mode === "endless") return soloPuzzleFor(config, config.endlessRound ?? 1);
   if (config.mode === "friend") return config.friend?.puzzle ?? friendPuzzle(config.friend?.requiredCount ?? 4);
   if (config.mode === "link") return config.link?.puzzle ?? friendPuzzle(4);
   if (config.mode === "computer") {
@@ -135,6 +156,8 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
   const todaysMission = missionFor(todayUtc());
   const [panel, setPanel] = useState<HomePanel>(initialPeerId ? "link" : openLevelsOnMount ? "levels" : null);
   const [friendError, setFriendError] = useState<string | null>(null);
+  const [soloSetupMode, setSoloSetupMode] = useState<SoloActivity>("random");
+  const [soloSetupError, setSoloSetupError] = useState<string | null>(null);
   const [levelSelectionMode, setLevelSelectionMode] = useState<"campaign" | "timer">(initialLevelMode);
   const [heroSelection, setHeroSelection] = useState<number[]>([]);
   const heroSelectionRef = useRef<number[]>([]);
@@ -184,6 +207,17 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
   const heroLine = heroSelection.map((index) => nodes[index]).filter(Boolean);
   const closePanel = () => setPanel(null);
   const start = (config: GameConfig) => { playSfx("start"); startMusic(); closePanel(); onPlay(config); };
+  const startSoloActivity = (setup: SoloSetup) => {
+    const seed = hashSeed(String(Date.now()) + ":" + String(Math.random()));
+    const nextConfig: GameConfig = { ...setup, seed, ...(setup.mode === "endless" ? { endlessRound: 1 } : {}) };
+    try {
+      const puzzle = soloPuzzleFor(nextConfig, 1);
+      setSoloSetupError(null);
+      start({ ...nextConfig, puzzle });
+    } catch {
+      setSoloSetupError("We couldn't build a valid puzzle with those filters. Try a lower answer count or another register/difficulty.");
+    }
+  };
 
   return (
     <main className="home-shell" data-cosmetic={economy.equippedCosmetic}>
@@ -221,7 +255,9 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
         </nav>
       </section>
       <HouseBanner placement="home" onAction={() => setPanel("daily")} />
-      {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={80} onBack={closePanel} onSelect={(mode) => { if (mode === "play-with-computer") { setPanel("battle"); return; } if (mode === "play-with-friend") { setPanel("friend"); return; } if (mode === "friend-link") { setPanel("link"); return; } setLevelSelectionMode(mode === "solo" ? "campaign" : "timer"); setPanel("levels"); }} /></div>
+      {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={80} onBack={closePanel} onSelect={(mode) => { if (mode === "play-with-computer") { setPanel("battle"); return; } if (mode === "play-with-friend") { setPanel("friend"); return; } if (mode === "friend-link") { setPanel("link"); return; } if (mode === "solo") { setPanel("solo"); return; } setLevelSelectionMode("timer"); setPanel("levels"); }} /></div>
+        : panel === "solo" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose Solo mode"><SoloModesScreen onBack={() => setPanel("modes")} onCampaign={() => { setLevelSelectionMode("campaign"); setPanel("levels"); }} onActivity={(activity) => { setSoloSetupMode(activity); setSoloSetupError(null); setPanel("solo-setup"); }} /></div>
+        : panel === "solo-setup" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Solo puzzle setup"><SoloSetupScreen mode={soloSetupMode} error={soloSetupError} onBack={() => setPanel("solo")} onStart={startSoloActivity} /></div>
         : panel === "link" ? null
         : panel === "friend" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Play with friend setup"><FriendSetupScreen onBack={() => setPanel("modes")} error={friendError} onStart={(settings) => {
           // Build the puzzle before starting, so a failed build shows a message here instead of crashing the arena.
@@ -1293,7 +1329,7 @@ export default function App() {
     onClaimDailyLogin={() => { const result = claimDailyLogin(economy, todayUtc()); if (result.ok) setEconomy(result.state); return result; }}
   /></>;
   const activeLevel = config.mode === "campaign" || config.mode === "timer" ? (config.level ?? save.campaignLevel) : 1;
-  return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel + "-" + rematchCount} isReplay={(config.mode === "campaign" || config.mode === "timer") && save.levelStars[String(activeLevel)] !== undefined} onRematch={rematch} onRemoteRematch={applyRemoteRematch} config={config} level={activeLevel} initialTimerSeconds={config.mode === "timer" ? timerRemaining : undefined} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onHome={() => { const returnToMap = config.mode === "campaign" || config.mode === "timer"; setReturnToLevels(returnToMap); if (returnToMap) setReturnToLevelsMode(config.mode as "campaign" | "timer"); setConfig(null); }} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}
+  return <>{toastEl}<GameScreen key={config.mode + "-" + activeLevel + "-" + (config.endlessRound ?? 0) + "-" + (config.puzzle?.id ?? "") + "-" + rematchCount} isReplay={(config.mode === "campaign" || config.mode === "timer") && save.levelStars[String(activeLevel)] !== undefined} onRematch={rematch} onRemoteRematch={applyRemoteRematch} config={config} level={activeLevel} initialTimerSeconds={config.mode === "timer" ? timerRemaining : undefined} onTimerComplete={completeTimer} credits={save.credits} onCredits={(delta) => setSave((current) => changeCredits(current, delta))} onAbandon={() => setSave((current) => ({ ...current, winRun: 0 }))} onHome={() => { const returnToMap = config.mode === "campaign" || config.mode === "timer"; setReturnToLevels(returnToMap); if (returnToMap) setReturnToLevelsMode(config.mode as "campaign" | "timer"); setConfig(null); }} onLevelComplete={completeLevel} onDailyComplete={completeDaily} onWordFound={(word) => setSave((current) => recordFoundWords(current, [word]))}
     claimedRewardIds={economy.claimedRewardIds}
     onEconomyWord={(kind, rewardId) => setEconomy((current) => awardWordCoinsOnce(current, rewardId, kind))}
     onZeroStarUnlock={unlockZeroStarLevel}
