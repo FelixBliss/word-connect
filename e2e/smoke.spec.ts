@@ -20,6 +20,7 @@ async function openModes(page: import("@playwright/test").Page) {
 async function openCampaign(page: import("@playwright/test").Page) {
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
+  await page.getByRole("button", { name: /^Campaign/i }).click();
   // The saved campaign may be beyond level 1; select the currently unlocked level.
   await page.getByRole("button", { name: /^Level \d+, current campaign level$/i }).click();
 }
@@ -27,6 +28,7 @@ async function openCampaign(page: import("@playwright/test").Page) {
 async function openSpecificLevel(page: import("@playwright/test").Page, level: number) {
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
+  await page.getByRole("button", { name: /^Campaign/i }).click();
   await page.getByRole("button", { name: new RegExp("^Level " + level + ", unlocked for testing$", "i") }).click();
 }
 
@@ -131,6 +133,7 @@ test("opens the real Word Connect campaign from the home screen", async ({ page 
   await expect(page.getByRole("button", { name: /play game/i })).toBeVisible();
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
+  await page.getByRole("button", { name: /^Campaign/i }).click();
   await page.getByRole("button", { name: /level 1, current campaign level/i }).click();
   await expect(page.locator(".game-layout")).toBeVisible();
   await expect(page.locator(".progress-card")).toBeVisible();
@@ -153,6 +156,7 @@ test("opens representative levels from all three early chapters for testing", as
   await page.goto("/");
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
+  await page.getByRole("button", { name: /^Campaign/i }).click();
   await expect(page.locator(".level-node")).toHaveCount(80);
   await page.getByRole("button", { name: /^Level 20, unlocked for testing$/i }).click();
   await expect(page.locator(".letter-tile")).toHaveCount(4);
@@ -176,6 +180,38 @@ test("arena header opens the same sound settings as home and the board has no in
   await expect(page.getByText("Music")).toBeVisible();
   await page.getByRole("button", { name: "Close" }).click();
   await expect(page.locator(".home-modal")).toHaveCount(0);
+});
+
+test("opens Random, Custom and Endless Solo puzzle flows", async ({ page }) => {
+  await page.goto("/");
+  await openModes(page);
+  await page.getByRole("button", { name: /solo/i }).click();
+
+  await page.getByRole("button", { name: /^Random Play/i }).click();
+  await expect(page.getByRole("heading", { name: "Random Play" })).toBeVisible();
+  await page.getByLabel("Required answers").selectOption("4");
+  await page.getByRole("button", { name: /START PUZZLE/i }).click();
+  await expect(page.locator(".arena-title")).toHaveText("RANDOM PLAY");
+  await expect(page.locator(".progress-copy strong")).toHaveText("0/4");
+  await page.getByRole("button", { name: /back to home/i }).click();
+
+  await openModes(page);
+  await page.getByRole("button", { name: /solo/i }).click();
+  await page.getByRole("button", { name: /^Custom Play/i }).click();
+  await page.getByLabel("Target answer length").selectOption("3");
+  await page.getByLabel("Required answers").selectOption("3");
+  await page.getByRole("button", { name: /START PUZZLE/i }).click();
+  await expect(page.locator(".arena-title")).toHaveText("CUSTOM PLAY");
+  await expect(page.locator(".progress-copy strong")).toHaveText("0/3");
+  await expect(page.locator(".word-slot")).toHaveCount(3);
+  await page.getByRole("button", { name: /back to home/i }).click();
+
+  await openModes(page);
+  await page.getByRole("button", { name: /solo/i }).click();
+  await page.getByRole("button", { name: /^Endless/i }).click();
+  await page.getByRole("button", { name: /START ENDLESS/i }).click();
+  await expect(page.locator(".arena-title")).toHaveText("ENDLESS · ROUND 1");
+  await expect(page.locator(".progress-copy strong")).toHaveText("0/4");
 });
 
 test("letter-wheel drag submits a word and updates live feedback", async ({ page }) => {
@@ -252,6 +288,7 @@ test("opens a campaign solo level with a valid required-word set", async ({ page
   await page.getByRole("button", { name: /back to home/i }).click();
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
+  await page.getByRole("button", { name: /^Campaign/i }).click();
   await page.getByRole("button", { name: /level 1, current campaign level/i }).click();
   await expect(page.locator(".progress-copy strong")).toHaveText(/^0\/[2-7]$/);
 });
@@ -468,6 +505,7 @@ test("Timer reuses the exact same campaign question as Solo", async ({ page }) =
   await page.goto("/");
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
+  await page.getByRole("button", { name: /^Campaign/i }).click();
   await page.getByRole("button", { name: /^Level 21,/i }).click();
   const soloPuzzleId = await page.locator(".game-layout").getAttribute("data-puzzle-id");
   expect(soloPuzzleId).toBe("campaign-21");
@@ -791,6 +829,7 @@ test("campaign level page groups all 80 levels into the four planetary chapters"
   await page.goto("/");
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
+  await page.getByRole("button", { name: /^Campaign/i }).click();
 
   await expect(page.getByRole("heading", { name: "Choose your planet" })).toBeVisible();
   for (const [planet, start, end] of [
