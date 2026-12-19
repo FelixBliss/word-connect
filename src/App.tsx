@@ -32,7 +32,7 @@ import { createCampaignPuzzle } from "./features/puzzle/generator";
 import { levelSpec, wrongAnswerLimitForLevel } from "./features/modes/levels";
 import { shuffleTiles } from "./features/puzzle/shuffle";
 import { closeBattleTurn, createBattle, getBattleProgress, submitBattleWord, turnMilliseconds, type BattleState, type BattleTurnSeconds } from "./features/battle/battle";
-import { advanceComputerTurnSearch, COMPUTER_PROFILES, createComputerTurnPlan, createComputerTurnSearch, getComputerCampaignLevel, type ComputerDifficulty } from "./features/battle/computer";
+import { chooseComputerWord, COMPUTER_PROFILES, getComputerCampaignLevel, type ComputerDifficulty } from "./features/battle/computer";
 import { BattleResult, BattleSetupScreen, MatchResult } from "./screens/BattleScreens";
 import { FriendSetupScreen, PassDeviceOverlay, type FriendSettings } from "./screens/FriendScreens";
 import { FriendLinkScreen, type LinkConfig } from "./screens/FriendLinkScreens";
@@ -371,7 +371,6 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const battleConfig = config.mode === "computer" ? config.battle ?? null : null;
   const battleTurnMs = battleConfig ? turnMilliseconds(battleConfig.turnSeconds) : 0;
   const [battle, setBattle] = useState<BattleState | null>(() => battleConfig ? createBattle(puzzle, battleConfig.turnSeconds) : null);
-  const computerMatchSeedRef = useRef((Math.random() * 0xffffffff) >>> 0);
   const battleRef = useRef(battle);
   const playerTurnStartRef = useRef(window.performance.now());
   const computerTurnStartRef = useRef(0);
@@ -436,14 +435,11 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   }, [battlePhase, battleTurnMs, !!battleConfig, opponentReady]);
   useEffect(() => {
     if (!battleConfig || battlePhase !== "computer-turn") return;
-    // Search only puzzle data, in small slices that yield to rendering between batches.
-    const currentBattle = battleRef.current;
-    const claimedWords = currentBattle ? [...currentBattle.claimedRequired, ...currentBattle.claimedBonus] : [];
-    const search = createComputerTurnSearch(puzzle, battleConfig.difficulty, battleConfig.turnSeconds, computerMatchSeedRef.current, claimedWords);
+    const profile = COMPUTER_PROFILES[battleConfig.difficulty];
+    const turnMs = turnMilliseconds(battleConfig.turnSeconds);
     const timers: number[] = [];
-    let searchTimer = 0;
     let cancelled = false;
-    setMessage(COMPUTER_PROFILES[battleConfig.difficulty].label + " computer is thinking…");
+    setMessage(profile.label + " computer is thinking…");
 
     const closeAtDeadline = window.setTimeout(() => {
       const current = battleRef.current;
@@ -451,66 +447,61 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         commitBattle(closeBattleTurn(current));
         setMessage("Computer's time is up. Your turn.");
       }
-    }, turnMilliseconds(battleConfig.turnSeconds));
+    }, turnMs);
     timers.push(closeAtDeadline);
 
-    const searchSlice = () => {
+    // The word is chosen when the computer is ready to play, from the words still unclaimed at that moment,
+    // so it never replays an answer the player has already claimed and never waits on a stale plan.
+    const [openMin, openMax] = profile.openingMs;
+    const delay = Math.round(openMin + Math.random() * (openMax - openMin));
+    timers.push(window.setTimeout(() => {
       if (cancelled) return;
       const current = battleRef.current;
       if (!current || current.phase !== "computer-turn") return;
-      const elapsed = window.performance.now() - computerTurnStartRef.current;
-      if (elapsed >= turnMilliseconds(battleConfig.turnSeconds)) return;
-
-      const complete = advanceComputerTurnSearch(search, 1, elapsed);
-      if (!complete) {
-        searchTimer = window.setTimeout(searchSlice, search.profile.searchPauseMs);
+      const claimed = [...current.claimedRequired, ...current.claimedBonus];
+      const word = chooseComputerWord(puzzle, battleConfig.difficulty, claimed, Math.random);
+      if (word === null) {
+        // Nothing legal to play this turn: pass now instead of sitting through the timer.
+        commitBattle(closeBattleTurn(current));
+        setMessage("Computer passed. Your turn.");
         return;
       }
-
-      const plan = createComputerTurnPlan(search, elapsed);
-      const active = battleRef.current;
-      const nextComputerStep = plan.find((candidate) =>
-        !active?.claimedRequired.includes(candidate.word) &&
-        !active?.claimedBonus.includes(candidate.word)
-      );
-      setComputerPath([]);
-      for (const computerStep of nextComputerStep ? [nextComputerStep] : []) {
-        timers.push(window.setTimeout(() => {
-          const active = battleRef.current;
-          if (!active || active.phase !== "computer-turn") return;
-          // Trace the actual wheel tiles in word order before submitting, just as a human drag does.
-          const available = [...gameRef.current.tiles];
-          const tilePath = [...computerStep.word].map((letter) => {
-            const index = available.findIndex((tile) => tile.letter === letter);
-            return index < 0 ? null : available.splice(index, 1)[0].id;
-          }).filter((id): id is string => id !== null);
-          if (tilePath.length !== computerStep.word.length) return;
-          tilePath.forEach((_, index) => {
-            timers.push(window.setTimeout(() => {
-              if (battleRef.current?.phase === "computer-turn") setComputerPath(tilePath.slice(0, index + 1));
-            }, index * 145));
-          });
-          timers.push(window.setTimeout(() => {
-            const current = battleRef.current;
-            if (!current || current.phase !== "computer-turn") return;
-            const turnElapsed = window.performance.now() - computerTurnStartRef.current;
-            const submission = submitBattleWord(current, "computer", computerStep.word, turnElapsed);
-            if (submission.submission.status === "accepted") {
-              commitBattle(submission.state);
-              setMessage(submission.state.phase === "finished"
-                ? "Computer found " + computerStep.word + ". Match complete."
-                : "Computer found " + computerStep.word + ". Your turn.");
-            }
-            timers.push(window.setTimeout(() => setComputerPath([]), 520));
-          }, tilePath.length * 145 + 100));
-        }, Math.max(0, computerStep.atMs - elapsed)));
+      // Trace the actual wheel tiles in word order before submitting, just as a human drag does.
+      const available = [...gameRef.current.tiles];
+      const tilePath = [...word].map((letter) => {
+        const index = available.findIndex((tile) => tile.letter === letter);
+        return index < 0 ? null : available.splice(index, 1)[0].id;
+      }).filter((id): id is string => id !== null);
+      if (tilePath.length !== word.length) {
+        commitBattle(closeBattleTurn(current));
+        return;
       }
-    };
+      setComputerPath([]);
+      tilePath.forEach((_, index) => {
+        timers.push(window.setTimeout(() => {
+          if (battleRef.current?.phase === "computer-turn") setComputerPath(tilePath.slice(0, index + 1));
+        }, index * 145));
+      });
+      timers.push(window.setTimeout(() => {
+        const latest = battleRef.current;
+        if (!latest || latest.phase !== "computer-turn") return;
+        const turnElapsed = window.performance.now() - computerTurnStartRef.current;
+        const submission = submitBattleWord(latest, "computer", word, turnElapsed);
+        if (submission.submission.status === "accepted") {
+          commitBattle(submission.state);
+          setMessage(submission.state.phase === "finished"
+            ? "Computer found " + word + ". Match complete."
+            : "Computer found " + word + ". Your turn.");
+        } else {
+          commitBattle(closeBattleTurn(latest));
+          setMessage("Computer passed. Your turn.");
+        }
+        timers.push(window.setTimeout(() => setComputerPath([]), 520));
+      }, tilePath.length * 145 + 100));
+    }, delay));
 
-    searchTimer = window.setTimeout(searchSlice, 0);
     return () => {
       cancelled = true;
-      window.clearTimeout(searchTimer);
       timers.forEach((timer) => window.clearTimeout(timer));
     };
     // The effect runs once per computer turn; commitBattle only touches refs and setState.
