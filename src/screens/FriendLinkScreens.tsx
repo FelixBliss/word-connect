@@ -201,7 +201,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
                 room,
                 entryName: entry.entryName,
                 ...(state ? { initialMatch: state } : {}),
-                onSnapshot: (snapshot) => saveHostSnapshot(entry.peerId, snapshot),
+                onSnapshot: (snapshot) => { saveHostSnapshot(entry.peerId, snapshot); setInvitations((current) => current.map((item) => item.peerId === entry.peerId ? { ...item, snapshot } : item)); },
                 endSession: () => removeSavedInvitation(entry.peerId),
               });
             } catch (failure) {
