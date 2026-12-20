@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import "./battle.css";
 import type { PuzzleDefinition } from "../features/vocabulary/types";
-import { DEFAULT_FRIEND_REQUIRED_COUNT, FRIEND_REQUIRED_OPTIONS, FRIEND_TURN_OPTIONS, type FriendRequiredCount, type FriendTurnSeconds, type FriendTurnSettings } from "../features/friend/friendMatch";
+import { DEFAULT_FRIEND_REQUIRED_COUNT, FRIEND_REQUIRED_OPTIONS, FRIEND_TURN_OPTIONS, type FriendMatch, type FriendRequiredCount, type FriendTurnSeconds, type FriendTurnSettings } from "../features/friend/friendMatch";
 import { FriendLink, FriendRoom } from "../features/friend/link/friendLink";
-import type { FriendMatch } from "../features/friend/friendMatch";
 
 export type LinkConfig = {
   link: FriendLink;
@@ -181,7 +180,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
             try {
               await link.waitForOpen();
               const hello = await link.waitForMessage("hello", 30000);
-              const state = entry.snapshot;
+              const state = readInvitations().find((saved) => saved.peerId === entry.peerId)?.snapshot;
               const puzzle = state?.puzzle ?? makePuzzleRef.current(entry.requiredCount);
               const names: [string, string] = state
                 ? [state.players[0].name, state.players[1].name]
