@@ -124,17 +124,17 @@ The product must feel like a finished mobile game, not a generic educational app
 - Search is bounded and does not freeze the UI or delay the player's turn.
 - Tests cover 10- and 15-second settings, alternating turns, timeout boundaries, global duplicates, match completion, ties and all difficulty profiles.
 
-### 5.6 Friend Link — cross-platform persistent rooms
+### 5.6 Friend Link — PeerJS with local match recovery
 
-- Friend Link uses named invitations backed by a persistent room service, not a host-owned browser process. The host sets both players' turn lengths and the required-word count; guests enter only their own player name and cannot override host settings.
-- A single room service/API is shared by the Android app, iPhone web client, desktop web client and any future native iOS app. Platform-specific app links are only invitation entry points; room identity and match state are platform-independent.
-- Android shares an HTTPS invitation link. Android App Links open the installed Android app when configured; iPhone and desktop open the responsive web game. A short room code is also available for manual entry. No iOS installation is required to join.
-- The room service persists room identity, player roles, invitation settings, match puzzle, claimed answers, scores, turn and match lifecycle. A guest may join while the host is offline and sees a waiting-for-host state. Returning players reconnect to the same room and match.
-- Backgrounding, refreshing, changing apps or temporarily losing connectivity must not end a room. Use presence/heartbeat and a reconnect grace period; preserve match state and restore the active session. Voice media may need renegotiation after a device resumes.
-- Both players can request a synchronized skip to another approved Solo campaign question. A rematch selects a new question without closing the room. Only the explicit End Game / End Invitation action terminates the relevant session; guest departure must not delete the host's invitation.
-- Every Friend Link match reuses an approved Solo campaign question, keeps the six-letter wheel maximum, and sends identical puzzle and settings to both players.
-- Keep the room service behind a platform-independent client interface. Cloudflare Durable Objects are the current deployment candidate; do not couple game rules or the Android/iOS clients to Cloudflare-specific APIs.
-- Core single-player play remains offline and must not depend on this service. Challenge Creator remains a later feature.
+- Friend Link uses named invitations hosted through the existing PeerJS peer connection. The host configures both players' turn lengths and required-word count; guests enter only their own player name.
+- Android shares the same HTTPS invitation URL used by the web game. iPhone Safari and desktop browsers can open the responsive web game; no separate iOS installation is required.
+- Gameplay messages and voice calls continue to use the existing direct PeerJS/WebRTC connection. Do not introduce Cloudflare Durable Objects, a new Worker room backend, Supabase or mandatory accounts for this feature.
+- Save the latest confirmed match snapshot locally on both devices: puzzle, player names, turn settings, scores, claimed required/bonus words, active player, phase and result. Save after every accepted word, timeout, handoff and rematch.
+- Preserve the guest invitation URL while a match is active so a refreshed guest can reopen the invitation. Persist the host invitation and its last known match snapshot so the host can restore the same PeerJS ID after a refresh.
+- On reconnection, the host sends its latest saved snapshot to the guest. Resume the same puzzle and scores rather than silently generating a new question. The most recently synchronized state is the recovery point; unsent actions may not be recoverable.
+- Provide a clear reconnect action and explain that PeerJS rooms depend on a temporary direct connection. Long interruptions, host offline time or expired PeerJS signalling sessions may require both players to reopen the invitation and reconnect while the host is online. Do not promise that a guest can join while the host is offline.
+- A rematch selects another approved Solo campaign question without ending the saved invitation. Only explicit End Game / End Invitation closes the active connection and removes the relevant local session.
+- Keep voice media separate from saved match state. A voice call may need to be started again after reconnection.
 - Do not show unavailable modes as active or playable.
 
 ## 6. Differentiating player experiences
