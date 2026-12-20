@@ -1219,6 +1219,10 @@ export default function App() {
     setRematchCount((count) => count + 1);
   };
   const startGame = (next: GameConfig) => {
+    if (next.mode === "link") {
+      setFriendPeerId(null);
+      setFriendEntryName("");
+    }
     setReturnToLevels(false);
     setReturnToLevelsMode("campaign");
     setTimerRemaining(undefined);
