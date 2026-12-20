@@ -79,6 +79,7 @@ export function parseLinkMessage(raw: unknown): LinkMessage | null {
       const turns = raw.turnSeconds;
       const names = raw.names;
       if (!isPuzzleShape(raw.puzzle)) return null;
+      const matchPuzzle = raw.puzzle;
       if (!Array.isArray(turns) || turns.length !== 2 || !turns.every((seconds) => seconds === 10 || seconds === 15)) return null;
       if (!Array.isArray(names) || names.length !== 2 || !names.every((name) => typeof name === "string" && name.length <= MAX_NAME)) return null;
       if (![2, 4, 6].includes(raw.requiredCount as number)) return null;
