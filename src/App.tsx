@@ -520,7 +520,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   // Each player's timer is independent; the active player's limit controls this turn.
   const friendTurnMs = friend ? friendTurnMilliseconds(friend.turnSeconds[friend.active]) : 0;
   const friendRef = useRef(friend);
-  const friendTurnStartRef = useRef(0);
+  const friendTurnStartRef = useRef(friend?.phase === "turn" ? window.performance.now() : 0);
   const commitFriend = (next: FriendMatch) => {
     const previous = friendRef.current;
     if (previous && previous.phase !== "turn" && next.phase === "turn") friendTurnStartRef.current = window.performance.now();
