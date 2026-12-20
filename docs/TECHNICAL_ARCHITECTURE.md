@@ -79,16 +79,11 @@ Target smooth interaction on mid-range Android phones. Keep animations short and
 Type checking, linting and production build pass. Unit tests cover vocabulary normalization, filters, seeded selection, tile-multiset construction, required/bonus classification, duplicate prevention, scoring, completion when the final required answer is found, and the invariant that bonus discoveries never complete a puzzle. Playwright covers setup, wheel input, required and bonus words, invalid/duplicate submissions, hints, persistence, campaign level unlocking, endless-run advancement, deterministic daily challenge and responsive layouts. Unit tests verify bonus words never unlock campaign levels, seeded endless sequences are reproducible, and a daily puzzle is stable for a given UTC date and algorithm version. PRs include test evidence and changed-file summaries.
 
 
-## Cross-platform Friend Link service
+## Friend Link recovery (PeerJS)
 
-Friend Link is an explicitly approved online feature and is separate from offline single-player gameplay.
-
-- Keep a platform-neutral `FriendRoomService` boundary. Web, Android and future iOS clients use HTTPS for room creation/status/termination and WebSockets for live room events.
-- Use server-side durable room storage for invitation settings, player reconnect credentials, presence, current puzzle and a versioned match snapshot/event log. Never use browser LocalStorage as the source of truth for a multiplayer room.
-- Room invitations contain a non-secret room code only. Host and guest reconnect credentials are stored locally and sent as the first authenticated WebSocket frame, never as URL query parameters.
-- The server reports host/guest presence and allows a guest to wait while the host is offline. Reconnect restores the same match rather than creating a new puzzle.
-- Use Android App Links as an optional wrapper around the same HTTPS invitation. An iPhone without the app opens the responsive web game. A short room code is the fallback when app links cannot open.
-- Keep voice media separate from room persistence. WebRTC audio can be re-established after a background/foreground transition; room presence and match state must survive it.
-- Cloudflare Durable Objects are an implementation candidate, not part of the public client contract. Keep provider bindings inside the Worker adapter so the room service can migrate without rewriting game clients.
-- Configure allowed web origins explicitly, never expose host credentials in invite links, validate all room events, bound payload sizes, and authorize host-only termination.
-- Core solo gameplay must continue to work when the room service is unavailable or the device is offline.
+- Keep the existing PeerJS signalling and direct WebRTC data/voice connections; do not add a Durable Object, Worker room backend or separate authentication provider.
+- Persist the latest confirmed FriendMatch snapshot in local storage on both devices, including puzzle, players, scores, claimed words, turn and phase.
+- Persist the host invitation and last snapshot so the host can restore its PeerJS identity after a page refresh. Keep the guest invitation URL available during a match so the guest can reconnect.
+- On reconnect, the host sends its saved snapshot to the guest. Treat this as best-effort recovery: actions not yet synchronized before disconnection can be lost.
+- PeerJS rooms are temporary direct connections. The host must be online to accept a guest; a prolonged interruption or expired peer session may require reopening the invitation and reconnecting. Never imply server-side room persistence or guaranteed availability while the host is offline.
+- Voice calls remain separate from match snapshots and may need to be re-established after reconnection.
