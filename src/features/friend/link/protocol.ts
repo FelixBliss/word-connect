@@ -82,11 +82,11 @@ export function parseLinkMessage(raw: unknown): LinkMessage | null {
       if (!Array.isArray(turns) || turns.length !== 2 || !turns.every((seconds) => seconds === 10 || seconds === 15)) return null;
       if (!Array.isArray(names) || names.length !== 2 || !names.every((name) => typeof name === "string" && name.length <= MAX_NAME)) return null;
       if (![2, 4, 6].includes(raw.requiredCount as number)) return null;
-      if (raw.requiredCount !== raw.puzzle.requiredWords.length) return null;
+      if (raw.requiredCount !== matchPuzzle.requiredWords.length) return null;
       let state: FriendMatch | undefined;
       if (raw.state !== undefined) {
         const candidate = raw.state as Record<string, unknown>;
-        if (!isRecord(candidate) || !isPuzzleShape(candidate.puzzle) || candidate.puzzle.id !== raw.puzzle.id
+        if (!isRecord(candidate) || !isPuzzleShape(candidate.puzzle) || candidate.puzzle.id !== matchPuzzle.id
           || !Array.isArray(candidate.turnSeconds) || candidate.turnSeconds.length !== 2
           || !candidate.turnSeconds.every((seconds) => seconds === 10 || seconds === 15)
           || !["handoff", "turn", "finished"].includes(candidate.phase as string)
@@ -97,8 +97,8 @@ export function parseLinkMessage(raw: unknown): LinkMessage | null {
           && typeof player.name === "string" && player.name.length <= MAX_NAME
           && typeof player.score === "number" && Number.isFinite(player.score) && player.score >= 0
           && isWordList(player.foundRequired, 6) && isWordList(player.foundBonus, MAX_BONUS_WORDS)
-          && player.foundRequired.every((word) => raw.puzzle.requiredWords.includes(word))
-          && player.foundBonus.every((word) => raw.puzzle.bonusWords.includes(word));
+          && player.foundRequired.every((word) => matchPuzzle.requiredWords.includes(word))
+          && player.foundBonus.every((word) => matchPuzzle.bonusWords.includes(word));
         if (!players.every(validPlayer)) return null;
         const allWords = players.flatMap((player) => {
           const value = player as { foundRequired: string[]; foundBonus: string[] };
@@ -110,7 +110,7 @@ export function parseLinkMessage(raw: unknown): LinkMessage | null {
       }
       return {
         t: "match",
-        puzzle: raw.puzzle,
+        puzzle: matchPuzzle,
         turnSeconds: [turns[0], turns[1]],
         names: [names[0], names[1]],
         requiredCount: raw.requiredCount as FriendRequiredCount,
