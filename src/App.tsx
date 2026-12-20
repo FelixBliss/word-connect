@@ -341,7 +341,11 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     const sent = linkConfig.link.send({ t: "end" });
     const finish = () => {
       linkConfig.link.close();
-      if (linkConfig.role === 0) linkConfig.endSession?.();
+      linkConfig.endSession?.();
+      const url = new URL(window.location.href);
+      url.searchParams.delete("friend");
+      url.searchParams.delete("entry");
+      window.history.replaceState({}, "", url.toString());
       onHome();
     };
     // Give the explicit end message a moment to leave the data channel before closing it.
@@ -512,7 +516,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const linkConfig = config.mode === "link" ? config.link ?? null : null;
   const friendConfig: FriendConfig | null = config.mode === "friend" ? config.friend ?? null : linkConfig ? { turnSeconds: linkConfig.turnSeconds, requiredCount: linkConfig.requiredCount, names: linkConfig.names, puzzle: linkConfig.puzzle } : null;
   const [linkLost, setLinkLost] = useState(false);
-  const [friend, setFriend] = useState<FriendMatch | null>(() => friendConfig ? createFriendMatch(puzzle, friendConfig.turnSeconds, friendConfig.names) : null);
+  const [friend, setFriend] = useState<FriendMatch | null>(() => friendConfig ? (linkConfig?.initialMatch ?? createFriendMatch(puzzle, friendConfig.turnSeconds, friendConfig.names)) : null);
   // Each player's timer is independent; the active player's limit controls this turn.
   const friendTurnMs = friend ? friendTurnMilliseconds(friend.turnSeconds[friend.active]) : 0;
   const friendRef = useRef(friend);
@@ -522,8 +526,12 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     if (previous && previous.phase !== "turn" && next.phase === "turn") friendTurnStartRef.current = window.performance.now();
     friendRef.current = next;
     setFriend(next);
+    linkConfig?.onSnapshot?.(next);
   };
   const friendPhase = friend?.phase;
+  useEffect(() => {
+    if (linkConfig && friend) linkConfig.onSnapshot?.(friend);
+  }, [linkConfig?.onSnapshot, friend]);
   const friendInputOpen = () => {
     const current = friendRef.current;
     return !!current && current.phase === "turn" && !linkLost && (!linkConfig || current.active === linkConfig.role)
@@ -568,6 +576,11 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       if (message.t === "end") {
         linkConfig.link.close();
         linkConfig.room?.release();
+        linkConfig.endSession?.();
+        const url = new URL(window.location.href);
+        url.searchParams.delete("friend");
+        url.searchParams.delete("entry");
+        window.history.replaceState({}, "", url.toString());
         onHome();
         return;
       }
@@ -1038,7 +1051,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         {timerLost && <div role="alertdialog" aria-modal="true" aria-label="Time expired" className="computer-result"><strong>TIME'S UP</strong><span>The timer has ended. Replay this level to try again.</span><button onClick={reset}>TRY AGAIN</button><button onClick={onHome}>BACK TO LEVELS</button></div>}
         {campaignGameOver && <div role="alertdialog" aria-modal="true" aria-label="Game over" className="computer-result"><strong>GAME OVER</strong><span>You've used all {mistakeLimit} mistakes for {levelSpec(level).planet}. Your found words and earned coins are saved.</span>{!recoveryUsed ? <><button disabled={coins < ECONOMY_RULES.gameOverRecoveryCost} onClick={() => recoverGameOver("coins")}>RECOVER · {ECONOMY_RULES.gameOverRecoveryCost} COINS</button><button onClick={() => setRecoveryAdOpen(true)}>WATCH REWARD AD</button></> : <span>You've already used your recovery for this run.</span>}<button onClick={reset}>REPLAY LEVEL</button><button onClick={onHome}>BACK TO LEVELS</button></div>}
         {recoveryAdOpen && <HouseRecoveryAd onCancel={() => setRecoveryAdOpen(false)} onComplete={() => recoverGameOver("ad")} />}
-        {linkLost && friend?.phase !== "finished" && <div className="friend-handoff" role="alertdialog" aria-modal="true" aria-label="Connection lost"><div className="friend-handoff-card"><span className="battle-eyebrow">CONNECTION LOST</span><strong>Your friend disconnected</strong><p>The match cannot continue. Start a new match with a new code.</p><button type="button" onClick={goHome}>BACK TO HOME</button></div></div>}
+        {linkLost && friend?.phase !== "finished" && <div className="friend-handoff" role="alertdialog" aria-modal="true" aria-label="Connection lost"><div className="friend-handoff-card"><span className="battle-eyebrow">CONNECTION LOST</span><strong>Your friend disconnected</strong><p>Your latest confirmed match state is saved on this device. Friend Link uses a temporary direct connection; if it expires after a longer interruption, return to the invitation and reconnect while the host is online.</p><button type="button" onClick={() => window.location.reload()}>RECONNECT</button><button type="button" onClick={goHome}>END GAME</button></div></div>}
         {friend?.phase === "handoff" && !linkConfig && <PassDeviceOverlay name={friend.players[friend.active].name} nextName={friend.players[friend.active === 0 ? 1 : 0].name} onReady={() => { const current = friendRef.current; if (current) commitFriend(beginFriendTurn(current)); setMessage(friendRef.current?.players[friendRef.current.active].name + ", your turn. Connect letters to build a word."); }} />}
         {friend?.phase === "finished" && friend.outcome !== undefined && <MatchResult
           headline={friend.outcome === "draw" ? "DRAW" : friend.players[friend.outcome].name.toUpperCase() + " WINS"}
@@ -1186,7 +1199,7 @@ export default function App() {
       try {
         const puzzle = friendPuzzle(config.link.requiredCount, config.link.puzzle.campaignLevel);
         if (!config.link.link.send({ t: "rematch", puzzle })) return;
-        nextConfig = { ...config, link: { ...config.link, puzzle } };
+        nextConfig = { ...config, link: { ...config.link, puzzle, initialMatch: undefined } };
       } catch {
         return;
       }
@@ -1202,18 +1215,10 @@ export default function App() {
   };
   const applyRemoteRematch = (puzzle: PuzzleDefinition) => {
     if (config?.mode !== "link" || !config.link) return;
-    setConfig({ ...config, link: { ...config.link, puzzle } });
+    setConfig({ ...config, link: { ...config.link, puzzle, initialMatch: undefined } });
     setRematchCount((count) => count + 1);
   };
   const startGame = (next: GameConfig) => {
-    if (next.mode === "link") {
-      setFriendPeerId(null);
-      setFriendEntryName("");
-      const url = new URL(window.location.href);
-      url.searchParams.delete("friend");
-      url.searchParams.delete("entry");
-      window.history.replaceState({}, "", url.toString());
-    }
     setReturnToLevels(false);
     setReturnToLevelsMode("campaign");
     setTimerRemaining(undefined);
