@@ -135,7 +135,7 @@ test("opens the real Word Connect campaign from the home screen", async ({ page 
   await expect(page.locator(".game-layout")).toBeVisible();
   await expect(page.locator(".progress-card")).toBeVisible();
   await expect(page.locator(".crossword-board")).toBeVisible();
-  await expect(page.locator(".crossword-cell.junction").first()).toBeVisible();
+  await expect(page.locator(".crossword-word").first()).toBeVisible();
   await expect(page.locator(".letter-tile")).toHaveCount(3);
 });
 
@@ -774,7 +774,7 @@ test("Timer reuses the exact same deterministic puzzle as the selected Solo leve
   await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", `Time left 0:${String(soloRequiredCount * 15).padStart(2, "0")}`);
 });
 
-test("long crossword layouts keep fixed tiles and scroll inside the board viewport", async ({ page }) => {
+test("straight answer rows keep fixed 44px tiles without board scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/");
   await openCampaign(page);
@@ -797,8 +797,9 @@ test("long crossword layouts keep fixed tiles and scroll inside the board viewpo
   expect(metrics.stageClientWidth).toBeGreaterThan(0);
   expect(metrics.boardWidth).toBeGreaterThan(0);
   expect(metrics.cellWidth).toBe(44);
-  expect(metrics.stageOverflowX).toMatch(/auto|scroll/);
-  expect(metrics.stageOverflowY).toMatch(/auto|scroll/);
+  expect(metrics.stageOverflowX).toBe("hidden");
+  expect(metrics.stageOverflowY).toBe("hidden");
+  expect(metrics.stageScrollWidth).toBeLessThanOrEqual(metrics.stageClientWidth + 1);
   expect(metrics.documentWidth).toBeLessThanOrEqual(metrics.viewportWidth);
   expect(metrics.documentHeight).toBeLessThanOrEqual(metrics.viewportHeight);
 });
@@ -827,7 +828,7 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
       // temporary scale transform used by the reveal animation.
       const cellSizesPreserved = cells.every((cell) => cell.offsetWidth === 44 && cell.offsetHeight === 44);
       const stageElement = document.querySelector(".crossword-stage");
-      const stageScrollable = !!stageElement && /auto|scroll/.test(getComputedStyle(stageElement).overflowX) && /auto|scroll/.test(getComputedStyle(stageElement).overflowY);
+      const stageScrollable = !!stageElement && (stageElement.scrollWidth > stageElement.clientWidth + 1 || stageElement.scrollHeight > stageElement.clientHeight + 1);
       const wheel = box(".wheel-wrap");
       const wheelTiles = [...document.querySelectorAll(".wheel-wrap .letter-tile")].map((tile) => tile.getBoundingClientRect());
       const dockElements = [...document.querySelectorAll<HTMLElement>(".wheel-row .side-dock")];
@@ -866,7 +867,7 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
     expect(report.wheelWidth, `${viewport.name} wheel stays compact at 170px maximum`).toBeLessThanOrEqual(171);
     expect(report.cellCount, `${viewport.name} board has cells`).toBeGreaterThan(0);
     expect(report.cellSizesPreserved, `${viewport.name} answer tiles remain 44px square`).toBe(true);
-    expect(report.stageScrollable, `${viewport.name} board scrolls internally when required`).toBe(true);
+    expect(report.stageScrollable, `${viewport.name} answer board must not scroll`).toBe(false);
     expect(report.wheelTileCount, `${viewport.name} wheel has letter tiles`).toBeGreaterThan(0);
     expect(report.wheelTileMinWidth, `${viewport.name} wheel gems retain the 54px touch target`).toBeGreaterThanOrEqual(54);
     expect(report.wheelTilesInView, `${viewport.name} letter tiles remain inside the viewport`).toBe(true);
@@ -1108,5 +1109,43 @@ test("requested campaign levels keep every answer visible with no arena scrollin
     expect(metrics.outside, `Level ${level} must keep every answer visible`).toBe(0);
     expect(metrics.boardWidth, `Level ${level} board must have usable width`).toBeGreaterThan(0);
     expect(metrics.boardHeight, `Level ${level} board must have usable height`).toBeGreaterThan(0);
+  }
+});
+
+
+test("requested campaign levels use straight answer rows with full-size tiles and no scrolling", async ({ page }) => {
+  test.setTimeout(180000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const levels = [28, 33, 35, 37, 47, 48, 50, 52, 53, 54, 55, 60, 59, 58, 57, 56, 61, 62, 63, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80];
+  for (const level of levels) {
+    if (level === levels[0]) await openSpecificLevel(page, level);
+    else { await page.getByRole("button", { name: /back to home/i }).click(); await openSpecificLevel(page, level); }
+    const stage = page.locator(".crossword-stage");
+    await expect(page.locator(".game-layout")).toHaveAttribute("data-campaign-level", String(level));
+    const metrics = await stage.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const cells = [...element.querySelectorAll<HTMLElement>(".crossword-cell")];
+      const outside = cells.filter((cell) => {
+        const box = cell.getBoundingClientRect();
+        return box.left < rect.left - 1 || box.top < rect.top - 1 || box.right > rect.right + 1 || box.bottom > rect.bottom + 1;
+      });
+      return {
+        cellCount: cells.length,
+        outside: outside.length,
+        fixedSize: cells.every((cell) => cell.offsetWidth === 44 && cell.offsetHeight === 44),
+        scrollX: element.scrollWidth > element.clientWidth + 1,
+        scrollY: element.scrollHeight > element.clientHeight + 1,
+        wordRows: element.querySelectorAll(".crossword-word").length,
+        hasZigzagGrid: element.querySelector(".crossword-board")?.hasAttribute("style") ?? false,
+      };
+    });
+    expect(metrics.cellCount, `Level ${level} should render all answer tiles`).toBeGreaterThan(0);
+    expect(metrics.fixedSize, `Level ${level} tiles remain 44px square`).toBe(true);
+    expect(metrics.outside, `Level ${level} answers stay inside the visible board`).toBe(0);
+    expect(metrics.scrollX, `Level ${level} has no horizontal scroll`).toBe(false);
+    expect(metrics.scrollY, `Level ${level} has no vertical scroll`).toBe(false);
+    expect(metrics.wordRows, `Level ${level} answers are arranged as straight rows`).toBeGreaterThan(0);
+    expect(metrics.hasZigzagGrid, `Level ${level} does not use crossword coordinate placement`).toBe(false);
   }
 });
