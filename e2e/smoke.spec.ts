@@ -1053,3 +1053,60 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await peerBrowser.close().catch(() => undefined);
   }
 });
+
+
+test("requested campaign levels keep every answer visible with no arena scrolling", async ({ page }) => {
+  test.setTimeout(180000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const levels = [28, 33, 35, 37, 47, 48, 50, 52, 53, 54, 55, 60, 59, 58, 57, 56, 61, 62, 63, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80];
+
+  for (const level of levels) {
+    if (level === levels[0]) {
+      await openSpecificLevel(page, level);
+    } else {
+      await page.getByRole("button", { name: /back to home/i }).click();
+      await openSpecificLevel(page, level);
+    }
+
+    const arena = page.locator(".game-layout");
+    const stage = page.locator(".crossword-stage");
+    const board = page.locator(".crossword-board");
+    await expect(arena).toHaveAttribute("data-campaign-level", String(level));
+    await expect(stage).toBeVisible();
+    await expect(board).toBeVisible();
+
+    const metrics = await stage.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const cells = [...element.querySelectorAll<HTMLElement>(".crossword-cell")];
+      const outside = cells.filter((cell) => {
+        const box = cell.getBoundingClientRect();
+        return box.left < rect.left - 1 || box.top < rect.top - 1
+          || box.right > rect.right + 1 || box.bottom > rect.bottom + 1
+          || box.width < 1 || box.height < 1;
+      });
+      return {
+        clientWidth: element.clientWidth,
+        scrollWidth: element.scrollWidth,
+        clientHeight: element.clientHeight,
+        scrollHeight: element.scrollHeight,
+        cellCount: cells.length,
+        outside: outside.length,
+        boardWidth: boardRect(element).width,
+        boardHeight: boardRect(element).height,
+      };
+      function boardRect(root: Element) {
+        const boardElement = root.querySelector(".crossword-board") as HTMLElement;
+        const box = boardElement.getBoundingClientRect();
+        return { width: box.width, height: box.height };
+      }
+    });
+
+    expect(metrics.cellCount, `Level ${level} should render every answer tile`).toBeGreaterThan(0);
+    expect(metrics.scrollWidth, `Level ${level} must not scroll horizontally`).toBeLessThanOrEqual(metrics.clientWidth + 1);
+    expect(metrics.scrollHeight, `Level ${level} must not scroll vertically`).toBeLessThanOrEqual(metrics.clientHeight + 1);
+    expect(metrics.outside, `Level ${level} must keep every answer visible`).toBe(0);
+    expect(metrics.boardWidth, `Level ${level} board must have usable width`).toBeGreaterThan(0);
+    expect(metrics.boardHeight, `Level ${level} board must have usable height`).toBeGreaterThan(0);
+  }
+});
