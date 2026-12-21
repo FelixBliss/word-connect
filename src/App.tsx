@@ -965,18 +965,19 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         </section>
         <section className="word-panel crossword-panel">
           <div className="section-heading">{config.mode === "timer" && <span className={"timer-chip" + (timeLeft <= 10 ? " low" : "")} aria-label={`Time left ${formatTime(timeLeft)}`}>{formatTime(timeLeft)}</span>}<span className="board-count">{shownProgress.foundRequired.length}/{game.puzzle.requiredWords.length} words</span><span className="bonus-chip" aria-label={"Bonus words found: " + shownProgress.foundBonus.length}>Bonus {shownProgress.foundBonus.length}</span></div>
-          {crossword ? <div className="crossword-stage" aria-label="Interconnected word board. Shared letters are single junction tiles.">
-            <div className="crossword-board" style={{ "--cols": crossword.width, "--rows": crossword.height } as CSSProperties}>
-              {crossword.cells.map((cell) => {
-                const revealed = cell.wordIds.some((word) => shownProgress.foundRequired.includes(word));
-                const junction = cell.wordIds.length > 1;
-                return <div
-                  className={"crossword-cell " + (revealed ? "revealed" : "hidden-letter") + (junction ? " junction" : "")}
-                  style={{ gridColumn: cell.x + 1, gridRow: cell.y + 1 }}
-                  key={cell.x + "-" + cell.y}
-                  aria-label={revealed ? cell.letter + (junction ? ", shared junction" : "") : "Unrevealed letter tile"}
-                  title={junction ? "Shared letter junction" : undefined}
-                >{revealed ? cell.letter : <span aria-hidden="true">·</span>}</div>;
+          {crossword ? <div className="crossword-stage" aria-label="Answer board arranged in straight word rows.">
+            <div className="crossword-board">
+              {game.puzzle.requiredWords.map((word) => {
+                const revealed = shownProgress.foundRequired.includes(word);
+                return <div className="crossword-word" data-word={word} key={word} aria-label={revealed ? word : "Unrevealed answer"}>
+                  {[...word].map((letter, index) => (
+                    <div
+                      className={"crossword-cell " + (revealed ? "revealed" : "hidden-letter")}
+                      key={word + "-" + index}
+                      aria-label={revealed ? letter : "Unrevealed letter tile"}
+                    >{revealed ? letter : <span aria-hidden="true">·</span>}</div>
+                  ))}
+                </div>;
               })}
             </div>
           </div> : <div className="crossword-error" role="status">This puzzle could not form a connected word board.</div>}
