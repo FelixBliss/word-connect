@@ -143,7 +143,7 @@
   min-width: 0;
   display: grid;
   place-items: safe center;
-  overflow: auto;
+  overflow: hidden;
   padding: 4px 2px;
   margin: 0;
   background: none;
@@ -151,7 +151,7 @@
   overscroll-behavior: contain;
 }
 .app-shell.arena-play .crossword-board {
-  /* Stable 44px square answer tiles; the board scrolls when its full grid is larger. */
+  /* Stable 44px square tiles; crossword intersections share a single grid cell. */
   --cell: 44px;
   display: grid;
   grid-template-columns: repeat(var(--cols), var(--cell));
@@ -171,6 +171,11 @@
   font-size: 20px;
   border-radius: 7px;
 }
+.app-shell.arena-play .crossword-cell.intersection {
+  border-color: #f2c96d;
+  box-shadow: inset 0 0 0 1px #f2c96d88, 0 0 8px #f2c96d44;
+}
+
 .app-shell.arena-play .discovered-word-list,
 .app-shell.arena-play .bonus-row { display: none; }
 
