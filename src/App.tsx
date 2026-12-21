@@ -642,7 +642,18 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const completedRef = useRef(false);
   const currentWord = (battle?.phase === "computer-turn" ? computerPath : selected).map((id) => game.tiles.find((tile) => tile.id === id)?.letter ?? "").join("");
   const percent = Math.round((shownProgress.foundRequired.length / game.puzzle.requiredWords.length) * 100);
-  const crossword = useMemo(() => buildCrosswordLayout(game.puzzle.requiredWords), [game.puzzle.requiredWords]);
+  const crossword = useMemo(() => {
+    const layout = buildCrosswordLayout(game.puzzle.requiredWords);
+    // Keep the supplied campaign levels in the original crossword style when
+    // they fit. If a connected layout would exceed the phone-width grid,
+    // render each answer on its own row instead of clipping or overlapping it.
+    const compactFallbackLevels = new Set([28,  33, 35, 37, 47, 48, 50, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80]);
+    const useSeparateRows = config.mode === "campaign"
+      && compactFallbackLevels.has(game.puzzle.campaignLevel ?? -1)
+      && layout !== null
+      && layout.width > 6;
+    return useSeparateRows ? null : layout;
+  }, [game.puzzle.requiredWords, game.puzzle.campaignLevel, config.mode]);
   const wheelPositions = positions(game.tiles.length);
   const visiblePath = battle?.phase === "computer-turn" ? computerPath : selected;
   const selectedPath = visiblePath.map((id) => {
