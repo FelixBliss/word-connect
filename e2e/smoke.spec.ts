@@ -1061,6 +1061,7 @@ test("requested campaign levels preserve crossword intersections, full-size tile
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const levels = [28, 33, 35, 37, 47, 48, 50, 52, 53, 54, 55, 60, 59, 58, 57, 56, 61, 62, 63, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80];
+  let levelsWithIntersections = 0;
   for (const level of levels) {
     if (level === levels[0]) await openSpecificLevel(page, level);
     else { await page.getByRole("button", { name: /back to home/i }).click(); await openSpecificLevel(page, level); }
