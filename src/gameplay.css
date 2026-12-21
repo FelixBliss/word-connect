@@ -586,9 +586,3 @@
 }
 .meaning-card .meaning-choice.active { background: #4a3d98; border-color: #ffe5a1; color: #ffe5a1; }
 
-
-/* Mark only genuine shared crossword junctions; keep the original grid geometry. */
-.app-shell.arena-play .crossword-cell.intersection {
-  border-color: #f2c96d;
-  box-shadow: inset 0 0 0 1px #f2c96d88, 0 0 8px #f2c96d44;
-}
