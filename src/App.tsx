@@ -485,7 +485,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       tilePath.forEach((_, index) => {
         timers.push(window.setTimeout(() => {
           if (battleRef.current?.phase === "computer-turn") setComputerPath(tilePath.slice(0, index + 1));
-        }, index * 145));
+        }, index * 220));
       });
       timers.push(window.setTimeout(() => {
         const latest = battleRef.current;
@@ -501,8 +501,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           commitBattle(closeBattleTurn(latest));
           setMessage("Computer passed. Your turn.");
         }
-        timers.push(window.setTimeout(() => setComputerPath([]), 520));
-      }, tilePath.length * 145 + 100));
+        // Keep the completed trace visible long enough to read on slower mobile devices.
+        timers.push(window.setTimeout(() => setComputerPath([]), 900));
+      }, tilePath.length * 220 + 120));
     }, delay));
 
     return () => {
@@ -945,7 +946,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         <h1 className="arena-title">{config.mode === "campaign" ? `LEVEL ${level}` : config.mode === "daily" ? "DAILY" : config.mode === "friend" ? "PASS & PLAY" : config.mode === "computer" ? "VS COMPUTER · " + (battleConfig ? COMPUTER_PROFILES[battleConfig.difficulty].label.toUpperCase() : "") : config.mode === "timer" ? "TIMER" : "WORD ADVENTURE"}</h1>
         <div className="coin-pill" aria-label={`${coins} coins`}><CoinIcon /><span>{coins}</span></div>
       </header>
-      <section className="game-layout" data-campaign-level={puzzle.campaignLevel} data-puzzle-id={puzzle.id} aria-label={config.mode + " " + game.puzzle.register.toUpperCase() + " " + game.puzzle.difficulty.toUpperCase()}>
+      <section className="game-layout" data-campaign-level={puzzle.campaignLevel} data-puzzle-id={puzzle.id} data-required-words={JSON.stringify(game.puzzle.requiredWords)} aria-label={config.mode + " " + game.puzzle.register.toUpperCase() + " " + game.puzzle.difficulty.toUpperCase()}>
         
         {battle && !opponentReady && <div className="battle-connection" role="status" aria-live="polite">
           <div className="battle-connection-card">
