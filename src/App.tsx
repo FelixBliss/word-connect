@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { ModesScreen } from "./screens/ModesScreen";
 import { LevelsScreen } from "./screens/LevelsScreen";
@@ -341,7 +341,11 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     const sent = linkConfig.link.send({ t: "end" });
     const finish = () => {
       linkConfig.link.close();
-      if (linkConfig.role === 0) linkConfig.endSession?.();
+      linkConfig.endSession?.();
+      const url = new URL(window.location.href);
+      url.searchParams.delete("friend");
+      url.searchParams.delete("entry");
+      window.history.replaceState({}, "", url.toString());
       onHome();
     };
     // Give the explicit end message a moment to leave the data channel before closing it.
@@ -481,7 +485,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       tilePath.forEach((_, index) => {
         timers.push(window.setTimeout(() => {
           if (battleRef.current?.phase === "computer-turn") setComputerPath(tilePath.slice(0, index + 1));
-        }, index * 145));
+        }, index * 220));
       });
       timers.push(window.setTimeout(() => {
         const latest = battleRef.current;
@@ -497,8 +501,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           commitBattle(closeBattleTurn(latest));
           setMessage("Computer passed. Your turn.");
         }
-        timers.push(window.setTimeout(() => setComputerPath([]), 520));
-      }, tilePath.length * 145 + 100));
+        // Keep the completed trace visible long enough to read on slower mobile devices.
+        timers.push(window.setTimeout(() => setComputerPath([]), 900));
+      }, tilePath.length * 220 + 120));
     }, delay));
 
     return () => {
@@ -512,18 +517,22 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const linkConfig = config.mode === "link" ? config.link ?? null : null;
   const friendConfig: FriendConfig | null = config.mode === "friend" ? config.friend ?? null : linkConfig ? { turnSeconds: linkConfig.turnSeconds, requiredCount: linkConfig.requiredCount, names: linkConfig.names, puzzle: linkConfig.puzzle } : null;
   const [linkLost, setLinkLost] = useState(false);
-  const [friend, setFriend] = useState<FriendMatch | null>(() => friendConfig ? createFriendMatch(puzzle, friendConfig.turnSeconds, friendConfig.names) : null);
+  const [friend, setFriend] = useState<FriendMatch | null>(() => friendConfig ? (linkConfig?.initialMatch ?? createFriendMatch(puzzle, friendConfig.turnSeconds, friendConfig.names)) : null);
   // Each player's timer is independent; the active player's limit controls this turn.
   const friendTurnMs = friend ? friendTurnMilliseconds(friend.turnSeconds[friend.active]) : 0;
   const friendRef = useRef(friend);
-  const friendTurnStartRef = useRef(0);
+  const friendTurnStartRef = useRef(friend?.phase === "turn" ? window.performance.now() : 0);
   const commitFriend = (next: FriendMatch) => {
     const previous = friendRef.current;
     if (previous && previous.phase !== "turn" && next.phase === "turn") friendTurnStartRef.current = window.performance.now();
     friendRef.current = next;
     setFriend(next);
+    linkConfig?.onSnapshot?.(next);
   };
   const friendPhase = friend?.phase;
+  useEffect(() => {
+    if (linkConfig && friend) linkConfig.onSnapshot?.(friend);
+  }, [linkConfig?.onSnapshot, friend]);
   const friendInputOpen = () => {
     const current = friendRef.current;
     return !!current && current.phase === "turn" && !linkLost && (!linkConfig || current.active === linkConfig.role)
@@ -568,6 +577,11 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       if (message.t === "end") {
         linkConfig.link.close();
         linkConfig.room?.release();
+        if (linkConfig.role === 1) linkConfig.endSession?.();
+        const url = new URL(window.location.href);
+        url.searchParams.delete("friend");
+        url.searchParams.delete("entry");
+        window.history.replaceState({}, "", url.toString());
         onHome();
         return;
       }
@@ -628,7 +642,18 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const completedRef = useRef(false);
   const currentWord = (battle?.phase === "computer-turn" ? computerPath : selected).map((id) => game.tiles.find((tile) => tile.id === id)?.letter ?? "").join("");
   const percent = Math.round((shownProgress.foundRequired.length / game.puzzle.requiredWords.length) * 100);
-  const crossword = useMemo(() => buildCrosswordLayout(game.puzzle.requiredWords), [game.puzzle.requiredWords]);
+  const crossword = useMemo(() => {
+    const layout = buildCrosswordLayout(game.puzzle.requiredWords);
+    // Keep the supplied campaign levels in the original crossword style when
+    // they fit. If a connected layout would exceed the phone-width grid,
+    // render each answer on its own row instead of clipping or overlapping it.
+    const compactFallbackLevels = new Set([28,  33, 35, 37, 47, 48, 50, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80]);
+    const useSeparateRows = config.mode === "campaign"
+      && compactFallbackLevels.has(game.puzzle.campaignLevel ?? -1)
+      && layout !== null
+      && layout.width > 6;
+    return useSeparateRows ? null : layout;
+  }, [game.puzzle.requiredWords, game.puzzle.campaignLevel, config.mode]);
   const wheelPositions = positions(game.tiles.length);
   const visiblePath = battle?.phase === "computer-turn" ? computerPath : selected;
   const selectedPath = visiblePath.map((id) => {
@@ -932,7 +957,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         <h1 className="arena-title">{config.mode === "campaign" ? `LEVEL ${level}` : config.mode === "daily" ? "DAILY" : config.mode === "friend" ? "PASS & PLAY" : config.mode === "computer" ? "VS COMPUTER · " + (battleConfig ? COMPUTER_PROFILES[battleConfig.difficulty].label.toUpperCase() : "") : config.mode === "timer" ? "TIMER" : "WORD ADVENTURE"}</h1>
         <div className="coin-pill" aria-label={`${coins} coins`}><CoinIcon /><span>{coins}</span></div>
       </header>
-      <section className="game-layout" data-campaign-level={puzzle.campaignLevel} data-puzzle-id={puzzle.id} aria-label={config.mode + " " + game.puzzle.register.toUpperCase() + " " + game.puzzle.difficulty.toUpperCase()}>
+      <section className="game-layout" data-campaign-level={puzzle.campaignLevel} data-puzzle-id={puzzle.id} data-required-words={JSON.stringify(game.puzzle.requiredWords)} aria-label={config.mode + " " + game.puzzle.register.toUpperCase() + " " + game.puzzle.difficulty.toUpperCase()}>
         
         {battle && !opponentReady && <div className="battle-connection" role="status" aria-live="polite">
           <div className="battle-connection-card">
@@ -951,21 +976,48 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         </section>
         <section className="word-panel crossword-panel">
           <div className="section-heading">{config.mode === "timer" && <span className={"timer-chip" + (timeLeft <= 10 ? " low" : "")} aria-label={`Time left ${formatTime(timeLeft)}`}>{formatTime(timeLeft)}</span>}<span className="board-count">{shownProgress.foundRequired.length}/{game.puzzle.requiredWords.length} words</span><span className="bonus-chip" aria-label={"Bonus words found: " + shownProgress.foundBonus.length}>Bonus {shownProgress.foundBonus.length}</span></div>
-          {crossword ? <div className="crossword-stage" aria-label="Interconnected word board. Shared letters are single junction tiles.">
-            <div className="crossword-board" style={{ "--cols": crossword.width, "--rows": crossword.height } as CSSProperties}>
-              {crossword.cells.map((cell) => {
+          <div className="crossword-stage" aria-label="Crossword answer board with horizontal and vertical words.">
+            <div
+              className="crossword-board"
+              style={{
+                gridTemplateColumns: `repeat(${crossword?.width ?? Math.max(...game.puzzle.requiredWords.map((word) => word.length))}, 44px)`,
+                gridTemplateRows: `repeat(${crossword?.height ?? game.puzzle.requiredWords.length}, 44px)`,
+              }}
+              data-grid-width={crossword?.width ?? 0}
+              data-grid-height={crossword?.height ?? 0}
+              data-crossword-ready={Boolean(crossword)}
+              data-across-count={crossword?.placements.filter((placement) => placement.direction === "across").length ?? 0}
+              data-down-count={crossword?.placements.filter((placement) => placement.direction === "down").length ?? 0}
+              data-intersection-count={crossword?.cells.filter((cell) => cell.wordIds.length > 1).length ?? 0}
+              data-board-placements={JSON.stringify(crossword?.placements ?? [])}
+            >
+              {crossword ? crossword.cells.map((cell) => {
                 const revealed = cell.wordIds.some((word) => shownProgress.foundRequired.includes(word));
-                const junction = cell.wordIds.length > 1;
                 return <div
-                  className={"crossword-cell " + (revealed ? "revealed" : "hidden-letter") + (junction ? " junction" : "")}
-                  style={{ gridColumn: cell.x + 1, gridRow: cell.y + 1 }}
+                  className={"crossword-cell " + (revealed ? "revealed" : "hidden-letter")}
                   key={cell.x + "-" + cell.y}
-                  aria-label={revealed ? cell.letter + (junction ? ", shared junction" : "") : "Unrevealed letter tile"}
-                  title={junction ? "Shared letter junction" : undefined}
+                  data-cell-x={cell.x}
+                  data-cell-y={cell.y}
+                  data-letter={cell.letter}
+                  data-word-ids={cell.wordIds.join("|")}
+                  aria-label={revealed ? cell.letter : "Unrevealed letter tile"}
+                  style={{ gridColumnStart: cell.x + 1, gridRowStart: cell.y + 1 }}
                 >{revealed ? cell.letter : <span aria-hidden="true">·</span>}</div>;
-              })}
+              }) : game.puzzle.requiredWords.flatMap((word, row) => [...word].map((letter, index) => {
+                const revealed = shownProgress.foundRequired.includes(word);
+                return <div
+                  className={"crossword-cell " + (revealed ? "revealed" : "hidden-letter")}
+                  key={word + "-" + index}
+                  data-word={word}
+                  data-letter={letter}
+                  data-cell-x={index}
+                  data-cell-y={row}
+                  aria-label={revealed ? letter : "Unrevealed letter tile"}
+                  style={{ gridColumnStart: index + 1, gridRowStart: row + 1 }}
+                >{revealed ? letter : <span aria-hidden="true">·</span>}</div>;
+              }))}
             </div>
-          </div> : <div className="crossword-error" role="status">This puzzle could not form a connected word board.</div>}
+          </div>
           <div className="discovered-word-list" aria-label="Discovered required words">
             {shownProgress.foundRequired.map((word) => <span key={word}>{word}</span>)}
           </div>
@@ -1038,7 +1090,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         {timerLost && <div role="alertdialog" aria-modal="true" aria-label="Time expired" className="computer-result"><strong>TIME'S UP</strong><span>The timer has ended. Replay this level to try again.</span><button onClick={reset}>TRY AGAIN</button><button onClick={onHome}>BACK TO LEVELS</button></div>}
         {campaignGameOver && <div role="alertdialog" aria-modal="true" aria-label="Game over" className="computer-result"><strong>GAME OVER</strong><span>You've used all {mistakeLimit} mistakes for {levelSpec(level).planet}. Your found words and earned coins are saved.</span>{!recoveryUsed ? <><button disabled={coins < ECONOMY_RULES.gameOverRecoveryCost} onClick={() => recoverGameOver("coins")}>RECOVER · {ECONOMY_RULES.gameOverRecoveryCost} COINS</button><button onClick={() => setRecoveryAdOpen(true)}>WATCH REWARD AD</button></> : <span>You've already used your recovery for this run.</span>}<button onClick={reset}>REPLAY LEVEL</button><button onClick={onHome}>BACK TO LEVELS</button></div>}
         {recoveryAdOpen && <HouseRecoveryAd onCancel={() => setRecoveryAdOpen(false)} onComplete={() => recoverGameOver("ad")} />}
-        {linkLost && friend?.phase !== "finished" && <div className="friend-handoff" role="alertdialog" aria-modal="true" aria-label="Connection lost"><div className="friend-handoff-card"><span className="battle-eyebrow">CONNECTION LOST</span><strong>Your friend disconnected</strong><p>The match cannot continue. Start a new match with a new code.</p><button type="button" onClick={goHome}>BACK TO HOME</button></div></div>}
+        {linkLost && friend?.phase !== "finished" && <div className="friend-handoff" role="alertdialog" aria-modal="true" aria-label="Connection lost"><div className="friend-handoff-card"><span className="battle-eyebrow">CONNECTION LOST</span><strong>Your friend disconnected</strong><p>Your latest confirmed match state is saved on this device. Friend Link uses a temporary direct connection; if it expires after a longer interruption, return to the invitation and reconnect while the host is online.</p><button type="button" onClick={() => window.location.reload()}>RECONNECT</button><button type="button" onClick={goHome}>END GAME</button></div></div>}
         {friend?.phase === "handoff" && !linkConfig && <PassDeviceOverlay name={friend.players[friend.active].name} nextName={friend.players[friend.active === 0 ? 1 : 0].name} onReady={() => { const current = friendRef.current; if (current) commitFriend(beginFriendTurn(current)); setMessage(friendRef.current?.players[friendRef.current.active].name + ", your turn. Connect letters to build a word."); }} />}
         {friend?.phase === "finished" && friend.outcome !== undefined && <MatchResult
           headline={friend.outcome === "draw" ? "DRAW" : friend.players[friend.outcome].name.toUpperCase() + " WINS"}
@@ -1186,7 +1238,7 @@ export default function App() {
       try {
         const puzzle = friendPuzzle(config.link.requiredCount, config.link.puzzle.campaignLevel);
         if (!config.link.link.send({ t: "rematch", puzzle })) return;
-        nextConfig = { ...config, link: { ...config.link, puzzle } };
+        nextConfig = { ...config, link: { ...config.link, puzzle, initialMatch: undefined } };
       } catch {
         return;
       }
@@ -1202,17 +1254,13 @@ export default function App() {
   };
   const applyRemoteRematch = (puzzle: PuzzleDefinition) => {
     if (config?.mode !== "link" || !config.link) return;
-    setConfig({ ...config, link: { ...config.link, puzzle } });
+    setConfig({ ...config, link: { ...config.link, puzzle, initialMatch: undefined } });
     setRematchCount((count) => count + 1);
   };
   const startGame = (next: GameConfig) => {
     if (next.mode === "link") {
       setFriendPeerId(null);
       setFriendEntryName("");
-      const url = new URL(window.location.href);
-      url.searchParams.delete("friend");
-      url.searchParams.delete("entry");
-      window.history.replaceState({}, "", url.toString());
     }
     setReturnToLevels(false);
     setReturnToLevelsMode("campaign");

@@ -135,7 +135,7 @@ test("opens the real Word Connect campaign from the home screen", async ({ page 
   await expect(page.locator(".game-layout")).toBeVisible();
   await expect(page.locator(".progress-card")).toBeVisible();
   await expect(page.locator(".crossword-board")).toBeVisible();
-  await expect(page.locator(".crossword-cell.junction").first()).toBeVisible();
+  await expect(page.locator(".crossword-cell").first()).toBeVisible();
   await expect(page.locator(".letter-tile")).toHaveCount(3);
 });
 
@@ -774,29 +774,32 @@ test("Timer reuses the exact same deterministic puzzle as the selected Solo leve
   await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", `Time left 0:${String(soloRequiredCount * 15).padStart(2, "0")}`);
 });
 
-test("long crossword layouts keep fixed tiles and scroll inside the board viewport", async ({ page }) => {
+test("crossword board keeps fixed 44px tiles in the original grid layout", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/");
   await openCampaign(page);
   const metrics = await page.locator(".crossword-stage").evaluate((stage) => {
-    const board = stage.querySelector(".crossword-board");
-    const cell = board?.querySelector(".crossword-cell");
+    const board = stage.querySelector<HTMLElement>(".crossword-board");
+    const cell = board?.querySelector<HTMLElement>(".crossword-cell");
+    const cells = [...(board?.querySelectorAll<HTMLElement>(".crossword-cell") ?? [])];
+    const coords = cells.map((tile) => tile.dataset.cellX + "," + tile.dataset.cellY);
     return {
-      stageClientWidth: stage.clientWidth,
-      stageScrollWidth: stage.scrollWidth,
+      boardDisplay: board ? getComputedStyle(board).display : "",
       stageOverflowX: getComputedStyle(stage).overflowX,
       stageOverflowY: getComputedStyle(stage).overflowY,
-      boardWidth: board?.getBoundingClientRect().width ?? 0,
-      cellWidth: cell?.getBoundingClientRect().width ?? 0,
+      cellWidth: cell?.offsetWidth ?? 0,
+      cellHeight: cell?.offsetHeight ?? 0,
+      uniqueCoordinates: new Set(coords).size === coords.length,
       documentWidth: document.documentElement.scrollWidth,
       viewportWidth: window.innerWidth,
       documentHeight: document.documentElement.scrollHeight,
       viewportHeight: window.innerHeight,
     };
   });
-  expect(metrics.stageClientWidth).toBeGreaterThan(0);
-  expect(metrics.boardWidth).toBeGreaterThan(0);
+  expect(metrics.boardDisplay).toBe("grid");
   expect(metrics.cellWidth).toBe(44);
+  expect(metrics.cellHeight).toBe(44);
+  expect(metrics.uniqueCoordinates).toBe(true);
   expect(metrics.stageOverflowX).toMatch(/auto|scroll/);
   expect(metrics.stageOverflowY).toMatch(/auto|scroll/);
   expect(metrics.documentWidth).toBeLessThanOrEqual(metrics.viewportWidth);
@@ -827,7 +830,7 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
       // temporary scale transform used by the reveal animation.
       const cellSizesPreserved = cells.every((cell) => cell.offsetWidth === 44 && cell.offsetHeight === 44);
       const stageElement = document.querySelector(".crossword-stage");
-      const stageScrollable = !!stageElement && /auto|scroll/.test(getComputedStyle(stageElement).overflowX) && /auto|scroll/.test(getComputedStyle(stageElement).overflowY);
+      const stageScrollable = !!stageElement && (stageElement.scrollWidth > stageElement.clientWidth + 1 || stageElement.scrollHeight > stageElement.clientHeight + 1);
       const wheel = box(".wheel-wrap");
       const wheelTiles = [...document.querySelectorAll(".wheel-wrap .letter-tile")].map((tile) => tile.getBoundingClientRect());
       const dockElements = [...document.querySelectorAll<HTMLElement>(".wheel-row .side-dock")];
@@ -866,7 +869,7 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
     expect(report.wheelWidth, `${viewport.name} wheel stays compact at 170px maximum`).toBeLessThanOrEqual(171);
     expect(report.cellCount, `${viewport.name} board has cells`).toBeGreaterThan(0);
     expect(report.cellSizesPreserved, `${viewport.name} answer tiles remain 44px square`).toBe(true);
-    expect(report.stageScrollable, `${viewport.name} board scrolls internally when required`).toBe(true);
+    expect(report.stageScrollable, `${viewport.name} answer board must not scroll`).toBe(false);
     expect(report.wheelTileCount, `${viewport.name} wheel has letter tiles`).toBeGreaterThan(0);
     expect(report.wheelTileMinWidth, `${viewport.name} wheel gems retain the 54px touch target`).toBeGreaterThanOrEqual(54);
     expect(report.wheelTilesInView, `${viewport.name} letter tiles remain inside the viewport`).toBe(true);
@@ -939,7 +942,7 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await first.scrollIntoViewIfNeeded();
     const firstBounds = await first.boundingBox();
     if (!firstBounds) throw new Error("The first required letter tile is not visible: " + word);
-    await page.mouse.move(firstBounds.x + firstBounds.width / 2, firstBounds.y + firstBounds.height / 2);
+    await page.mouse.move(firstBounds.x + firstBounds.width / 2, firstBounds.y + firstBounds.height / 2, { steps: 4 });
     await page.mouse.down();
     for (const letter of word.slice(1)) {
       const occurrence = usedByLetter.get(letter) ?? 0;
@@ -947,18 +950,20 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
       const tile = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${letter}"]`).nth(occurrence);
       const bounds = await tile.boundingBox();
       if (!bounds) throw new Error("A required letter tile is not visible: " + letter);
-      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { steps: 4 });
     }
+    await expect(page.locator(".word-preview strong")).toHaveText(word);
     await page.mouse.up();
   };
 
   const readRequiredWords = async (page: import("@playwright/test").Page) => {
-    const campaignLevel = Number(await page.locator(".game-layout").getAttribute("data-campaign-level"));
-    if (!Number.isInteger(campaignLevel) || campaignLevel < 1) throw new Error("Could not identify the Solo campaign question.");
-    return page.evaluate(async ({ level }) => {
-      const { createCampaignPuzzle } = await import("/src/features/puzzle/generator.ts");
-      return createCampaignPuzzle(level).requiredWords.slice(0, 4);
-    }, { level: campaignLevel });
+    // Friend Link can trim a Solo question's required answers to the host's chosen count.
+    // Read the exact active match definition instead of regenerating the full Solo question.
+    const encoded = await page.locator(".game-layout").getAttribute("data-required-words");
+    if (!encoded) throw new Error("Could not read the active Friend Link answer set.");
+    const words = JSON.parse(encoded) as string[];
+    if (words.length !== 4) throw new Error("Expected a four-word Friend Link match.");
+    return words;
   };
 
   const completeMatch = async () => {
@@ -1051,4 +1056,76 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await Promise.all([context.close().catch(() => undefined), guestContext.close().catch(() => undefined)]);
     await peerBrowser.close().catch(() => undefined);
   }
+});
+
+
+test("requested campaign levels keep readable crossword grids and separate only overflowing layouts", async ({ page }) => {
+  test.setTimeout(180000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const levels = [28, 33, 35, 37, 47, 48, 50, 52, 53, 54, 55, 60, 59, 58, 57, 56, 61, 62, 63, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80];
+  let levelsWithIntersections = 0;
+  let levelsUsingSeparateRows = 0;
+  for (const level of levels) {
+    if (level === levels[0]) await openSpecificLevel(page, level);
+    else { await page.getByRole("button", { name: /back to home/i }).click(); await openSpecificLevel(page, level); }
+    const stage = page.locator(".crossword-stage");
+    await expect(page.locator(".game-layout")).toHaveAttribute("data-campaign-level", String(level));
+    const metrics = await stage.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const cells = [...element.querySelectorAll<HTMLElement>(".crossword-cell")];
+      const outsideX = cells.filter((cell) => {
+        const box = cell.getBoundingClientRect();
+        return box.left < rect.left - 1 || box.right > rect.right + 1;
+      });
+      const board = element.querySelector<HTMLElement>(".crossword-board");
+      const fallbackRows = new Map<string, string>();
+      for (const cell of cells) {
+        const word = cell.dataset.word;
+        if (word) fallbackRows.set(word, (fallbackRows.get(word) ?? "") + (cell.dataset.letter ?? ""));
+      }
+      return {
+        cellCount: cells.length,
+        outsideX: outsideX.length,
+        fixedSize: cells.every((cell) => cell.offsetWidth === 44 && cell.offsetHeight === 44),
+        scrollX: element.scrollWidth > element.clientWidth + 1,
+        gridReady: board?.getAttribute("data-crossword-ready") === "true",
+        acrossCount: Number(board?.getAttribute("data-across-count") ?? 0),
+        downCount: Number(board?.getAttribute("data-down-count") ?? 0),
+        intersectionCount: element.querySelectorAll(".crossword-cell.intersection").length,
+        placements: JSON.parse(board?.getAttribute("data-board-placements") ?? "[]") as { word: string; x: number; y: number; direction: "across" | "down" }[],
+        letters: new Map(cells.map((cell) => [cell.dataset.cellX + "," + cell.dataset.cellY, cell.dataset.letter ?? ""])),
+        fallbackRows: [...fallbackRows.entries()],
+        requiredWords: JSON.parse(document.querySelector(".game-layout")?.getAttribute("data-required-words") ?? "[]") as string[],
+        boardWidth: Number(board?.getAttribute("data-grid-width") ?? 0),
+        boardDisplay: board ? getComputedStyle(board).display : ""
+      };
+    });
+    expect(metrics.cellCount, `Level ${level} should render all answer tiles`).toBeGreaterThan(0);
+    expect(metrics.fixedSize, `Level ${level} tiles remain 44px square`).toBe(true);
+    expect(metrics.outsideX, `Level ${level} answers stay within the visible board width`).toBe(0);
+    expect(metrics.scrollX, `Level ${level} should not need horizontal scrolling`).toBe(false);
+    if (metrics.gridReady) {
+      expect(metrics.boardDisplay, `Level ${level} uses the original crossword grid`).toBe("grid");
+      expect(metrics.acrossCount, `Level ${level} has horizontal answers`).toBeGreaterThan(0);
+      expect(metrics.downCount, `Level ${level} has vertical answers`).toBeGreaterThan(0);
+      expect(metrics.placements.length, `Level ${level} places every required word`).toBe(metrics.requiredWords.length);
+      const readableWords = metrics.placements.every((placement) => [...placement.word].every((letter, index) => {
+        const x = placement.x + (placement.direction === "across" ? index : 0);
+        const y = placement.y + (placement.direction === "down" ? index : 0);
+        return metrics.letters.get(x + "," + y) === letter;
+      }));
+      expect(readableWords, `Level ${level} every horizontal/vertical run spells its intended word`).toBe(true);
+      expect(metrics.intersectionCount, `Level ${level} uses genuine shared-letter junctions without highlighting them`).toBeGreaterThan(0);
+      levelsWithIntersections++;
+    } else {
+      expect(metrics.boardWidth, `Level ${level} separate-row fallback is used only when the crossword would exceed six columns`).toBe(0);
+      expect(metrics.fallbackRows.length, `Level ${level} displays every answer on a separate row`).toBe(metrics.requiredWords.length);
+      for (const [word, letters] of metrics.fallbackRows) {
+        expect(letters, `Level ${level} fallback answer ${word} remains readable left to right`).toBe(word);
+      }
+      levelsUsingSeparateRows++;
+    }
+  }
+  expect(levelsWithIntersections + levelsUsingSeparateRows).toBe(levels.length);
 });

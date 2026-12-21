@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "./battle.css";
 import type { PuzzleDefinition } from "../features/vocabulary/types";
-import { DEFAULT_FRIEND_REQUIRED_COUNT, FRIEND_REQUIRED_OPTIONS, FRIEND_TURN_OPTIONS, type FriendRequiredCount, type FriendTurnSeconds, type FriendTurnSettings } from "../features/friend/friendMatch";
+import { DEFAULT_FRIEND_REQUIRED_COUNT, FRIEND_REQUIRED_OPTIONS, FRIEND_TURN_OPTIONS, type FriendMatch, type FriendRequiredCount, type FriendTurnSeconds, type FriendTurnSettings } from "../features/friend/friendMatch";
 import { FriendLink, FriendRoom } from "../features/friend/link/friendLink";
 
 export type LinkConfig = {
@@ -14,6 +14,8 @@ export type LinkConfig = {
   room?: FriendRoom;
   endSession?: () => void;
   entryName?: string;
+  initialMatch?: FriendMatch;
+  onSnapshot?: (snapshot: FriendMatch) => void;
 };
 
 type Step = "choose" | "host-setup" | "guest-join";
@@ -26,9 +28,25 @@ type SavedInvitation = {
   guestTurnSeconds: FriendTurnSeconds;
   requiredCount: FriendRequiredCount;
   createdAt: number;
+  snapshot?: FriendMatch;
 };
 
 const INVITATIONS_KEY = "word-connect-friend-invitations-v1";
+const GUEST_SESSION_KEY = "word-connect-friend-guest-session-v1";
+type SavedGuestSession = { peerId: string; entryName: string; guestName: string; snapshot?: FriendMatch };
+function readGuestSession(peerId?: string | null): SavedGuestSession | null {
+  try {
+    const value = JSON.parse(window.localStorage.getItem(GUEST_SESSION_KEY) ?? "null") as SavedGuestSession | null;
+    return value && value.peerId === peerId ? value : null;
+  } catch { return null; }
+}
+function writeGuestSession(session: SavedGuestSession): void {
+  try { window.localStorage.setItem(GUEST_SESSION_KEY, JSON.stringify(session)); } catch { /* local storage may be unavailable */ }
+}
+function saveHostSnapshot(peerId: string, snapshot: FriendMatch): void {
+  const entries = readInvitations().map((entry) => entry.peerId === peerId ? { ...entry, snapshot } : entry);
+  writeInvitations(entries);
+}
 const activeRooms = new Map<string, FriendRoom>();
 const restoringRooms = new Map<string, Promise<FriendRoom>>();
 let activeMatchPeerId: string | null = null;
@@ -72,7 +90,10 @@ async function copyText(value: string): Promise<boolean> {
 }
 
 function invitationUrl(entry: SavedInvitation): string {
-  const url = new URL(window.location.href);
+  // A native Android WebView must share the public web entry point, not its
+  // app-local origin (for example capacitor://localhost).
+  const publicWebUrl = import.meta.env.VITE_PUBLIC_WEB_APP_URL?.trim();
+  const url = new URL(publicWebUrl || window.location.href);
   url.search = "";
   url.hash = "";
   url.searchParams.set("friend", entry.peerId);
@@ -120,7 +141,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
   const [step, setStep] = useState<Step>(() => initialPeerId ? "guest-join" : "choose");
   const [entryName, setEntryName] = useState("");
   const [hostName, setHostName] = useState("");
-  const [guestName, setGuestName] = useState("");
+  const [guestName, setGuestName] = useState(() => readGuestSession(initialPeerId)?.guestName ?? "");
   const [turnSeconds, setTurnSeconds] = useState<FriendTurnSeconds>(10);
   const [guestTurnSeconds, setGuestTurnSeconds] = useState<FriendTurnSeconds>(10);
   const [requiredCount, setRequiredCount] = useState<FriendRequiredCount>(DEFAULT_FRIEND_REQUIRED_COUNT);
@@ -159,10 +180,13 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
             try {
               await link.waitForOpen();
               const hello = await link.waitForMessage("hello", 30000);
-              const puzzle = makePuzzleRef.current(entry.requiredCount);
-              const names: [string, string] = [cleanName(entry.hostName, "Host"), cleanName(hello.name, "Friend")];
-              const turns: FriendTurnSettings = [entry.turnSeconds, entry.guestTurnSeconds];
-              if (!link.send({ t: "match", puzzle, turnSeconds: turns, names, requiredCount: entry.requiredCount })) {
+              const state = readInvitations().find((saved) => saved.peerId === entry.peerId)?.snapshot;
+              const puzzle = state?.puzzle ?? makePuzzleRef.current(entry.requiredCount);
+              const names: [string, string] = state
+                ? [state.players[0].name, state.players[1].name]
+                : [cleanName(entry.hostName, "Host"), cleanName(hello.name, "Friend")];
+              const turns: FriendTurnSettings = state?.turnSeconds ?? [entry.turnSeconds, entry.guestTurnSeconds];
+              if (!link.send({ t: "match", puzzle, turnSeconds: turns, names, requiredCount: entry.requiredCount, ...(state ? { state } : {}) })) {
                 throw new Error("The guest connection closed before the match could start.");
               }
               setRoomStatus((current) => ({ ...current, [entry.peerId]: "Match in progress" }));
@@ -175,6 +199,8 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
                 requiredCount: entry.requiredCount,
                 room,
                 entryName: entry.entryName,
+                ...(state ? { initialMatch: state } : {}),
+                onSnapshot: (snapshot) => saveHostSnapshot(entry.peerId, snapshot),
                 endSession: () => removeSavedInvitation(entry.peerId),
               });
             } catch (failure) {
@@ -234,10 +260,13 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
           try {
             await link.waitForOpen();
             const hello = await link.waitForMessage("hello", 30000);
-            const puzzle = makePuzzleRef.current(entry.requiredCount);
-            const names: [string, string] = [entry.hostName, cleanName(hello.name, "Friend")];
-            const turns: FriendTurnSettings = [entry.turnSeconds, entry.guestTurnSeconds];
-            if (!link.send({ t: "match", puzzle, turnSeconds: turns, names, requiredCount: entry.requiredCount })) {
+            const state = entry.snapshot;
+            const puzzle = state?.puzzle ?? makePuzzleRef.current(entry.requiredCount);
+            const names: [string, string] = state
+              ? [state.players[0].name, state.players[1].name]
+              : [entry.hostName, cleanName(hello.name, "Friend")];
+            const turns: FriendTurnSettings = state?.turnSeconds ?? [entry.turnSeconds, entry.guestTurnSeconds];
+            if (!link.send({ t: "match", puzzle, turnSeconds: turns, names, requiredCount: entry.requiredCount, ...(state ? { state } : {}) })) {
               throw new Error("The guest connection closed before the match could start.");
             }
             setRoomStatus((current) => ({ ...current, [entry.peerId]: "Match in progress" }));
@@ -250,6 +279,8 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
               requiredCount: entry.requiredCount,
               room,
               entryName: entry.entryName,
+              ...(state ? { initialMatch: state } : {}),
+              onSnapshot: (snapshot) => { saveHostSnapshot(entry.peerId, snapshot); setInvitations((current) => current.map((item) => item.peerId === entry.peerId ? { ...item, snapshot } : item)); },
               endSession: () => removeSavedInvitation(entry.peerId),
             });
           } catch (failure) {
@@ -280,10 +311,13 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
     try {
       link = await FriendLink.join(initialPeerId);
       await link.waitForOpen();
-      if (!link.send({ t: "hello", name: cleanName(guestName, "Friend") })) {
+      const name = cleanName(guestName || readGuestSession(initialPeerId)?.guestName || "", "Friend");
+      if (!link.send({ t: "hello", name })) {
         throw new Error("Could not send your name to the host. Try joining again.");
       }
       const match = await link.waitForMessage("match", 30000);
+      const session: SavedGuestSession = { peerId: initialPeerId, entryName: initialEntryName ?? "", guestName: name, ...(match.state ? { snapshot: match.state } : {}) };
+      writeGuestSession(session);
       onReady({
         link,
         role: 1,
@@ -292,6 +326,9 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
         names: match.names,
         requiredCount: match.requiredCount,
         entryName: initialEntryName,
+        ...(match.state ? { initialMatch: match.state } : {}),
+        onSnapshot: (snapshot) => writeGuestSession({ ...session, snapshot }),
+        endSession: () => { try { window.localStorage.removeItem(GUEST_SESSION_KEY); } catch { /* ignore */ } },
       });
     } catch (failure) {
       link?.close();
@@ -325,7 +362,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
 
       {step === "choose" && (
         <>
-          <p className="battle-note">Create a named invitation and share its link. Guests open the link, enter their name and join directly. Saved invitations stay here until you end them.</p>
+          <p className="battle-note">Create a named invitation and share its link. Guests open the link, enter their name and join directly. Invitations are saved on this device, but the host must be online; longer interruptions may require reconnecting or creating a new invitation.</p>
           <button type="button" className="battle-start" onClick={() => { setError(null); setStep("host-setup"); }}>CREATE INVITATION</button>
           {invitations.length > 0 && (
             <div className="link-invitation-list" aria-label="Saved invitations">
@@ -403,7 +440,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
 
       {step === "guest-join" && (
         <>
-          <p className="battle-note">Joining {initialEntryName || "the host's invitation"}. The host controls the match settings.</p>
+          <p className="battle-note">Joining {initialEntryName || "the host's invitation"}. The host controls the match settings. This uses a temporary direct connection, so the host must be online. If the connection has expired, ask the host to reopen the invitation and share it again.</p>
           <fieldset className="battle-group">
             <legend>Your player name</legend>
             <input className="link-name" aria-label="Your player name" value={guestName} maxLength={12} placeholder="Your name" onChange={(event) => setGuestName(event.target.value)} />

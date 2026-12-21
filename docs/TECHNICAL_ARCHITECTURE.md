@@ -77,3 +77,13 @@ Target smooth interaction on mid-range Android phones. Keep animations short and
 
 ## Quality gates
 Type checking, linting and production build pass. Unit tests cover vocabulary normalization, filters, seeded selection, tile-multiset construction, required/bonus classification, duplicate prevention, scoring, completion when the final required answer is found, and the invariant that bonus discoveries never complete a puzzle. Playwright covers setup, wheel input, required and bonus words, invalid/duplicate submissions, hints, persistence, campaign level unlocking, endless-run advancement, deterministic daily challenge and responsive layouts. Unit tests verify bonus words never unlock campaign levels, seeded endless sequences are reproducible, and a daily puzzle is stable for a given UTC date and algorithm version. PRs include test evidence and changed-file summaries.
+
+
+## Friend Link recovery (PeerJS)
+
+- Keep the existing PeerJS signalling and direct WebRTC data/voice connections; do not add a Durable Object, Worker room backend or separate authentication provider.
+- Persist the latest confirmed FriendMatch snapshot in local storage on both devices, including puzzle, players, scores, claimed words, turn and phase.
+- Persist the host invitation and last snapshot so the host can restore its PeerJS identity after a page refresh. Keep the guest invitation URL available during a match so the guest can reconnect.
+- On reconnect, the host sends its saved snapshot to the guest. Treat this as best-effort recovery: actions not yet synchronized before disconnection can be lost.
+- PeerJS rooms are temporary direct connections. The host must be online to accept a guest; a prolonged interruption or expired peer session may require reopening the invitation and reconnecting. Never imply server-side room persistence or guaranteed availability while the host is offline.
+- Voice calls remain separate from match snapshots and may need to be re-established after reconnection.

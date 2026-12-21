@@ -124,14 +124,17 @@ The product must feel like a finished mobile game, not a generic educational app
 - Search is bounded and does not freeze the UI or delay the player's turn.
 - Tests cover 10- and 15-second settings, alternating turns, timeout boundaries, global duplicates, match completion, ties and all difficulty profiles.
 
-### 5.6 Friend Link and future modes
+### 5.6 Friend Link — PeerJS with local match recovery
 
-- Friend Link uses named invitations. The host enters a human-readable entry name, sets both players' turn lengths and the required-word count, then creates a shareable invitation URL. Multiple invitations are saved locally and persist until explicitly ended.
-- A guest opens the invitation URL, enters only their own player name and joins directly. Guests cannot override the host's match settings.
-- PeerJS Cloud provides signalling; gameplay messages use a WebRTC data connection between the two browsers. The host browser must remain online for the invitation to accept new guests. No account or app-owned game backend is required.
-- Every Friend Link match reuses an approved Solo campaign question, keeps the six-letter wheel maximum, and sends the same question and settings to both players.
-- Completing a round does not close the connection. Either player may request a rematch; the host supplies the next Solo question. End Game is the explicit action that closes the active connection. A guest ending a game leaves the host's saved invitation available; the host can explicitly end the invitation.
-- Challenge Creator remains a later feature allowing a player to configure a valid letter puzzle and share a challenge. Online community discovery is not part of the offline-first release.
+- Friend Link uses named invitations hosted through the existing PeerJS peer connection. The host configures both players' turn lengths and required-word count; guests enter only their own player name.
+- Android shares the same HTTPS invitation URL used by the web game. iPhone Safari and desktop browsers can open the responsive web game; no separate iOS installation is required.
+- Gameplay messages and voice calls continue to use the existing direct PeerJS/WebRTC connection. Do not introduce Cloudflare Durable Objects, a new Worker room backend, Supabase or mandatory accounts for this feature.
+- Save the latest confirmed match snapshot locally on both devices: puzzle, player names, turn settings, scores, claimed required/bonus words, active player, phase and result. Save after every accepted word, timeout, handoff and rematch.
+- Preserve the guest invitation URL while a match is active so a refreshed guest can reopen the invitation. Persist the host invitation and its last known match snapshot so the host can restore the same PeerJS ID after a refresh.
+- On reconnection, the host sends its latest saved snapshot to the guest. Resume the same puzzle and scores rather than silently generating a new question. The most recently synchronized state is the recovery point; unsent actions may not be recoverable.
+- Provide a clear reconnect action and explain that PeerJS rooms depend on a temporary direct connection. Long interruptions, host offline time or expired PeerJS signalling sessions may require both players to reopen the invitation and reconnect while the host is online. Do not promise that a guest can join while the host is offline.
+- A rematch selects another approved Solo campaign question without ending the saved invitation. Only explicit End Game / End Invitation closes the active connection and removes the relevant local session.
+- Keep voice media separate from saved match state. A voice call may need to be started again after reconnection.
 - Do not show unavailable modes as active or playable.
 
 ## 6. Differentiating player experiences

@@ -45,6 +45,18 @@ describe("link messages", () => {
     expect(parseLinkMessage({ t: "rematch", puzzle: { ...puzzle, requiredWords: [...puzzle.requiredWords, "CAR"] } })).toBeNull();
     expect(parseLinkMessage({ t: "end" })).toEqual({ t: "end" });
     expect(parseLinkMessage({ t: "match", puzzle, turnSeconds: [10, 15], names: ["A", "B"], requiredCount: 2 })).not.toBeNull();
+    const snapshot = {
+      puzzle,
+      turnSeconds: [10, 15],
+      phase: "turn",
+      active: 0,
+      players: [
+        { name: "A", score: 40, foundRequired: ["CARE"], foundBonus: [] },
+        { name: "B", score: 0, foundRequired: [], foundBonus: [] },
+      ],
+    };
+    expect(parseLinkMessage({ t: "match", puzzle, turnSeconds: [10, 15], names: ["A", "B"], requiredCount: 2, state: snapshot })).toMatchObject({ t: "match", state: snapshot });
+    expect(parseLinkMessage({ t: "match", puzzle, turnSeconds: [10, 15], names: ["A", "B"], requiredCount: 2, state: { ...snapshot, players: [{ ...snapshot.players[0], foundRequired: ["TRACE"] }, snapshot.players[1]] } })).toBeNull();
   });
 
   it("bounds serialized data-channel payloads before parsing", () => {
