@@ -978,6 +978,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
               data-across-count={crossword?.placements.filter((placement) => placement.direction === "across").length ?? 0}
               data-down-count={crossword?.placements.filter((placement) => placement.direction === "down").length ?? 0}
               data-intersection-count={crossword?.cells.filter((cell) => cell.wordIds.length > 1).length ?? 0}
+              data-board-placements={JSON.stringify(crossword?.placements ?? [])}
             >
               {crossword ? crossword.cells.map((cell) => {
                 const revealed = cell.wordIds.some((word) => shownProgress.foundRequired.includes(word));
@@ -987,6 +988,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
                   key={cell.x + "-" + cell.y}
                   data-cell-x={cell.x}
                   data-cell-y={cell.y}
+                  data-letter={cell.letter}
                   data-word-ids={cell.wordIds.join("|")}
                   aria-label={revealed ? cell.letter : intersection ? "Unrevealed intersection tile" : "Unrevealed letter tile"}
                   style={{ gridColumnStart: cell.x + 1, gridRowStart: cell.y + 1 }}
@@ -997,6 +999,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
                   className={"crossword-cell " + (revealed ? "revealed" : "hidden-letter")}
                   key={word + "-" + index}
                   data-word={word}
+                  data-letter={letter}
+                  data-cell-x={index}
+                  data-cell-y={row}
                   aria-label={revealed ? letter : "Unrevealed letter tile"}
                   style={{ gridColumnStart: index + 1, gridRowStart: row + 1 }}
                 >{revealed ? letter : <span aria-hidden="true">·</span>}</div>;
