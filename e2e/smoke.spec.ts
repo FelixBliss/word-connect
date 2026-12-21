@@ -135,7 +135,7 @@ test("opens the real Word Connect campaign from the home screen", async ({ page 
   await expect(page.locator(".game-layout")).toBeVisible();
   await expect(page.locator(".progress-card")).toBeVisible();
   await expect(page.locator(".crossword-board")).toBeVisible();
-  await expect(page.locator(".crossword-word").first()).toBeVisible();
+  await expect(page.locator(".crossword-cell").first()).toBeVisible();
   await expect(page.locator(".letter-tile")).toHaveCount(3);
 });
 
@@ -1056,7 +1056,7 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
 });
 
 
-test("requested campaign levels use straight answer rows with full-size tiles and no scrolling", async ({ page }) => {
+test("requested campaign levels preserve crossword intersections, full-size tiles and no scrolling", async ({ page }) => {
   test.setTimeout(180000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -1079,8 +1079,11 @@ test("requested campaign levels use straight answer rows with full-size tiles an
         fixedSize: cells.every((cell) => cell.offsetWidth === 44 && cell.offsetHeight === 44),
         scrollX: element.scrollWidth > element.clientWidth + 1,
         scrollY: element.scrollHeight > element.clientHeight + 1,
-        wordRows: element.querySelectorAll(".crossword-word").length,
-        hasZigzagGrid: element.querySelector(".crossword-board")?.hasAttribute("style") ?? false,
+        gridReady: element.querySelector(".crossword-board")?.getAttribute("data-crossword-ready") === "true",
+        acrossCount: Number(element.querySelector(".crossword-board")?.getAttribute("data-across-count") ?? 0),
+        downCount: Number(element.querySelector(".crossword-board")?.getAttribute("data-down-count") ?? 0),
+        intersectionCount: element.querySelectorAll(".crossword-cell.intersection").length,
+        positionedCells: cells.every((cell) => Number(cell.dataset.cellX) >= 0 && Number(cell.dataset.cellY) >= 0)
       };
     });
     expect(metrics.cellCount, `Level ${level} should render all answer tiles`).toBeGreaterThan(0);
@@ -1088,7 +1091,12 @@ test("requested campaign levels use straight answer rows with full-size tiles an
     expect(metrics.outside, `Level ${level} answers stay inside the visible board`).toBe(0);
     expect(metrics.scrollX, `Level ${level} has no horizontal scroll`).toBe(false);
     expect(metrics.scrollY, `Level ${level} has no vertical scroll`).toBe(false);
-    expect(metrics.wordRows, `Level ${level} answers are arranged as straight rows`).toBeGreaterThan(0);
-    expect(metrics.hasZigzagGrid, `Level ${level} does not use crossword coordinate placement`).toBe(false);
+    expect(metrics.positionedCells || !metrics.gridReady, `Level ${level} grid cells use valid crossword coordinates`).toBe(true);
+    if (metrics.gridReady) {
+      expect(metrics.acrossCount, `Level ${level} has horizontal answers`).toBeGreaterThan(0);
+      expect(metrics.downCount, `Level ${level} has vertical answers`).toBeGreaterThan(0);
+      if (metrics.intersectionCount > 0) levelsWithIntersections++;
+    }
   }
+  expect(levelsWithIntersections, "At least one requested level should retain shared intersection tiles").toBeGreaterThan(0);
 });
