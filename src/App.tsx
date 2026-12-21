@@ -968,12 +968,16 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           <div className="crossword-stage" aria-label="Crossword answer board with horizontal and vertical words.">
             <div
               className="crossword-board"
-              style={crossword ? {
-                gridTemplateColumns: `repeat(${crossword.width}, 44px)`,
-                gridTemplateRows: `repeat(${crossword.height}, 44px)`,
-              } : undefined}
+              style={{
+                gridTemplateColumns: `repeat(${crossword?.width ?? Math.max(...game.puzzle.requiredWords.map((word) => word.length))}, 44px)`,
+                gridTemplateRows: `repeat(${crossword?.height ?? game.puzzle.requiredWords.length}, 44px)`,
+              }}
               data-grid-width={crossword?.width ?? 0}
               data-grid-height={crossword?.height ?? 0}
+              data-crossword-ready={Boolean(crossword)}
+              data-across-count={crossword?.placements.filter((placement) => placement.direction === "across").length ?? 0}
+              data-down-count={crossword?.placements.filter((placement) => placement.direction === "down").length ?? 0}
+              data-intersection-count={crossword?.cells.filter((cell) => cell.wordIds.length > 1).length ?? 0}
             >
               {crossword ? crossword.cells.map((cell) => {
                 const revealed = cell.wordIds.some((word) => shownProgress.foundRequired.includes(word));
