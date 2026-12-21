@@ -143,7 +143,7 @@
   min-width: 0;
   display: grid;
   place-items: safe center;
-  overflow: hidden;
+  overflow: auto;
   padding: 4px 2px;
   margin: 0;
   background: none;
@@ -151,7 +151,7 @@
   overscroll-behavior: contain;
 }
 .app-shell.arena-play .crossword-board {
-  /* Stable 44px square tiles; crossword intersections share a single grid cell. */
+  /* Stable 44px square answer tiles; the board scrolls when its full grid is larger. */
   --cell: 44px;
   display: grid;
   grid-template-columns: repeat(var(--cols), var(--cell));
@@ -171,11 +171,6 @@
   font-size: 20px;
   border-radius: 7px;
 }
-.app-shell.arena-play .crossword-cell.intersection {
-  border-color: #f2c96d;
-  box-shadow: inset 0 0 0 1px #f2c96d88, 0 0 8px #f2c96d44;
-}
-
 .app-shell.arena-play .discovered-word-list,
 .app-shell.arena-play .bonus-row { display: none; }
 
@@ -592,69 +587,8 @@
 .meaning-card .meaning-choice.active { background: #4a3d98; border-color: #ffe5a1; color: #ffe5a1; }
 
 
-/* Answer board uses straight word rows, not crossword paths.
-   Every letter tile stays exactly 44px square at every campaign level. */
-.app-shell.arena-play .word-panel.crossword-panel {
-  min-height: 0;
-  overflow: hidden !important;
-}
-.app-shell.arena-play .crossword-stage {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-  width: 100%;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden !important;
-  overscroll-behavior: none;
-  padding: 4px 2px;
-  margin: 0;
-}
-.app-shell.arena-play .crossword-board {
-  display: flex;
-  flex-flow: row wrap;
-  align-content: center;
-  align-items: center;
-  justify-content: center;
-  gap: 7px 12px;
-  width: 100%;
-  max-width: 100%;
-  max-height: 100%;
-  min-width: 0;
-  min-height: 0;
-  box-sizing: border-box;
-  margin: 0 auto;
-}
-.app-shell.arena-play .crossword-word {
-  display: inline-flex;
-  flex: 0 0 auto;
-  flex-direction: row;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-}
-.app-shell.arena-play .crossword-cell {
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
-  max-width: 44px;
-  max-height: 44px;
-  flex: 0 0 44px;
-  box-sizing: border-box;
-  font-size: 20px;
-  border-radius: 7px;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-}
-.app-shell.arena-play .crossword-stage,
-.app-shell.arena-play .crossword-board {
-  scrollbar-width: none;
-}
-.app-shell.arena-play .crossword-stage::-webkit-scrollbar,
-.app-shell.arena-play .crossword-board::-webkit-scrollbar {
-  display: none;
+/* Mark only genuine shared crossword junctions; keep the original grid geometry. */
+.app-shell.arena-play .crossword-cell.intersection {
+  border-color: #f2c96d;
+  box-shadow: inset 0 0 0 1px #f2c96d88, 0 0 8px #f2c96d44;
 }
