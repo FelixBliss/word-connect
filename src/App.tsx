@@ -993,15 +993,14 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
             >
               {crossword ? crossword.cells.map((cell) => {
                 const revealed = cell.wordIds.some((word) => shownProgress.foundRequired.includes(word));
-                const intersection = cell.wordIds.length > 1;
                 return <div
-                  className={"crossword-cell " + (revealed ? "revealed" : "hidden-letter") + (intersection ? " intersection" : "")}
+                  className={"crossword-cell " + (revealed ? "revealed" : "hidden-letter")}
                   key={cell.x + "-" + cell.y}
                   data-cell-x={cell.x}
                   data-cell-y={cell.y}
                   data-letter={cell.letter}
                   data-word-ids={cell.wordIds.join("|")}
-                  aria-label={revealed ? cell.letter : intersection ? "Unrevealed intersection tile" : "Unrevealed letter tile"}
+                  aria-label={revealed ? cell.letter : "Unrevealed letter tile"}
                   style={{ gridColumnStart: cell.x + 1, gridRowStart: cell.y + 1 }}
                 >{revealed ? cell.letter : <span aria-hidden="true">·</span>}</div>;
               }) : game.puzzle.requiredWords.flatMap((word, row) => [...word].map((letter, index) => {
