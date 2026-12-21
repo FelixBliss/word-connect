@@ -3,6 +3,9 @@
  * No advertising SDK, UI, clock access, or browser API belongs here.
  */
 
+/** Temporary QA switch: set false to restore normal coin pricing after Store testing. */
+export const STORE_TEST_MODE = true;
+
 export const ECONOMY_RULES = {
   version: 1,
   starterCoins: 50,
@@ -284,7 +287,7 @@ export function beginEconomySession(state: EconomyState, sessionId: string): Eco
 export function buyStars(state: EconomyState, count: number): EconomyResult {
   if (!Number.isInteger(count) || count < 1) return { ok: false, state, reason: "invalid-amount" };
   const cost = count * ECONOMY_RULES.starCoinCost;
-  const payment = spendCoins(state, cost);
+  const payment: EconomyResult = STORE_TEST_MODE ? { ok: true, state } : spendCoins(state, cost);
   if (!payment.ok) return payment;
   return {
     ok: true,
@@ -306,7 +309,7 @@ export function buyCosmetic(state: EconomyState, cosmeticId: string): EconomyRes
   const id = cosmeticId.trim();
   if (!id) return { ok: false, state, reason: "invalid-amount" };
   if (state.ownedCosmetics.includes(id)) return { ok: false, state, reason: "already-owned" };
-  const payment = spendCoins(state, ECONOMY_RULES.cosmeticCoinCost);
+  const payment: EconomyResult = STORE_TEST_MODE ? { ok: true, state } : spendCoins(state, ECONOMY_RULES.cosmeticCoinCost);
   if (!payment.ok) return payment;
   return { ok: true, state: { ...payment.state, ownedCosmetics: [...payment.state.ownedCosmetics, id] } };
 }
@@ -323,7 +326,7 @@ export function buyBooster(state: EconomyState, boosterId: BoosterId): EconomyRe
   if (state.boosterPurchasesThisSession.includes(id)) {
     return { ok: false, state, reason: "already-purchased-this-session" };
   }
-  const payment = spendCoins(state, ECONOMY_RULES.boosterCoinCost);
+  const payment: EconomyResult = STORE_TEST_MODE ? { ok: true, state } : spendCoins(state, ECONOMY_RULES.boosterCoinCost);
   if (!payment.ok) return payment;
   return {
     ok: true,
