@@ -953,12 +953,13 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
   };
 
   const readRequiredWords = async (page: import("@playwright/test").Page) => {
-    const campaignLevel = Number(await page.locator(".game-layout").getAttribute("data-campaign-level"));
-    if (!Number.isInteger(campaignLevel) || campaignLevel < 1) throw new Error("Could not identify the Solo campaign question.");
-    return page.evaluate(async ({ level }) => {
-      const { createCampaignPuzzle } = await import("/src/features/puzzle/generator.ts");
-      return createCampaignPuzzle(level).requiredWords.slice(0, 4);
-    }, { level: campaignLevel });
+    // Friend Link can trim a Solo question's required answers to the host's chosen count.
+    // Read the exact active match definition instead of regenerating the full Solo question.
+    const encoded = await page.locator(".game-layout").getAttribute("data-required-words");
+    if (!encoded) throw new Error("Could not read the active Friend Link answer set.");
+    const words = JSON.parse(encoded) as string[];
+    if (words.length !== 4) throw new Error("Expected a four-word Friend Link match.");
+    return words;
   };
 
   const completeMatch = async () => {
