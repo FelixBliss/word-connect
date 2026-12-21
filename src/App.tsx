@@ -965,22 +965,40 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         </section>
         <section className="word-panel crossword-panel">
           <div className="section-heading">{config.mode === "timer" && <span className={"timer-chip" + (timeLeft <= 10 ? " low" : "")} aria-label={`Time left ${formatTime(timeLeft)}`}>{formatTime(timeLeft)}</span>}<span className="board-count">{shownProgress.foundRequired.length}/{game.puzzle.requiredWords.length} words</span><span className="bonus-chip" aria-label={"Bonus words found: " + shownProgress.foundBonus.length}>Bonus {shownProgress.foundBonus.length}</span></div>
-          {crossword ? <div className="crossword-stage" aria-label="Answer board arranged in straight word rows.">
-            <div className="crossword-board">
-              {game.puzzle.requiredWords.map((word) => {
+          <div className="crossword-stage" aria-label="Crossword answer board with horizontal and vertical words.">
+            <div
+              className="crossword-board"
+              style={crossword ? {
+                gridTemplateColumns: `repeat(${crossword.width}, 44px)`,
+                gridTemplateRows: `repeat(${crossword.height}, 44px)`,
+              } : undefined}
+              data-grid-width={crossword?.width ?? 0}
+              data-grid-height={crossword?.height ?? 0}
+            >
+              {crossword ? crossword.cells.map((cell) => {
+                const revealed = cell.wordIds.some((word) => shownProgress.foundRequired.includes(word));
+                const intersection = cell.wordIds.length > 1;
+                return <div
+                  className={"crossword-cell " + (revealed ? "revealed" : "hidden-letter") + (intersection ? " intersection" : "")}
+                  key={cell.x + "-" + cell.y}
+                  data-cell-x={cell.x}
+                  data-cell-y={cell.y}
+                  data-word-ids={cell.wordIds.join("|")}
+                  aria-label={revealed ? cell.letter : intersection ? "Unrevealed intersection tile" : "Unrevealed letter tile"}
+                  style={{ gridColumnStart: cell.x + 1, gridRowStart: cell.y + 1 }}
+                >{revealed ? cell.letter : <span aria-hidden="true">·</span>}</div>;
+              }) : game.puzzle.requiredWords.flatMap((word, row) => [...word].map((letter, index) => {
                 const revealed = shownProgress.foundRequired.includes(word);
-                return <div className="crossword-word" data-word={word} key={word} aria-label={revealed ? word : "Unrevealed answer"}>
-                  {[...word].map((letter, index) => (
-                    <div
-                      className={"crossword-cell " + (revealed ? "revealed" : "hidden-letter")}
-                      key={word + "-" + index}
-                      aria-label={revealed ? letter : "Unrevealed letter tile"}
-                    >{revealed ? letter : <span aria-hidden="true">·</span>}</div>
-                  ))}
-                </div>;
-              })}
+                return <div
+                  className={"crossword-cell " + (revealed ? "revealed" : "hidden-letter")}
+                  key={word + "-" + index}
+                  data-word={word}
+                  aria-label={revealed ? letter : "Unrevealed letter tile"}
+                  style={{ gridColumnStart: index + 1, gridRowStart: row + 1 }}
+                >{revealed ? letter : <span aria-hidden="true">·</span>}</div>;
+              }))}
             </div>
-          </div> : <div className="crossword-error" role="status">This puzzle could not form a connected word board.</div>}
+          </div>
           <div className="discovered-word-list" aria-label="Discovered required words">
             {shownProgress.foundRequired.map((word) => <span key={word}>{word}</span>)}
           </div>
