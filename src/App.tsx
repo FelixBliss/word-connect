@@ -10,6 +10,7 @@ import { RewardsScreen } from "./screens/RewardsScreen";
 import { StoreScreen } from "./screens/StoreScreen";
 import { ECONOMY_RULES, activateBooster, awardReplayCoins, awardWordCoinsOnce, beginEconomySession, buyBooster, buyCosmetic, buyCredits, claimStarCredit, calculateRequiredPerformance, claimCoinAdReward, claimDailyChallenge, claimDailyLogin, createInitialEconomyState, equipCosmetic, grantFirstLaunchCoins, parseEconomyState, payGameOverRecovery, payZeroStarProgression, recordLevelStars, type EconomyResult, type EconomyState } from "./features/economy/economy";
 import { Wordmark } from "./components/Wordmark";
+import pointerHand from "./assets/1000462019.png";
 import { ConnectSplash } from "./components/ConnectSplash";
 import { formatTime, timeBudget } from "./features/timer/timer";
 import { HouseBanner, HouseInterstitial, HouseRecoveryAd } from "./components/TemporaryAds";
@@ -1056,6 +1057,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
               const pos = wheelPositions[index];
               const active = selected.includes(tile.id);
               const computerActive = battle?.phase === "computer-turn" && computerPath.includes(tile.id);
+              const computerHandActive = computerActive && computerPath[computerPath.length - 1] === tile.id;
               return <button className={"letter-tile " + (active ? "active " : "") + (computerActive ? "computer-tracing" : "")} style={{ left: pos.left, top: pos.top }} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
                 onClick={(event) => {
                   if (event.detail !== 0 || boardLocked) return;
@@ -1063,7 +1065,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
                   pathRef.current = next;
                   setSelected(next);
                   setMessage("Selected " + next.length + " letters. Press submit when ready.");
-                }}>{tile.letter}</button>;
+                }}>{tile.letter}{computerHandActive && <img className="computer-hand-pointer" src={pointerHand} alt="" draggable={false} />}</button>;
             })}
           </div>
             <div className="side-dock side-right" role="group" aria-label="Meaning and restart">
