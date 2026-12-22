@@ -38,12 +38,18 @@ describe("local progression save", () => {
       bonusStars: 0,
       foundWords: [],
       missionDates: [],
-      credits: 10,
+      credits: 0,
       winRun: 0,
       badges: [],
       streak: 0,
       lastDaily: "",
     });
+  });
+
+  it("starts with zero credits and removes the untouched legacy 10-credit starter grant", () => {
+    expect(createInitialSave().credits).toBe(0);
+    expect(parseSave(JSON.stringify({ credits: 10 })).credits).toBe(0);
+    expect(parseSave(JSON.stringify({ credits: 10, foundWords: ["CAT"] })).credits).toBe(10);
   });
 
   it("migrates the old aggregate star count into completed levels", () => {
