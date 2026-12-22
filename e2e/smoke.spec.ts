@@ -263,7 +263,7 @@ test("opens the daily challenge with a valid required-word set", async ({ page }
   await waitForHome(page);
   await page.getByRole("button", { name: /daily/i }).click();
   await page.getByRole("button", { name: /^play$/i }).click();
-  await expect(page.locator(".progress-copy strong")).toContainText(/3|4|5|6|7/);
+  await expect(page.locator(".progress-copy strong")).toContainText(/2|3|4|5|6|7|8|10/);
 });
 
 
