@@ -1,22 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { changeCredits, HINT_COST, hintsAvailable, wordCredits, wrongPenalty } from "./credits";
+import { ACTION_CREDIT_COST, changeCredits } from "./credits";
 import { createInitialSave } from "../progression/save";
 
-describe("credits", () => {
-  it("values words by their points", () => {
-    expect(wordCredits("ANT", "required")).toBe(30);
-    expect(wordCredits("ANTS", "bonus")).toBe(20);
-    expect(wrongPenalty("ANTS")).toBe(20);
+describe("gameplay credits", () => {
+  it("charges exactly one credit for each paid action use", () => {
+    expect(ACTION_CREDIT_COST).toBe(1);
   });
 
-  it("never drops below zero", () => {
+  it("never lets the persistent credit balance drop below zero", () => {
     const save = { ...createInitialSave(), credits: 3 };
-    expect(changeCredits(save, -HINT_COST).credits).toBe(0);
+    expect(changeCredits(save, -1).credits).toBe(2);
+    expect(changeCredits(save, -9).credits).toBe(0);
     expect(changeCredits(save, 7).credits).toBe(10);
-  });
-
-  it("counts hints from the balance", () => {
-    expect(hintsAvailable(4)).toBe(0);
-    expect(hintsAvailable(12)).toBe(2);
   });
 });
