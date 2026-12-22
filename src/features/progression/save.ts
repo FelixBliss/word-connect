@@ -18,7 +18,7 @@ export type SaveData = {
   /** Days in a row the daily challenge has been completed, ending on lastDaily. */
   streak: number;
   lastDaily: string;
-  /** Hint currency: earned from words and puzzles, spent on hints. */
+  /** Persistent gameplay credits: purchased or exchanged from earned stars. */
   credits: number;
   /** Puzzles completed in a row, without leaving one unfinished. */
   winRun: number;
