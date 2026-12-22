@@ -190,7 +190,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
     <main className="home-shell" data-cosmetic={economy.equippedCosmetic}>
       <CosmosStars />
       <header className="home-topbar">
-        <div className="home-wallet"><div className="star-counter" aria-label="Available stars"><span className="gold-star">★</span><strong>{stars}</strong></div><div className="home-coin-counter" aria-label="Coin balance"><CoinIcon /><strong>{economy.coins.toLocaleString()}</strong></div><button type="button" className="home-store-button" onClick={() => setPanel("store")}>STORE</button></div>
+        <div className="home-wallet"><div className="star-counter" aria-label="Available stars"><span className="gold-star">★</span><strong>{stars}</strong></div><div className="home-coin-counter" aria-label="Coin balance"><CoinIcon /><strong>{economy.coins.toLocaleString()}</strong></div><button type="button" className="home-store-button" aria-label="Open store" onClick={() => setPanel("store")}>STORE</button></div>
         <button className="home-settings" aria-label="Settings" onClick={() => setPanel("settings")}>⚙</button>
       </header>
       <section className="home-hero">
