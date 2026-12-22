@@ -15,7 +15,6 @@ import {
   claimCoinAdReward,
   claimDailyChallenge,
   claimDailyLogin,
-  claimDailyMission,
   createInitialEconomyState,
   equipCosmetic,
   parseEconomyState,
