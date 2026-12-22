@@ -87,13 +87,11 @@ describe("isolated economy rules", () => {
     expect(state.levelBestStars["1"]).toBe(3);
   });
 
-  it("does not allow star purchases to create negative coins", () => {
+  it("allows free star purchases during Store testing without changing coins", () => {
     const state = { ...createInitialEconomyState(), coins: 2_000 };
-    const result = buyStars(state, 3);
-    expect(result.ok).toBe(false);
-    expect(result.state.coins).toBe(2_000);
     const bought = buyStars(state, 2);
     expect(bought.ok).toBe(true);
+    expect(bought.state.coins).toBe(2_000);
     expect(bought.state.spendableStars).toBe(2);
     expect(bought.state.lifetimePurchasedStars).toBe(2);
   });
@@ -102,7 +100,7 @@ describe("isolated economy rules", () => {
     const state = { ...createInitialEconomyState(), coins: 10_000 };
     const first = buyCosmetic(state, "nebula");
     expect(first.ok).toBe(true);
-    expect(first.state.coins).toBe(5_000);
+    expect(first.state.coins).toBe(10_000);
     expect(buyCosmetic(first.state, "nebula").reason).toBe("already-owned");
     expect(equipCosmetic(first.state, "nebula").equippedCosmetic).toBe("nebula");
     expect(equipCosmetic(first.state, "unknown")).toBe(first.state);
@@ -119,17 +117,24 @@ describe("isolated economy rules", () => {
     expect(activated.state.boosterInventory["automatic-required-answer"]).toBeUndefined();
   });
 
-  it("limits purchase of the same booster to once per session", () => {
+  it("allows booster repurchases after activation within the same session", () => {
     let state = beginEconomySession({ ...createInitialEconomyState(), coins: 30_000 }, "session-1");
-    state = buyBooster(state, "automatic-required-answer").state;
-    expect(buyBooster(state, "automatic-required-answer").reason).toBe("already-purchased-this-session");
-    state = beginEconomySession(state, "session-2");
-    expect(buyBooster(state, "automatic-required-answer").ok).toBe(true);
+    const first = buyBooster(state, "automatic-required-answer");
+    expect(first.ok).toBe(true);
+    state = activateBooster(first.state, "automatic-required-answer").state;
+    const second = buyBooster(state, "automatic-required-answer");
+    expect(second.ok).toBe(true);
+    expect(second.state.boosterInventory["automatic-required-answer"]).toBe(1);
+    expect(second.state.coins).toBe(30_000);
   });
 
-  it("uses separate prices for zero-star progression and Game Over recovery", () => {
-    const state = { ...createInitialEconomyState(), coins: 1_000 };
-    expect(payZeroStarProgression(state).state.coins).toBe(700);
+  it("uses one spendable star for zero-star progression and coins for Game Over recovery", () => {
+    const state = { ...createInitialEconomyState(), coins: 1_000, spendableStars: 2 };
+    const unlocked = payZeroStarProgression(state);
+    expect(unlocked.ok).toBe(true);
+    expect(unlocked.state.spendableStars).toBe(1);
+    expect(unlocked.state.coins).toBe(1_000);
+    expect(payZeroStarProgression({ ...state, spendableStars: 0 }).reason).toBe("insufficient-stars");
     expect(payGameOverRecovery(state).state.coins).toBe(750);
   });
 
