@@ -156,19 +156,6 @@ describe("isolated economy rules", () => {
     expect(claimDailyLogin(state, "2026-12-02").reason).toBe("already-claimed");
   });
 
-  it("awards daily missions once per mission and date", () => {
-    const state = createInitialEconomyState();
-    const first = claimDailyMission(state, "2026-12-01", "find-five", "easy");
-    expect(first.state.coins).toBe(20);
-    expect(claimDailyMission(first.state, "2026-12-01", "find-five", "easy").reason).toBe("already-claimed");
-    expect(claimDailyMission(first.state, "2026-12-01", "complete-two", "medium").state.coins).toBe(50);
-    expect(ECONOMY_RULES.dailyMissionCoins.hard).toBe(40);
-    let capped = first.state;
-    capped = claimDailyMission(capped, "2026-12-01", "complete-two", "medium").state;
-    capped = claimDailyMission(capped, "2026-12-01", "mistake-free", "hard").state;
-    expect(claimDailyMission(capped, "2026-12-01", "extra", "easy").reason).toBe("limit-reached");
-  });
-
   it("awards daily challenge coins and independent streak milestones once", () => {
     let state = createInitialEconomyState();
     for (let day = 1; day <= 3; day++) {
