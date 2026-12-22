@@ -119,7 +119,7 @@ export function parseSave(raw: string | null): SaveData {
         : [],
       streak: safeInteger(parsed.streak),
       lastDaily: typeof parsed.lastDaily === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.lastDaily) ? parsed.lastDaily : "",
-      credits: parsed.credits === undefined ? START_CREDITS : safeInteger(parsed.credits),
+      credits: (() => {\n        const storedCredits = parsed.credits === undefined ? START_CREDITS : safeInteger(parsed.credits);\n        const hasProgress = campaignLevel > 1 || safeInteger(parsed.totalScore) > 0 || completedDaily.length > 0 || Object.keys(levelStars).length > 0 || sanitizeFoundWords(parsed.foundWords).length > 0 || safeInteger(parsed.streak) > 0 || (Array.isArray(parsed.badges) && parsed.badges.length > 0);\n        return !hasProgress && storedCredits === 10 ? 0 : storedCredits;\n      })(),
       winRun: safeInteger(parsed.winRun),
       badges: Array.isArray(parsed.badges)
         ? [...new Set(parsed.badges.filter((value): value is string => typeof value === "string" && /^[a-z-]{1,40}$/.test(value)))]
