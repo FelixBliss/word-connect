@@ -1129,9 +1129,11 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 
 /* Separate coin wallet and Store shortcut on the home screen. */
 .home-wallet{display:flex;align-items:center;gap:8px}
-.home-coin-counter{min-height:36px;display:flex;align-items:center;gap:6px;padding:0 10px;border:1px solid #ffd47755;border-radius:22px;background:#171638;color:#ffe3a0;box-shadow:inset 0 1px 2px #ffffff1c;cursor:pointer}
+.home-coin-counter{min-height:36px;display:flex;align-items:center;gap:6px;padding:0 10px;border:1px solid #ffd47755;border-radius:22px;background:#171638;color:#ffe3a0;box-shadow:inset 0 1px 2px #ffffff1c}
 .home-coin-counter strong{font:900 11px Manrope,sans-serif}
-.home-coin-counter span{font-size:16px;font-weight:900;color:#fff}
+.home-store-button{min-height:36px;padding:0 12px;border:1px solid #ffd47788;border-radius:22px;background:linear-gradient(135deg,#f7c65d,#d99732);color:#241735;font:900 10px Manrope,sans-serif;letter-spacing:.08em;box-shadow:0 2px 8px #0004;cursor:pointer}
+.home-store-button:active{transform:translateY(1px)}
+.mission-claim{margin-top:8px;min-height:38px;padding:0 16px;font-size:11px}
 .home-shell[data-cosmetic="solar"]{background:radial-gradient(ellipse at 50% 37%,#4c3157 0%,#271b43 45%,#120f2c 100%)}
 .home-shell[data-cosmetic="solar"] .feature-card{border-color:#f0c56a44;background:linear-gradient(145deg,#44305c,#231b42)}
 .home-shell[data-cosmetic="aurora"]{background:radial-gradient(ellipse at 50% 37%,#1f4268 0%,#17284f 43%,#0b142e 100%)}
