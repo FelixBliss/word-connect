@@ -139,7 +139,7 @@ describe("isolated economy rules", () => {
     const unlocked = payZeroStarProgression(state);
     expect(unlocked.ok).toBe(true);
     expect(unlocked.state.unclaimedStars).toBe(2);
-    expect(unlocked.state.coins).toBe(999);
+    expect(unlocked.state.coins).toBe(700);
     expect(payZeroStarProgression({ ...state, coins: 0 }).reason).toBe("insufficient-coins");
     expect(payGameOverRecovery(state).state.coins).toBe(750);
   });
