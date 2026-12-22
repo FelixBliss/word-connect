@@ -1227,6 +1227,7 @@ export default function App() {
   const [economy, setEconomy] = useState<EconomyState>(() => beginEconomySession(loadEconomy(), "home-" + Date.now()));
   const [showHouseInterstitial, setShowHouseInterstitial] = useState(false);
   const [openStoreOnHome, setOpenStoreOnHome] = useState(false);
+  useEffect(() => { if (openStoreOnHome) setOpenStoreOnHome(false); }, [openStoreOnHome]);
   const recordHouseAdRound = () => {
     try {
       const key = "word-connect-house-ad-state-v1";
