@@ -7,6 +7,7 @@ import "./arena.css";
 import "./gameplay.css";
 import "./wheel-layout.css";
 import "./screens/pages-polish.css";
+import "./glossy-ui.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode><App /></React.StrictMode>,

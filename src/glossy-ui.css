@@ -1,0 +1,243 @@
+/* Glossy arcade presentation layer — deliberately presentation-only.
+   The CONNECT hero wheel, splash component, Orbit Wheel, and puzzle geometry are excluded. */
+:root {
+  --gloss-cyan: #38d6ff;
+  --gloss-cyan-deep: #087bc9;
+  --gloss-purple: #c86dff;
+  --gloss-purple-deep: #6922bd;
+  --gloss-green: #9be838;
+  --gloss-green-deep: #399b12;
+  --gloss-gold: #ffe17d;
+  --gloss-gold-deep: #df8c16;
+  --gloss-red: #ff6a6a;
+  --gloss-red-deep: #c51f2b;
+}
+.home-shell .home-settings,
+.home-shell .home-words,
+.home-shell .home-coin-counter,
+.home-shell .home-store-button {
+  border: 2px solid #a995ff88;
+  box-shadow: 0 4px 0 #100a36, 0 8px 16px #02031388, inset 0 2px 0 #ffffff38;
+}
+.home-shell .home-settings,
+.home-shell .home-words {
+  border-radius: 50%;
+  background: linear-gradient(180deg,#6955c7,#342477);
+  color: #fff;
+}
+.home-shell .home-store-button {
+  border-color: #fff1b0;
+  border-radius: 999px;
+  background: linear-gradient(180deg,#ffe17d,#df8c16);
+  color: #382044;
+  box-shadow: 0 4px 0 #814708,0 8px 16px #02031388,inset 0 2px 0 #ffffffa6;
+}
+.home-shell .star-counter,
+.home-shell .home-coin-counter {
+  border: 2px solid #e7b64f88;
+  background: linear-gradient(180deg,#282052,#130f36);
+  box-shadow: 0 3px 0 #090720,inset 0 1px 0 #ffffff20;
+}
+.home-shell .play-cta {
+  position: relative;
+  overflow: hidden;
+  border: 3px solid #fff1b0;
+  border-radius: 999px;
+  background: linear-gradient(180deg,#ffe98f 0%,#f3b52e 55%,#d98712 100%);
+  color: #382044;
+  text-shadow: 0 1px 0 #fff7d6,0 2px 3px #8b510b88;
+  box-shadow: 0 6px 0 #814708,0 12px 22px #0008,inset 0 2px 0 #ffffffb8;
+  transition: transform .12s,filter .12s,box-shadow .12s;
+}
+.home-shell .play-cta::before,
+.home-shell .feature-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 54%;
+  border-radius: inherit;
+  background: linear-gradient(180deg,#ffffff55,#ffffff08);
+  pointer-events: none;
+}
+.home-shell .play-cta:active,
+.home-shell .feature-card:active,
+.home-shell .home-store-button:active,
+.home-shell .home-settings:active {
+  transform: translateY(3px);
+  filter: brightness(1.08);
+}
+.home-shell .play-cta:active {
+  box-shadow: 0 2px 0 #814708,0 5px 10px #0007,inset 0 2px 0 #ffffff66;
+}
+/* Menu and navigation surfaces */
+.modes .modes-back {
+  border: 2px solid #c2b5ff;
+  border-radius: 50%;
+  background: linear-gradient(180deg,#6551bd,#30216f);
+  color: #fff;
+  box-shadow: 0 4px 0 #170e48,0 8px 15px #0007,inset 0 2px 0 #ffffff66;
+}
+.modes .campaign-stage {
+  border: 3px solid #fff1b0;
+  border-radius: 22px;
+  background: linear-gradient(180deg,#fff0a5 0%,#ffc34f 55%,#dc8317 100%);
+  box-shadow: 0 6px 0 #814708,0 12px 22px #0008,inset 0 2px 0 #ffffffc9;
+}
+.modes .campaign-art {
+  border: 2px solid #fff1b0;
+  background: linear-gradient(180deg,#37d7ff,#087bc9);
+  color: #fff;
+  box-shadow: 0 4px 0 #075394,inset 0 2px 0 #ffffff66;
+}
+.modes .mode-tile,
+.modes .planet-chapter,
+.modes .word-row,
+.modes .rewards-totals span,
+.modes .store-wallet > div,
+.modes .store-daily,
+.modes .store-item,
+.modes .store-tile {
+  border: 2px solid #8f7bed;
+  border-radius: 19px;
+  background: linear-gradient(180deg,#3a2b82 0%,#211653 100%);
+  box-shadow: 0 5px 0 #10092f,0 10px 18px #0006,inset 0 1px 0 #ffffff30;
+}
+.modes .mode-tile {
+  min-height: 88px;
+  border-color: #a995ff;
+  transition: transform .12s,filter .12s;
+}
+.modes .mode-tile:active { transform:translateY(3px);filter:brightness(1.1); }
+.modes .tile-icon,
+.modes .store-icon,
+.modes .store-item-art {
+  border: 2px solid #d8ceff;
+  border-radius: 50%;
+  background: linear-gradient(180deg,#48dcff,#087bc9);
+  color: #fff;
+  box-shadow: 0 4px 0 #075394,inset 0 2px 0 #ffffff70;
+}
+.modes .tile-copy strong { color:#fff;text-shadow:0 2px 0 #1a1047; }
+.modes .tile-copy small { color:#d2c9ff; }
+.modes .tile-arrow { color:#ffe17d; }
+.modes .planet-chapter { border-color:#a995ff;background:linear-gradient(180deg,#352775,#1a1249); }
+.modes .planet-chapter .level-node {
+  border: 2px solid #b6a6ff;
+  background: linear-gradient(180deg,#6652c2,#302174);
+  color:#fff;
+  box-shadow:0 4px 0 #160d49,0 7px 12px #0007,inset 0 2px 0 #ffffff55;
+}
+.modes .planet-chapter .level-node.is-current,
+.modes .planet-chapter .level-node.is-done {
+  border-color:#fff0ae;
+  background:linear-gradient(180deg,#ffe17d,#df8c16);
+  color:#fff;
+  text-shadow:0 2px 0 #824708;
+  box-shadow:0 4px 0 #814708,0 0 16px #ffd66b88,inset 0 2px 0 #ffffffa6;
+}
+.modes .planet-chapter .level-node:disabled {
+  border-color:#645b91;
+  background:linear-gradient(180deg,#3a3562,#211b48);
+  color:#8d87ad;
+  box-shadow:0 3px 0 #100c2b;
+}
+.modes .word-row {
+  min-height:54px;
+  border-color:#a995ff;
+  background:linear-gradient(180deg,#44348e,#25195e);
+}
+.modes .word-row strong { color:#fff;text-shadow:0 2px 0 #21134f; }
+.modes .word-detail { border:1px solid #8f7bed;border-radius:0 0 15px 15px;background:#1b1447; }
+.modes .rewards-totals span { border-color:#e8bd62;background:linear-gradient(180deg,#44336f,#211747); }
+.modes .medal-disc {
+  border:3px solid #fff0ae;
+  background:linear-gradient(180deg,#ffe17d,#df8c16);
+  color:#fff;
+  box-shadow:0 4px 0 #814708,0 0 16px #ffc75e55,inset 0 2px 0 #ffffff99;
+}
+.modes .medal-item.locked .medal-disc {
+  border-color:#9a8bd5;
+  background:linear-gradient(180deg,#6257a0,#30245f);
+  color:#c9c1ed;
+  box-shadow:0 4px 0 #170f42,inset 0 2px 0 #ffffff44;
+}
+.modes .store-wallet > div { border-color:#e4b65a;background:linear-gradient(180deg,#45336f,#211747); }
+.modes .store-daily { border-color:#f1c56d;background:linear-gradient(180deg,#61437d,#2c1b59); }
+.modes .store-item { border-color:#8f7bed;background:linear-gradient(180deg,#392b7d,#211653); }
+.modes .store-item.featured { border-color:#f3cb71;background:linear-gradient(180deg,#654a7e,#302052); }
+.modes .store-icon,
+.modes .store-item-art { border-color:#fff0ae;background:linear-gradient(180deg,#ffe17d,#df8c16);color:#fff;text-shadow:0 2px 0 #824708; }
+.modes .store-buy {
+  min-height:38px;
+  padding:8px 13px;
+  border:2px solid #e3ffbb;
+  border-radius:999px;
+  background:linear-gradient(180deg,#9be838,#399b12);
+  color:#fff;
+  font-size:10px;
+  font-weight:950;
+  text-shadow:0 2px 0 #285e0c;
+  box-shadow:0 4px 0 #225e0a,0 8px 14px #0006,inset 0 2px 0 #ffffff88;
+  transition:transform .12s,filter .12s;
+}
+.modes .store-buy:active:not(:disabled) { transform:translateY(3px);box-shadow:0 1px 0 #225e0a; }
+.modes .store-buy.secondary { border-color:#d9ceff;background:linear-gradient(180deg,#c86dff,#6922bd);box-shadow:0 4px 0 #3d126f,inset 0 2px 0 #ffffff66; }
+.modes button:focus-visible,
+.home-shell button:focus-visible { outline:3px solid #fff0ae;outline-offset:3px; }
+
+/* Glossy arcade treatment for arena controls only. The Orbit Wheel tiles/ring are untouched. */
+.app-shell.arena-play .back-home,
+.app-shell.arena-play .info-icon-button {
+  border:2px solid #c8bbff;
+  border-radius:50%;
+  background:linear-gradient(180deg,#6652bd,#302174);
+  color:#fff;
+  box-shadow:0 4px 0 #170e48,0 7px 13px #0007,inset 0 2px 0 #ffffff66;
+}
+.app-shell.arena-play .dock-btn {
+  border:2px solid #d5caff;
+  border-radius:50%;
+  background:linear-gradient(180deg,#6a55c6,#342278);
+  color:#fff;
+  box-shadow:0 5px 0 #170e48,0 9px 15px #0008,inset 0 2px 0 #ffffff66;
+  transition:transform .12s,filter .12s;
+}
+.app-shell.arena-play .dock-btn:active:not(:disabled) { transform:translateY(3px);filter:brightness(1.12);box-shadow:0 2px 0 #170e48; }
+.app-shell.arena-play .answer-booster {
+  border:2px solid #fff0ae;
+  border-radius:999px;
+  background:linear-gradient(180deg,#ffe17d,#df8c16);
+  color:#fff;
+  text-shadow:0 2px 0 #824708;
+  box-shadow:0 4px 0 #814708,0 8px 14px #0006,inset 0 2px 0 #ffffff88;
+}
+.app-shell.arena-play .hint-button {
+  border:2px solid #e4d8ff;
+  border-radius:999px;
+  background:linear-gradient(180deg,#c86dff,#6922bd);
+  color:#fff;
+  text-shadow:0 2px 0 #421078;
+  box-shadow:0 4px 0 #3d126f,inset 0 2px 0 #ffffff66;
+}
+.app-shell.arena-play .submit-button {
+  border:2px solid #c5f5ff;
+  border-radius:999px;
+  background:linear-gradient(180deg,#38d6ff,#087bc9);
+  color:#fff;
+  text-shadow:0 2px 0 #07518b;
+  box-shadow:0 5px 0 #075394,0 9px 16px #0007,inset 0 2px 0 #ffffff99;
+}
+.app-shell.arena-play .coin-pill,
+.app-shell.arena-play .credit-pill {
+  border:2px solid #f0c96e;
+  border-radius:999px;
+  background:linear-gradient(180deg,#2e245f,#171238);
+  box-shadow:0 3px 0 #100a30,inset 0 1px 0 #ffffff35;
+}
+@media (max-width:380px) {
+  .home-shell .feature-card { border-radius:15px; }
+  .modes .mode-tile { gap:9px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .home-shell .play-cta,.home-shell .feature-card,.modes .mode-tile,
+  .modes .store-buy,.app-shell.arena-play .dock-btn { transition:none; }
+}
