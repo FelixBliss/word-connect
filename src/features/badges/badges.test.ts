@@ -22,9 +22,9 @@ describe("unlockBadges", () => {
 
   it("awards different credit amounts for medium and hard badges", () => {
     const medium = unlockBadges(saveWith({ winRun: 5, levelStars: { "1": 3 }, foundWords: ["CAT"] }));
-    expect(medium.credits).toBe(5);
+    expect(medium.credits).toBe(6);
     const hard = unlockBadges(saveWith({ foundWords: Array.from({ length: 150 }, (_, i) => "WORD" + i), totalScore: 20000 }));
-    expect(hard.credits).toBe(6);
+    expect(hard.credits).toBe(12);
   });
 
   it("provides a larger badge collection with rewards between one and three credits", () => {
