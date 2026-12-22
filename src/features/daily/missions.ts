@@ -2,6 +2,7 @@
  * Daily bonus-word missions. The date selects one deterministic challenge so every player
  * receives the same mission that day, while the wider pool gives the feature variety.
  */
+export const MISSION_STARS = 2;
 export type MissionDifficulty = "easy" | "medium" | "hard";
 export type Mission = { id: string; text: string; target: number; difficulty: MissionDifficulty; creditReward: 1 | 2 | 3 };
 
