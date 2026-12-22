@@ -132,7 +132,7 @@ function puzzleFor(config: GameConfig, level: number) {
   return createCampaignPuzzle(level);
 }
 
-function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missionCompleted, streak, foundWords, credits, badges, completedDaily, openLevelsOnMount, initialLevelMode, initialPeerId, initialEntryName, economy, onBuyStar, onBuyCredits, onBuyBooster, onBuyCosmetic, onEquipCosmetic, onClaimDailyLogin, rewardedAdsAvailable, onClaimRewardedAd, showHouseInterstitial, onDismissHouseInterstitial, openStoreOnMount }: { openStoreOnMount: boolean; initialPeerId: string | null; initialEntryName: string; initialLevelMode: "campaign" | "timer"; openLevelsOnMount: boolean; completedDaily: string[]; credits: number; badges: { id: string; title: string; description: string; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; streak: number; foundWords: FoundWordEntry[]; economy: EconomyState; onBuyStar: () => EconomyResult; onBuyCredits: (count: number) => EconomyResult; onBuyBooster: () => EconomyResult; onBuyCosmetic: (id: string) => EconomyResult; onEquipCosmetic: (id: string) => void; onClaimDailyLogin: () => EconomyResult; rewardedAdsAvailable: boolean; onClaimRewardedAd: () => void; showHouseInterstitial: boolean; onDismissHouseInterstitial: () => void }) {
+function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missionCompleted, missionRewardClaimed, onClaimDailyMission, streak, foundWords, credits, badges, completedDaily, openLevelsOnMount, initialLevelMode, initialPeerId, initialEntryName, economy, onBuyStar, onBuyCredits, onBuyBooster, onBuyCosmetic, onEquipCosmetic, onClaimDailyLogin, rewardedAdsAvailable, onClaimRewardedAd, showHouseInterstitial, onDismissHouseInterstitial, openStoreOnMount }: { openStoreOnMount: boolean; initialPeerId: string | null; initialEntryName: string; initialLevelMode: "campaign" | "timer"; openLevelsOnMount: boolean; completedDaily: string[]; credits: number; badges: { id: string; title: string; description: string; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; missionRewardClaimed: boolean; onClaimDailyMission: () => EconomyResult; streak: number; foundWords: FoundWordEntry[]; economy: EconomyState; onBuyStar: () => EconomyResult; onBuyCredits: (count: number) => EconomyResult; onBuyBooster: () => EconomyResult; onBuyCosmetic: (id: string) => EconomyResult; onEquipCosmetic: (id: string) => void; onClaimDailyLogin: () => EconomyResult; rewardedAdsAvailable: boolean; onClaimRewardedAd: () => void; showHouseInterstitial: boolean; onDismissHouseInterstitial: () => void }) {
   const todaysMission = missionFor(todayUtc());
   const [panel, setPanel] = useState<HomePanel>(initialPeerId ? "link" : openStoreOnMount ? "store" : openLevelsOnMount ? "levels" : null);
   const [friendError, setFriendError] = useState<string | null>(null);
@@ -190,7 +190,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
     <main className="home-shell" data-cosmetic={economy.equippedCosmetic}>
       <CosmosStars />
       <header className="home-topbar">
-        <div className="home-wallet"><div className="star-counter"><span className="gold-star">★</span><strong>{stars}</strong></div><button type="button" className="home-coin-counter" onClick={() => setPanel("store")} aria-label={`Open store. ${economy.coins} coins`}><CoinIcon /><strong>{economy.coins.toLocaleString()}</strong><span>+</span></button></div>
+        <div className="home-wallet"><div className="star-counter" aria-label="Available stars"><span className="gold-star">★</span><strong>{stars}</strong></div><div className="home-coin-counter" aria-label="Coin balance"><CoinIcon /><strong>{economy.coins.toLocaleString()}</strong></div><button type="button" className="home-store-button" onClick={() => setPanel("store")}>STORE</button></div>
         <button className="home-settings" aria-label="Settings" onClick={() => setPanel("settings")}>⚙</button>
       </header>
       <section className="home-hero">
@@ -253,7 +253,9 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
               <span className="mission-eyebrow">TODAY'S MISSION</span>
               <strong className="mission-title">{todaysMission.text}</strong>
               <span className="mission-note">Bonus words are extra words that aren't on the main list.</span>
-              <span className={"mission-reward" + (missionCompleted ? " done" : "")}>{missionCompleted ? "✓ Completed · +2 stars" : "Reward · +2 stars"}</span>
+              <span className={"mission-reward" + (missionCompleted ? " done" : "")}>{missionCompleted ? "✓ Completed · +2 stars · " + todaysMission.creditReward + " credits available" : "Reward · +2 stars · " + todaysMission.creditReward + " credits"}</span>
+              {missionCompleted && !missionRewardClaimed && <button type="button" className="modal-primary mission-claim" onClick={() => { const result = onClaimDailyMission(); if (result.ok) playSfx("bonus"); }}>CLAIM {todaysMission.creditReward} CREDIT{todaysMission.creditReward === 1 ? "" : "S"}</button>}
+              {missionRewardClaimed && <span className="mission-note">Credit reward claimed.</span>}
             </div>
             <button className="modal-primary daily-play" onClick={() => start({ mode: "daily" })}>{dailyCompleted ? "REPLAY" : "PLAY"}</button>
           </>}
@@ -1326,12 +1328,7 @@ export default function App() {
   const completeDaily = (score: number, missionComplete: boolean, _earnedCoins: number) => {
     recordHouseAdRound();
     const today = todayUtc();
-    let nextEconomy = claimDailyChallenge(economy, today).state;
-    if (missionComplete) {
-      const mission = missionFor(today);
-      const difficulty = mission.target >= 4 ? "hard" : mission.target === 3 ? "medium" : "easy";
-      nextEconomy = claimDailyMission(nextEconomy, today, mission.id, difficulty).state;
-    }
+    const nextEconomy = claimDailyChallenge(economy, today).state;
     const result = recordDailyCompletion(save, score, today, missionComplete);
     const dailyStarsEarned = Math.max(0, result.save.stars - save.stars);
     nextEconomy = { ...nextEconomy, unclaimedStars: nextEconomy.unclaimedStars + dailyStarsEarned };
@@ -1391,7 +1388,7 @@ export default function App() {
     return { spelling: entry?.spelling ?? word, definition: meanings[0] ?? "Loading the offline dictionary meaning…", meanings, example: entry?.example ?? "" };
   });
   if (showSplash) return <ConnectSplash onComplete={() => setShowSplash(false)} />;
-  if (!config) return <>{toastEl}<HomeScreen openStoreOnMount={openStoreOnHome} showHouseInterstitial={showHouseInterstitial} onDismissHouseInterstitial={() => setShowHouseInterstitial(false)} rewardedAdsAvailable={(economy.coinAdWeekKey === utcWeekKey() ? economy.coinAdsThisWeek : 0) < ECONOMY_RULES.coinAdWeeklyLimit} onClaimRewardedAd={() => { const receipt = "house-" + Date.now() + "-" + Math.random().toString(36).slice(2); setEconomy((current) => { const result = claimCoinAdReward(current, receipt, utcWeekKey(), true); return result.ok ? result.state : current; }); }} initialPeerId={friendPeerId} initialEntryName={friendEntryName} completedDaily={save.completedDaily} credits={save.credits} badges={badgeStatus} missionCompleted={save.missionDates.includes(todayUtc())} foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={save.stars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} openLevelsOnMount={returnToLevels} initialLevelMode={returnToLevelsMode} economy={economy}
+  if (!config) return <>{toastEl}<HomeScreen openStoreOnMount={openStoreOnHome} showHouseInterstitial={showHouseInterstitial} onDismissHouseInterstitial={() => setShowHouseInterstitial(false)} rewardedAdsAvailable={(economy.coinAdWeekKey === utcWeekKey() ? economy.coinAdsThisWeek : 0) < ECONOMY_RULES.coinAdWeeklyLimit} onClaimRewardedAd={() => { const receipt = "house-" + Date.now() + "-" + Math.random().toString(36).slice(2); setEconomy((current) => { const result = claimCoinAdReward(current, receipt, utcWeekKey(), true); return result.ok ? result.state : current; }); }} initialPeerId={friendPeerId} initialEntryName={friendEntryName} completedDaily={save.completedDaily} credits={save.credits} badges={badgeStatus} missionCompleted={save.missionDates.includes(todayUtc())} missionRewardClaimed={economy.claimedRewardIds.includes("daily-mission:" + todayUtc() + ":" + missionFor(todayUtc()).id)} onClaimDailyMission={() => { const mission = missionFor(todayUtc()); const result = claimDailyMission(economy, todayUtc(), mission.id, mission.difficulty); if (result.ok) { setEconomy(result.state); setSave((current) => changeCredits(current, mission.creditReward)); } return result; }} foundWords={foundWords} onPlay={startGame} level={save.campaignLevel} stars={economy.unclaimedStars} starsByLevel={save.levelStars} streak={currentStreak(save, new Date().toISOString().slice(0, 10))} dailyCompleted={save.completedDaily.includes(new Date().toISOString().slice(0, 10))} openLevelsOnMount={returnToLevels} initialLevelMode={returnToLevelsMode} economy={economy}
     onBuyStar={() => { const result = claimStarCredit(economy); if (result.ok) { setEconomy(result.state); setSave((current) => changeCredits(current, 1)); } return result; }}
     onBuyCredits={(count) => { const result = buyCredits(economy, count); if (result.ok) { setEconomy(result.state); setSave((current) => changeCredits(current, count)); } return result; }}
     onBuyBooster={() => { const result = buyBooster(economy, "automatic-required-answer"); if (result.ok) setEconomy(result.state); return result; }}
