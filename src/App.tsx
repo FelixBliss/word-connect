@@ -1328,7 +1328,7 @@ export default function App() {
   const completeDaily = (score: number, missionComplete: boolean, _earnedCoins: number) => {
     recordHouseAdRound();
     const today = todayUtc();
-    const nextEconomy = claimDailyChallenge(economy, today).state;
+    let nextEconomy = claimDailyChallenge(economy, today).state;
     const result = recordDailyCompletion(save, score, today, missionComplete);
     const dailyStarsEarned = Math.max(0, result.save.stars - save.stars);
     nextEconomy = { ...nextEconomy, unclaimedStars: nextEconomy.unclaimedStars + dailyStarsEarned };
