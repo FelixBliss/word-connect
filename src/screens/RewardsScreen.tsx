@@ -2,7 +2,7 @@ import "./modes.css";
 import { ModeIcon } from "../components/ModeIcon";
 import { CosmosStars } from "../components/CosmosStars";
 
-export type RewardBadge = { id: string; title: string; description: string; earned: boolean };
+export type RewardBadge = { id: string; title: string; description: string; creditReward: 1 | 2 | 3; earned: boolean };
 
 export type RewardsScreenProps = {
   stars: number;
@@ -37,7 +37,7 @@ export function RewardsScreen({ stars, credits, badges, onBack }: RewardsScreenP
               <span className="medal-ribbon medal-ribbon-right" />
             </span>
             <strong>{badge.title}</strong>
-            <small>{badge.earned ? "Earned" : badge.description}</small>
+            <small>{badge.earned ? `Earned · +${badge.creditReward} credit${badge.creditReward === 1 ? "" : "s"}` : badge.description}</small><em className="medal-reward">+{badge.creditReward} CREDIT{badge.creditReward === 1 ? "" : "S"}</em>
           </li>
         ))}
       </ul>
