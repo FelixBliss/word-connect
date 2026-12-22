@@ -3,8 +3,8 @@
  * No advertising SDK, UI, clock access, or browser API belongs here.
  */
 
-/** Temporary QA switch: set false to restore normal coin pricing after Store testing. */
-export const STORE_TEST_MODE = true;
+/** Store testing is complete; all purchases now use normal coin pricing. */
+export const STORE_TEST_MODE = false;
 
 export const ECONOMY_RULES = {
   version: 1,
