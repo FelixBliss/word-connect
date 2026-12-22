@@ -476,7 +476,7 @@ export function claimChallengeReward(
   if (stars > 0) {
     next = {
       ...next,
-      spendableStars: next.spendableStars + stars,
+      unclaimedStars: next.unclaimedStars + stars,
       lifetimeChallengeStarsEarned: next.lifetimeChallengeStarsEarned + stars,
     };
   }
