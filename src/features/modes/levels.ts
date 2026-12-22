@@ -61,11 +61,11 @@ export function levelSpec(level: number): LevelSpec {
   };
 }
 
-export type LevelState = "done" | "current" | "available";
+export type LevelState = "done" | "current" | "locked";
 
-/** Future levels remain selectable for QA; campaign progress is tracked separately. */
+/** Future campaign levels remain locked until the player reaches them. */
 export function levelState(level: number, current: number): LevelState {
   if (level < current) return "done";
   if (level === current) return "current";
-  return "available";
+  return "locked";
 }
