@@ -1,7 +1,7 @@
 import type { SaveData } from "../progression/save";
 
 /** Credits are persistent currency for paid gameplay actions. */
-export const START_CREDITS = 10;
+export const START_CREDITS = 0;
 export const ACTION_CREDIT_COST = 1;
 /** Wrong guesses in a row before a penalty applies. A found word resets the run. */
 export const WRONG_RUN = 3;
