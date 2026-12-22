@@ -291,11 +291,11 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const [hint, setHint] = useState("");
   const [lastFound, setLastFound] = useState("");
   const [hintCount, setHintCount] = useState(0);
-  const [freeActions, setFreeActions] = useState({ hint: false, shuffle: false, meaning: false });
+  const freeActions = useRef({ hint: false, shuffle: false, meaning: false });
   const [creditAdOpen, setCreditAdOpen] = useState(false);
   const [pendingCreditAction, setPendingCreditAction] = useState<"hint" | "shuffle" | "meaning" | null>(null);
   const consumeActionCredit = (action: "hint" | "shuffle" | "meaning") => {
-    if (!freeActions[action]) { setFreeActions((current) => ({ ...current, [action]: true })); return true; }
+    if (!freeActions.current[action]) { freeActions.current[action] = true; return true; }
     if (credits >= ACTION_CREDIT_COST) { onCredits(-ACTION_CREDIT_COST); return true; }
     setPendingCreditAction(action);
     return false;
