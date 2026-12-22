@@ -22,14 +22,11 @@ export const ECONOMY_RULES = {
   cosmeticCoinCost: 5_000,
   boosterCoinCost: 10_000,
   dailyLoginCoins: [20, 30, 40, 50, 60, 80, 120],
-  dailyMissionCoins: { easy: 20, medium: 30, hard: 40 },
-  dailyMissionMaxPerDay: 3,
   dailyChallengeCoins: 100,
   challengeStreakCoins: { 3: 50, 7: 150, 14: 350, 30: 750 },
 } as const;
 
 export type BoosterId = string;
-export type MissionDifficulty = keyof typeof ECONOMY_RULES.dailyMissionCoins;
 export type StarRating = 0 | 1 | 2 | 3;
 
 export type EconomyState = {
@@ -360,26 +357,6 @@ export function payZeroStarProgression(state: EconomyState): EconomyResult {
 
 export function payGameOverRecovery(state: EconomyState): EconomyResult {
   return spendCoins(state, ECONOMY_RULES.gameOverRecoveryCost);
-}
-
-export function claimDailyMission(
-  state: EconomyState,
-  date: string,
-  missionId: string,
-  difficulty: MissionDifficulty,
-): EconomyResult {
-  const id = `daily-mission:${date}:${missionId}`;
-  if (!isValidUtcDate(date) || !missionId.trim()) {
-    return { ok: false, state, reason: "invalid-amount" };
-  }
-  if (state.claimedRewardIds.includes(id)) return { ok: false, state, reason: "already-claimed" };
-  const prefix = `daily-mission:${date}:`;
-  const claimedToday = state.claimedRewardIds.filter((claim) => claim.startsWith(prefix)).length;
-  if (claimedToday >= ECONOMY_RULES.dailyMissionMaxPerDay) {
-    return { ok: false, state, reason: "limit-reached" };
-  }
-  const granted = addCoins(state, ECONOMY_RULES.dailyMissionCoins[difficulty]);
-  return { ok: true, state: { ...granted, claimedRewardIds: [...granted.claimedRewardIds, id] } };
 }
 
 function isValidUtcDate(date: string): boolean {
