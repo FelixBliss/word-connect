@@ -7,6 +7,7 @@ export type LevelsScreenProps = {
   /** Current genuine campaign progression; QA access does not change this value. */
   current: number;
   starsByLevel: Record<string, number>;
+  availableStars: number;
   onBack: () => void;
   onPlay: (level: number) => void;
 };
@@ -37,9 +38,8 @@ function smoothRoute(points: Point[]): string {
   return path;
 }
 
-export function LevelsScreen({ current, starsByLevel, onBack, onPlay }: LevelsScreenProps) {
+export function LevelsScreen({ current, starsByLevel, availableStars, onBack, onPlay }: LevelsScreenProps) {
   const finished = current > CAMPAIGN_LEVELS;
-  const totalEarned = Object.values(starsByLevel).reduce((sum, value) => sum + value, 0);
 
   return (
     <section className="modes levels" aria-labelledby="levels-title">
@@ -51,9 +51,9 @@ export function LevelsScreen({ current, starsByLevel, onBack, onPlay }: LevelsSc
 
       <div className="levels-overview">
         <p className="levels-summary">{finished ? "All 80 campaign levels completed" : "Campaign progress · Level " + Math.min(current, CAMPAIGN_LEVELS) + " of " + CAMPAIGN_LEVELS}</p>
-        <span className="levels-star-total" aria-label={totalEarned + " campaign stars"}>★ {totalEarned}</span>
+        <span className="levels-star-total" aria-label={availableStars + " available stars"}>★ {availableStars}</span>
       </div>
-      <p className="levels-test-note">Explore all 80 levels. Your actual campaign progress is saved separately.</p>
+      <p className="levels-test-note">Complete each level to unlock the next. Cleared levels remain available to replay.</p>
 
       <div className="planet-chapters">
         {PLANETS.map(({ planet, start, end, difficulty, wheel, description }) => {
@@ -92,7 +92,7 @@ export function LevelsScreen({ current, starsByLevel, onBack, onPlay }: LevelsSc
                   {chapterLevels.map(({ level, column, row, state, stars }) => {
                     const label = state === "done"
                       ? "completed; replay any time"
-                      : state === "current" ? "current campaign level" : "unlocked for testing";
+                      : state === "current" ? "current campaign level" : "locked; complete earlier levels to unlock";
                     return (
                       <div className="level-stop" key={level} style={{ gridColumn: column + 1, gridRow: row + 1 }}>
                         <button
@@ -100,7 +100,8 @@ export function LevelsScreen({ current, starsByLevel, onBack, onPlay }: LevelsSc
                           className={"level-node is-" + state}
                           aria-label={"Level " + level + ", " + label}
                           aria-current={state === "current" ? "step" : undefined}
-                          onClick={() => onPlay(level)}
+                          disabled={state === "locked"}
+                          onClick={() => { if (state !== "locked") onPlay(level); }}
                         >
                           <strong>{level}</strong>
                         </button>

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  ECONOMY_RULES,
   activateBooster,
   awardReplayCoins,
   awardWordCoins,
@@ -8,13 +7,13 @@ import {
   beginEconomySession,
   buyBooster,
   buyCosmetic,
-  buyStars,
+  buyCredits,
+  claimStarCredit,
   calculateRequiredPerformance,
   claimChallengeReward,
   claimCoinAdReward,
   claimDailyChallenge,
   claimDailyLogin,
-  claimDailyMission,
   createInitialEconomyState,
   equipCosmetic,
   parseEconomyState,
@@ -24,7 +23,7 @@ import {
   payZeroStarProgression,
   recordLevelStars,
   replayCoinReward,
-  spendStars,
+
   wordCoinValue,
 } from "./economy";
 
@@ -78,24 +77,28 @@ describe("isolated economy rules", () => {
 
   it("retains historical level ratings and credits only rating improvements", () => {
     let state = recordLevelStars(createInitialEconomyState(), "1", 1);
-    expect(state.spendableStars).toBe(1);
-    state = spendStars(state, 1).state;
+    expect(state.unclaimedStars).toBe(1);
     state = recordLevelStars(state, "1", 1);
-    expect(state.spendableStars).toBe(0);
+    expect(state.unclaimedStars).toBe(1);
     state = recordLevelStars(state, "1", 3);
-    expect(state.spendableStars).toBe(2);
+    expect(state.unclaimedStars).toBe(3);
     expect(state.levelBestStars["1"]).toBe(3);
   });
 
-  it("does not allow star purchases to create negative coins", () => {
+  it("charges coins for credit purchases and rejects purchases without enough coins", () => {
     const state = { ...createInitialEconomyState(), coins: 2_000 };
-    const result = buyStars(state, 3);
-    expect(result.ok).toBe(false);
-    expect(result.state.coins).toBe(2_000);
-    const bought = buyStars(state, 2);
+    const bought = buyCredits(state, 2);
     expect(bought.ok).toBe(true);
-    expect(bought.state.spendableStars).toBe(2);
-    expect(bought.state.lifetimePurchasedStars).toBe(2);
+    expect(bought.state.coins).toBe(0);
+    expect(buyCredits({ ...state, coins: 1_999 }, 2).reason).toBe("insufficient-coins");
+  });
+
+  it("exchanges 50 earned stars for exactly one credit and deducts stars only on claim", () => {
+    const state = { ...createInitialEconomyState(), unclaimedStars: 75 };
+    const claimed = claimStarCredit(state);
+    expect(claimed.ok).toBe(true);
+    expect(claimed.state.unclaimedStars).toBe(25);
+    expect(claimStarCredit(claimed.state).reason).toBe("insufficient-stars");
   });
 
   it("prices cosmetics and prevents duplicate ownership", () => {
@@ -119,17 +122,25 @@ describe("isolated economy rules", () => {
     expect(activated.state.boosterInventory["automatic-required-answer"]).toBeUndefined();
   });
 
-  it("limits purchase of the same booster to once per session", () => {
+  it("allows booster repurchases after activation within the same session", () => {
     let state = beginEconomySession({ ...createInitialEconomyState(), coins: 30_000 }, "session-1");
-    state = buyBooster(state, "automatic-required-answer").state;
-    expect(buyBooster(state, "automatic-required-answer").reason).toBe("already-purchased-this-session");
-    state = beginEconomySession(state, "session-2");
-    expect(buyBooster(state, "automatic-required-answer").ok).toBe(true);
+    const first = buyBooster(state, "automatic-required-answer");
+    expect(first.ok).toBe(true);
+    expect(first.state.coins).toBe(20_000);
+    state = activateBooster(first.state, "automatic-required-answer").state;
+    const second = buyBooster({ ...state, coins: 10_000 }, "automatic-required-answer");
+    expect(second.ok).toBe(true);
+    expect(second.state.boosterInventory["automatic-required-answer"]).toBe(1);
+    expect(second.state.coins).toBe(0);
   });
 
-  it("uses separate prices for zero-star progression and Game Over recovery", () => {
-    const state = { ...createInitialEconomyState(), coins: 1_000 };
-    expect(payZeroStarProgression(state).state.coins).toBe(700);
+  it("uses coins for zero-star progression and Game Over recovery", () => {
+    const state = { ...createInitialEconomyState(), coins: 1_000, unclaimedStars: 2 };
+    const unlocked = payZeroStarProgression(state);
+    expect(unlocked.ok).toBe(true);
+    expect(unlocked.state.unclaimedStars).toBe(2);
+    expect(unlocked.state.coins).toBe(700);
+    expect(payZeroStarProgression({ ...state, coins: 0 }).reason).toBe("insufficient-coins");
     expect(payGameOverRecovery(state).state.coins).toBe(750);
   });
 
@@ -144,19 +155,6 @@ describe("isolated economy rules", () => {
     expect(state.coins).toBe(70);
     expect(claimDailyLogin(state, "2026-12-04").reason).toBe("already-claimed");
     expect(claimDailyLogin(state, "2026-12-02").reason).toBe("already-claimed");
-  });
-
-  it("awards daily missions once per mission and date", () => {
-    const state = createInitialEconomyState();
-    const first = claimDailyMission(state, "2026-12-01", "find-five", "easy");
-    expect(first.state.coins).toBe(20);
-    expect(claimDailyMission(first.state, "2026-12-01", "find-five", "easy").reason).toBe("already-claimed");
-    expect(claimDailyMission(first.state, "2026-12-01", "complete-two", "medium").state.coins).toBe(50);
-    expect(ECONOMY_RULES.dailyMissionCoins.hard).toBe(40);
-    let capped = first.state;
-    capped = claimDailyMission(capped, "2026-12-01", "complete-two", "medium").state;
-    capped = claimDailyMission(capped, "2026-12-01", "mistake-free", "hard").state;
-    expect(claimDailyMission(capped, "2026-12-01", "extra", "easy").reason).toBe("limit-reached");
   });
 
   it("awards daily challenge coins and independent streak milestones once", () => {
@@ -194,7 +192,7 @@ describe("isolated economy rules", () => {
       coins: 2_500, stars: 1, boosterId: "automatic-required-answer",
     });
     expect(first.state.coins).toBe(2_500);
-    expect(first.state.spendableStars).toBe(1);
+    expect(first.state.unclaimedStars).toBe(1);
     expect(first.state.boosterInventory["automatic-required-answer"]).toBe(1);
     expect(claimChallengeReward(first.state, "gold-01", { coins: 2_500 }).reason).toBe("already-claimed");
   });

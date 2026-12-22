@@ -52,10 +52,10 @@ describe("80-level planetary campaign", () => {
   });
 });
 describe("campaign level access", () => {
-  it("keeps completed and current labels but makes every future level available for testing", () => {
+  it("keeps completed and current levels accessible and locks all future levels", () => {
     expect(levelState(1, 3)).toBe("done");
     expect(levelState(3, 3)).toBe("current");
-    expect(levelState(4, 3)).toBe("available");
-    expect(levelState(80, 3)).toBe("available");
+    expect(levelState(4, 3)).toBe("locked");
+    expect(levelState(80, 3)).toBe("locked");
   });
 });

@@ -3,6 +3,9 @@
  * No advertising SDK, UI, clock access, or browser API belongs here.
  */
 
+/** Store testing is complete; all purchases now use normal coin pricing. */
+export const STORE_TEST_MODE = false;
+
 export const ECONOMY_RULES = {
   version: 1,
   starterCoins: 50,
@@ -19,19 +22,19 @@ export const ECONOMY_RULES = {
   cosmeticCoinCost: 5_000,
   boosterCoinCost: 10_000,
   dailyLoginCoins: [20, 30, 40, 50, 60, 80, 120],
-  dailyMissionCoins: { easy: 20, medium: 30, hard: 40 },
-  dailyMissionMaxPerDay: 3,
   dailyChallengeCoins: 100,
   challengeStreakCoins: { 3: 50, 7: 150, 14: 350, 30: 750 },
 } as const;
 
 export type BoosterId = string;
-export type MissionDifficulty = keyof typeof ECONOMY_RULES.dailyMissionCoins;
 export type StarRating = 0 | 1 | 2 | 3;
 
 export type EconomyState = {
   version: 1;
   coins: number;
+  /** Earned stars available to exchange; historical ratings remain untouched. */
+  unclaimedStars: number;
+  /** Legacy field retained only to safely parse older saves. */
   spendableStars: number;
   /** Best historical campaign rating per level. Never reduced by spending stars. */
   levelBestStars: Record<string, StarRating>;
@@ -78,6 +81,7 @@ export function createInitialEconomyState(): EconomyState {
   return {
     version: 1,
     coins: 0,
+    unclaimedStars: 0,
     spendableStars: 0,
     levelBestStars: {},
     lifetimeLevelStarsEarned: 0,
@@ -157,7 +161,8 @@ export function parseEconomyState(raw: string | null): EconomyState {
     const parsed: EconomyState = {
       ...base,
       coins: safeCount(value.coins),
-      spendableStars: safeCount(value.spendableStars),
+      unclaimedStars: safeCount(value.unclaimedStars ?? value.spendableStars),
+      spendableStars: 0,
       levelBestStars,
       lifetimeLevelStarsEarned: safeCount(value.lifetimeLevelStarsEarned),
       lifetimeChallengeStarsEarned: safeCount(value.lifetimeChallengeStarsEarned),
@@ -271,7 +276,7 @@ export function recordLevelStars(
   return {
     ...state,
     levelBestStars: { ...state.levelBestStars, [key]: nextBest },
-    spendableStars: state.spendableStars + additional,
+    unclaimedStars: state.unclaimedStars + additional,
     lifetimeLevelStarsEarned: state.lifetimeLevelStarsEarned + additional,
   };
 }
@@ -281,32 +286,24 @@ export function beginEconomySession(state: EconomyState, sessionId: string): Eco
   return { ...state, currentSessionId: sessionId, boosterPurchasesThisSession: [] };
 }
 
-export function buyStars(state: EconomyState, count: number): EconomyResult {
-  if (!Number.isInteger(count) || count < 1) return { ok: false, state, reason: "invalid-amount" };
-  const cost = count * ECONOMY_RULES.starCoinCost;
-  const payment = spendCoins(state, cost);
-  if (!payment.ok) return payment;
-  return {
-    ok: true,
-    state: {
-      ...payment.state,
-      spendableStars: payment.state.spendableStars + count,
-      lifetimePurchasedStars: payment.state.lifetimePurchasedStars + count,
-    },
-  };
+/** Exchange exactly 50 accumulated earned stars for one persistent credit. */
+export function claimStarCredit(state: EconomyState): EconomyResult {
+  if (state.unclaimedStars < 50) return { ok: false, state, reason: "insufficient-stars" };
+  return { ok: true, state: { ...state, unclaimedStars: state.unclaimedStars - 50 } };
 }
 
-export function spendStars(state: EconomyState, count: number): EconomyResult {
+/** Credits cost 1,000 coins each outside the temporary Store QA mode. */
+export function buyCredits(state: EconomyState, count: number): EconomyResult {
   if (!Number.isInteger(count) || count < 1) return { ok: false, state, reason: "invalid-amount" };
-  if (state.spendableStars < count) return { ok: false, state, reason: "insufficient-stars" };
-  return { ok: true, state: { ...state, spendableStars: state.spendableStars - count } };
+  const payment: EconomyResult = STORE_TEST_MODE ? { ok: true, state } : spendCoins(state, count * 1_000);
+  return payment;
 }
 
 export function buyCosmetic(state: EconomyState, cosmeticId: string): EconomyResult {
   const id = cosmeticId.trim();
   if (!id) return { ok: false, state, reason: "invalid-amount" };
   if (state.ownedCosmetics.includes(id)) return { ok: false, state, reason: "already-owned" };
-  const payment = spendCoins(state, ECONOMY_RULES.cosmeticCoinCost);
+  const payment: EconomyResult = STORE_TEST_MODE ? { ok: true, state } : spendCoins(state, ECONOMY_RULES.cosmeticCoinCost);
   if (!payment.ok) return payment;
   return { ok: true, state: { ...payment.state, ownedCosmetics: [...payment.state.ownedCosmetics, id] } };
 }
@@ -320,10 +317,7 @@ export function equipCosmetic(state: EconomyState, cosmeticId: string): EconomyS
 export function buyBooster(state: EconomyState, boosterId: BoosterId): EconomyResult {
   const id = boosterId.trim();
   if (!id || !state.currentSessionId) return { ok: false, state, reason: "invalid-amount" };
-  if (state.boosterPurchasesThisSession.includes(id)) {
-    return { ok: false, state, reason: "already-purchased-this-session" };
-  }
-  const payment = spendCoins(state, ECONOMY_RULES.boosterCoinCost);
+  const payment: EconomyResult = STORE_TEST_MODE ? { ok: true, state } : spendCoins(state, ECONOMY_RULES.boosterCoinCost);
   if (!payment.ok) return payment;
   return {
     ok: true,
@@ -333,7 +327,6 @@ export function buyBooster(state: EconomyState, boosterId: BoosterId): EconomyRe
         ...payment.state.boosterInventory,
         [id]: (payment.state.boosterInventory[id] ?? 0) + 1,
       },
-      boosterPurchasesThisSession: [...payment.state.boosterPurchasesThisSession, id],
     },
   };
 }
@@ -364,26 +357,6 @@ export function payZeroStarProgression(state: EconomyState): EconomyResult {
 
 export function payGameOverRecovery(state: EconomyState): EconomyResult {
   return spendCoins(state, ECONOMY_RULES.gameOverRecoveryCost);
-}
-
-export function claimDailyMission(
-  state: EconomyState,
-  date: string,
-  missionId: string,
-  difficulty: MissionDifficulty,
-): EconomyResult {
-  const id = `daily-mission:${date}:${missionId}`;
-  if (!isValidUtcDate(date) || !missionId.trim()) {
-    return { ok: false, state, reason: "invalid-amount" };
-  }
-  if (state.claimedRewardIds.includes(id)) return { ok: false, state, reason: "already-claimed" };
-  const prefix = `daily-mission:${date}:`;
-  const claimedToday = state.claimedRewardIds.filter((claim) => claim.startsWith(prefix)).length;
-  if (claimedToday >= ECONOMY_RULES.dailyMissionMaxPerDay) {
-    return { ok: false, state, reason: "limit-reached" };
-  }
-  const granted = addCoins(state, ECONOMY_RULES.dailyMissionCoins[difficulty]);
-  return { ok: true, state: { ...granted, claimedRewardIds: [...granted.claimedRewardIds, id] } };
 }
 
 function isValidUtcDate(date: string): boolean {
@@ -480,7 +453,7 @@ export function claimChallengeReward(
   if (stars > 0) {
     next = {
       ...next,
-      spendableStars: next.spendableStars + stars,
+      unclaimedStars: next.unclaimedStars + stars,
       lifetimeChallengeStarsEarned: next.lifetimeChallengeStarsEarned + stars,
     };
   }
