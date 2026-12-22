@@ -40,7 +40,6 @@ function smoothRoute(points: Point[]): string {
 
 export function LevelsScreen({ current, starsByLevel, availableStars, onBack, onPlay }: LevelsScreenProps) {
   const finished = current > CAMPAIGN_LEVELS;
-  const totalEarned = Object.values(starsByLevel).reduce((sum, value) => sum + value, 0);
 
   return (
     <section className="modes levels" aria-labelledby="levels-title">
