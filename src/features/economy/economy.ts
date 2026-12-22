@@ -14,7 +14,7 @@ export const ECONOMY_RULES = {
   wrongAnswerPenalty: 10,
   replayRewardPercent: 10,
   starThresholdPercent: { one: 50, two: 70, three: 100 },
-  zeroStarProgressionCost: 1,
+  zeroStarProgressionCost: 300,
   gameOverRecoveryCost: 250,
   coinAdReward: 500,
   coinAdWeeklyLimit: 3,
