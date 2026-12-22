@@ -59,6 +59,7 @@ function isPuzzleShape(value: unknown): value is PuzzleDefinition {
     && letters.length >= 3
     && letters.length <= MAX_WHEEL_LETTERS
     && letters.every((letter) => typeof letter === "string" && /^[A-Z]$/.test(letter))
+    && new Set(letters).size === letters.length
     && isWordList(requiredWords, 6)
     && requiredWords.length > 0
     && new Set(requiredWords).size === requiredWords.length
