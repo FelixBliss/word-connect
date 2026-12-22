@@ -126,7 +126,7 @@ describe("isolated economy rules", () => {
     let state = beginEconomySession({ ...createInitialEconomyState(), coins: 30_000 }, "session-1");
     const first = buyBooster(state, "automatic-required-answer");
     expect(first.ok).toBe(true);
-    expect(first.state.coins).toBe(0);
+    expect(first.state.coins).toBe(20_000);
     state = activateBooster(first.state, "automatic-required-answer").state;
     const second = buyBooster({ ...state, coins: 10_000 }, "automatic-required-answer");
     expect(second.ok).toBe(true);
