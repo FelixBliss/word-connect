@@ -85,11 +85,12 @@ describe("isolated economy rules", () => {
     expect(state.levelBestStars["1"]).toBe(3);
   });
 
-  it("allows credit purchases for free during Store testing without changing coins", () => {
+  it("charges coins for credit purchases and rejects purchases without enough coins", () => {
     const state = { ...createInitialEconomyState(), coins: 2_000 };
     const bought = buyCredits(state, 2);
     expect(bought.ok).toBe(true);
-    expect(bought.state.coins).toBe(2_000);
+    expect(bought.state.coins).toBe(0);
+    expect(buyCredits({ ...state, coins: 1_999 }, 2).reason).toBe("insufficient-coins");
   });
 
   it("exchanges 50 earned stars for exactly one credit and deducts stars only on claim", () => {
@@ -104,7 +105,7 @@ describe("isolated economy rules", () => {
     const state = { ...createInitialEconomyState(), coins: 10_000 };
     const first = buyCosmetic(state, "nebula");
     expect(first.ok).toBe(true);
-    expect(first.state.coins).toBe(10_000);
+    expect(first.state.coins).toBe(5_000);
     expect(buyCosmetic(first.state, "nebula").reason).toBe("already-owned");
     expect(equipCosmetic(first.state, "nebula").equippedCosmetic).toBe("nebula");
     expect(equipCosmetic(first.state, "unknown")).toBe(first.state);
@@ -125,11 +126,12 @@ describe("isolated economy rules", () => {
     let state = beginEconomySession({ ...createInitialEconomyState(), coins: 30_000 }, "session-1");
     const first = buyBooster(state, "automatic-required-answer");
     expect(first.ok).toBe(true);
+    expect(first.state.coins).toBe(0);
     state = activateBooster(first.state, "automatic-required-answer").state;
-    const second = buyBooster(state, "automatic-required-answer");
+    const second = buyBooster({ ...state, coins: 10_000 }, "automatic-required-answer");
     expect(second.ok).toBe(true);
     expect(second.state.boosterInventory["automatic-required-answer"]).toBe(1);
-    expect(second.state.coins).toBe(30_000);
+    expect(second.state.coins).toBe(0);
   });
 
   it("uses coins for zero-star progression and Game Over recovery", () => {
