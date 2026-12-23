@@ -25,9 +25,15 @@ async function openCampaign(page: import("@playwright/test").Page) {
 }
 
 async function openSpecificLevel(page: import("@playwright/test").Page, level: number) {
+  // Test-only save seeding: unlock the requested campaign level through genuine progression state.
+  await page.addInitScript((targetLevel) => {
+    const key = "word-connect-save-v1";
+    const saved = JSON.parse(localStorage.getItem(key) ?? "{}");
+    localStorage.setItem(key, JSON.stringify({ ...saved, campaignLevel: Math.max(Number(saved.campaignLevel) || 1, targetLevel) }));
+  }, level);
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
-  await page.getByRole("button", { name: new RegExp("^Level " + level + ", unlocked for testing$", "i") }).click();
+  await page.getByRole("button", { name: new RegExp("^Level " + level + ",", "i") }).click();
 }
 
 
@@ -154,7 +160,7 @@ test("opens representative levels from all three early chapters for testing", as
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
   await expect(page.locator(".level-node")).toHaveCount(80);
-  await page.getByRole("button", { name: /^Level 20, unlocked for testing$/i }).click();
+  await page.getByRole("button", { name: /^Level 20,/i }).click();
   await expect(page.locator(".letter-tile")).toHaveCount(4);
 
   await page.getByRole("button", { name: /back to home/i }).click();
@@ -614,7 +620,7 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
   await openModes(page);
   await page.getByRole("button", { name: /^timer/i }).click();
   await expect(page.locator("#levels-title")).toHaveText("Choose your planet");
-  await page.getByRole("button", { name: /^Level 21, unlocked for testing$/i }).click();
+  await page.getByRole("button", { name: /^Level 21,/i }).click();
   await expect(page.locator(".arena-title")).toContainText("TIMER");
   await expect(page.locator(".wheel-wrap .letter-tile")).toHaveCount(4);
   await expect(page.locator(".timer-chip")).toBeVisible();
@@ -745,7 +751,7 @@ test("timer starts the selected level and Back returns to the level map", async 
   await openModes(page);
   await page.getByRole("button", { name: /^timer/i }).click();
   await expect(page.locator("#levels-title")).toHaveText("Choose your planet");
-  await page.getByRole("button", { name: /^Level 21, unlocked for testing$/i }).click();
+  await page.getByRole("button", { name: /^Level 21,/i }).click();
   await expect(page.locator(".timer-chip")).toBeVisible();
   await expect(page.locator(".wheel-wrap .letter-tile")).toHaveCount(4);
   await page.getByRole("button", { name: /back to home/i }).click();
@@ -765,7 +771,7 @@ test("Timer reuses the exact same deterministic puzzle as the selected Solo leve
   await openModes(page);
   await page.getByRole("button", { name: /^timer/i }).click();
   await expect(page.locator("#levels-title")).toHaveText("Choose your planet");
-  await page.getByRole("button", { name: /^Level 21, unlocked for testing$/i }).click();
+  await page.getByRole("button", { name: /^Level 21,/i }).click();
 
   const timerLetters = await page.locator(".wheel-wrap .letter-tile").allTextContents();
   const timerRequiredCount = Number((await page.locator(".progress-copy strong").innerText()).split("/")[1]);
