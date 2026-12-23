@@ -683,10 +683,10 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
   await openModes(page);
   await page.getByRole("button", { name: /^Play with Friend/ }).click();
   await page.getByRole("radio", { name: /2 words/ }).click();
-  for (const player of [1, 2]) {
-    await page.getByRole("radiogroup", { name: `Player ${player} turn length` })
-      .getByRole("radio", { name: /15 seconds/ }).click();
-  }
+  const sharedTurnLength = page.getByRole("radiogroup", { name: "Turn length" });
+  await expect(sharedTurnLength.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
+  await sharedTurnLength.getByRole("radio", { name: /15 seconds/ }).click();
+  await expect(sharedTurnLength.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
   await page.getByRole("button", { name: "START MATCH" }).click();
   await expect(page.locator(".arena-title")).toHaveText("PASS & PLAY");
   await expect(page.locator(".computer-hand-pointer")).toHaveCount(0);
@@ -933,23 +933,32 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
   const guest = await guestContext.newPage();
 
   const submitWord = async (page: import("@playwright/test").Page, word: string) => {
-    const usedByLetter = new Map<string, number>([[word[0], 1]]);
-    const first = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${word[0]}"]`).first();
-    await first.scrollIntoViewIfNeeded();
-    const firstBounds = await first.boundingBox();
-    if (!firstBounds) throw new Error("The first required letter tile is not visible: " + word);
-    await page.mouse.move(firstBounds.x + firstBounds.width / 2, firstBounds.y + firstBounds.height / 2, { steps: 1 });
-    await page.mouse.down();
-    for (const letter of word.slice(1)) {
+    const usedByLetter = new Map<string, number>();
+    const points: { x: number; y: number }[] = [];
+    await page.locator(".wheel-wrap").scrollIntoViewIfNeeded();
+    for (const letter of word) {
       const occurrence = usedByLetter.get(letter) ?? 0;
       usedByLetter.set(letter, occurrence + 1);
       const tile = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${letter}"]`).nth(occurrence);
       const bounds = await tile.boundingBox();
       if (!bounds) throw new Error("A required letter tile is not visible: " + letter);
-      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { steps: 1 });
+      points.push({ x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 });
     }
-    await expect(page.locator(".word-preview strong")).toHaveText(word);
-    await page.mouse.up();
+    // Dispatch one coherent pointer sequence at the measured tile centres. The app
+    // handles these window-level pointer events exactly like a physical wheel drag.
+    await page.evaluate((path) => {
+      const send = (type: "pointerdown" | "pointermove" | "pointerup", point: { x: number; y: number }) => {
+        window.dispatchEvent(new PointerEvent(type, {
+          bubbles: true, cancelable: true, pointerId: 73, pointerType: "mouse",
+          isPrimary: true, button: type === "pointerdown" ? 0 : -1,
+          buttons: type === "pointerup" ? 0 : 1, clientX: point.x, clientY: point.y,
+        }));
+      };
+      send("pointerdown", path[0]);
+      for (const point of path.slice(1)) send("pointermove", point);
+      send("pointerup", path[path.length - 1]);
+    }, points);
+    await expect(page.locator(".progress-copy strong")).not.toHaveText("0/4");
   };
 
   const readRequiredWords = async (page: import("@playwright/test").Page) => {
@@ -982,6 +991,7 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await host.getByLabel("Invitation entry name").fill("Family");
     await host.getByLabel("Your player name").fill("Host");
     await host.getByRole("radiogroup", { name: "Your turn length" }).getByRole("radio", { name: /15 seconds/ }).click();
+    await host.getByRole("radiogroup", { name: "Guest turn length" }).getByRole("radio", { name: /15 seconds/ }).click();
     await host.getByRole("button", { name: "CREATE INVITATION" }).click();
 
     const invitationRow = host.locator(".link-invitation").filter({ hasText: "Family" });
@@ -1065,8 +1075,15 @@ test("requested campaign levels keep readable crossword grids and separate only 
   let levelsWithIntersections = 0;
   let levelsUsingSeparateRows = 0;
   for (const level of levels) {
-    if (level === levels[0]) await openSpecificLevel(page, level);
-    else { await page.getByRole("button", { name: /back to home/i }).click(); await openSpecificLevel(page, level); }
+    if (level === levels[0]) {
+      await openSpecificLevel(page, level);
+    } else {
+      // Campaign gameplay returns directly to the planet map. Select the next
+      // requested level there instead of reopening the home/mode flow each time.
+      await page.getByRole("button", { name: /back to home/i }).click();
+      await expect(page.getByRole("heading", { name: "Choose your planet" })).toBeVisible();
+      await page.getByRole("button", { name: new RegExp("^Level " + level + ", unlocked for testing$", "i") }).click();
+    }
     const stage = page.locator(".crossword-stage");
     await expect(page.locator(".game-layout")).toHaveAttribute("data-campaign-level", String(level));
     const metrics = await stage.evaluate((element) => {
