@@ -8,6 +8,7 @@ export type LevelsScreenProps = {
   current: number;
   starsByLevel: Record<string, number>;
   availableStars: number;
+  testMode?: boolean;
   onBack: () => void;
   onPlay: (level: number) => void;
 };
@@ -38,7 +39,7 @@ function smoothRoute(points: Point[]): string {
   return path;
 }
 
-export function LevelsScreen({ current, starsByLevel, availableStars, onBack, onPlay }: LevelsScreenProps) {
+export function LevelsScreen({ current, starsByLevel, availableStars, testMode = false, onBack, onPlay }: LevelsScreenProps) {
   const finished = current > CAMPAIGN_LEVELS;
 
   return (
@@ -90,9 +91,11 @@ export function LevelsScreen({ current, starsByLevel, availableStars, onBack, on
                 </svg>
                 <div className="level-grid">
                   {chapterLevels.map(({ level, column, row, state, stars }) => {
-                    const label = state === "done"
-                      ? "completed; replay any time"
-                      : state === "current" ? "current campaign level" : "locked; complete earlier levels to unlock";
+                    const label = testMode
+                      ? "unlocked for testing"
+                      : state === "done"
+                        ? "completed; replay any time"
+                        : state === "current" ? "current campaign level" : "locked; complete earlier levels to unlock";
                     return (
                       <div className="level-stop" key={level} style={{ gridColumn: column + 1, gridRow: row + 1 }}>
                         <button
@@ -100,8 +103,8 @@ export function LevelsScreen({ current, starsByLevel, availableStars, onBack, on
                           className={"level-node is-" + state}
                           aria-label={"Level " + level + ", " + label}
                           aria-current={state === "current" ? "step" : undefined}
-                          disabled={state === "locked"}
-                          onClick={() => { if (state !== "locked") onPlay(level); }}
+                          disabled={state === "locked" && !testMode}
+                          onClick={() => { if (state !== "locked" || testMode) onPlay(level); }}
                         >
                           <strong>{level}</strong>
                         </button>
