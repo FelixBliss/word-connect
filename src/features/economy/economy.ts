@@ -162,7 +162,7 @@ export function parseEconomyState(raw: string | null): EconomyState {
       ...base,
       coins: safeCount(value.coins),
       // Older builds incorrectly retained stars after exchanging them. Deduct those legacy claims once.
-      unclaimedStars: Math.max(0, safeCount(value.unclaimedStars ?? value.spendableStars) - safeCount(value.starCreditsClaimed) * 50),
+      unclaimedStars: Math.max(0, safeCount(value.unclaimedStars ?? value.spendableStars) - safeCount((value as Partial<EconomyState> & { starCreditsClaimed?: number }).starCreditsClaimed) * 50),
       spendableStars: 0,
       levelBestStars,
       lifetimeLevelStarsEarned: safeCount(value.lifetimeLevelStarsEarned),
