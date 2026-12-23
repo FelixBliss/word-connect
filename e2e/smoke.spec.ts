@@ -1000,7 +1000,7 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await host.getByRole("button", { name: "CREATE INVITATION" }).click();
     await host.getByLabel("Invitation entry name").fill("Family");
     await host.getByLabel("Your player name").fill("Host");
-    await host.getByRole("radiogroup", { name: "Your turn length" }).getByRole("radio", { name: /15 seconds/ }).click();
+    await host.getByRole("radiogroup", { name: "Your turn length" }).getByRole("radio", { name: /60 seconds/ }).click();
     await host.getByRole("button", { name: "CREATE INVITATION" }).click();
 
     const invitationRow = host.locator(".link-invitation").filter({ hasText: "Family" });
@@ -1026,8 +1026,8 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
 
     await expect(host.locator(".game-layout")).toBeVisible({ timeout: 45000 });
     await expect(guest.locator(".game-layout")).toBeVisible({ timeout: 45000 });
-    await expect(host.locator(".battle-turn")).toContainText(/HOST · 15s/);
-    await expect(guest.locator(".battle-turn")).toContainText(/HOST · 15s/);
+    await expect(host.locator(".battle-turn")).toContainText(/HOST · 60s/);
+    await expect(guest.locator(".battle-turn")).toContainText(/HOST · 60s/);
     await completeMatch();
 
     const firstPuzzle = await host.locator(".game-layout").getAttribute("data-puzzle-id");
