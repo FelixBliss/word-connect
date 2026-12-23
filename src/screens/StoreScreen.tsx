@@ -8,6 +8,7 @@ import {
   type EconomyResult,
   type EconomyState,
 } from "../features/economy/economy";
+import "./modes.css";
 import "./store-redesign.css";
 
 type StoreScreenProps = {
