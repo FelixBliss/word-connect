@@ -679,7 +679,7 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
       // One jump per tile: interpolated moves can sweep across other tiles (the wheel is a ring, so
       // a chord between non-adjacent letters crosses neighbours) and add or backtrack letters.
       if (!bounds) throw new Error("Wheel letter is not visible: " + letter);
-      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { steps: 4 });
+      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { steps: 12 });
     }
     await page.mouse.up();
   };
@@ -942,7 +942,7 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await first.scrollIntoViewIfNeeded();
     const firstBounds = await first.boundingBox();
     if (!firstBounds) throw new Error("The first required letter tile is not visible: " + word);
-    await page.mouse.move(firstBounds.x + firstBounds.width / 2, firstBounds.y + firstBounds.height / 2, { steps: 4 });
+    await page.mouse.move(firstBounds.x + firstBounds.width / 2, firstBounds.y + firstBounds.height / 2, { steps: 12 });
     await page.mouse.down();
     for (const letter of word.slice(1)) {
       const occurrence = usedByLetter.get(letter) ?? 0;
@@ -1094,7 +1094,7 @@ test("requested campaign levels keep readable crossword grids and separate only 
         downCount: Number(board?.getAttribute("data-down-count") ?? 0),
         intersectionCount: element.querySelectorAll(".crossword-cell.intersection").length,
         placements: JSON.parse(board?.getAttribute("data-board-placements") ?? "[]") as { word: string; x: number; y: number; direction: "across" | "down" }[],
-        letters: new Map(cells.map((cell) => [cell.dataset.cellX + "," + cell.dataset.cellY, cell.dataset.letter ?? ""])),
+        letters: Object.fromEntries(cells.map((cell) => [cell.dataset.cellX + "," + cell.dataset.cellY, cell.dataset.letter ?? ""])),
         fallbackRows: [...fallbackRows.entries()],
         requiredWords: JSON.parse(document.querySelector(".game-layout")?.getAttribute("data-required-words") ?? "[]") as string[],
         boardWidth: Number(board?.getAttribute("data-grid-width") ?? 0),
@@ -1113,7 +1113,7 @@ test("requested campaign levels keep readable crossword grids and separate only 
       const readableWords = metrics.placements.every((placement) => [...placement.word].every((letter, index) => {
         const x = placement.x + (placement.direction === "across" ? index : 0);
         const y = placement.y + (placement.direction === "down" ? index : 0);
-        return metrics.letters.get(x + "," + y) === letter;
+        return metrics.letters[x + "," + y] === letter;
       }));
       expect(readableWords, `Level ${level} every horizontal/vertical run spells its intended word`).toBe(true);
       expect(metrics.intersectionCount, `Level ${level} uses genuine shared-letter junctions without highlighting them`).toBeGreaterThan(0);
