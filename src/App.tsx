@@ -1010,7 +1010,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
               {crossword ? crossword.cells.map((cell) => {
                 const revealed = cell.wordIds.some((word) => shownProgress.foundRequired.includes(word));
                 return <div
-                  className={"crossword-cell " + (revealed ? "revealed" : "hidden-letter")}
+                  className={"crossword-cell " + (cell.wordIds.length > 1 ? "intersection " : "") + (revealed ? "revealed" : "hidden-letter")}
                   key={cell.x + "-" + cell.y}
                   data-cell-x={cell.x}
                   data-cell-y={cell.y}
