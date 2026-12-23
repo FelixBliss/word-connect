@@ -60,9 +60,8 @@ export function StoreScreen({
   const dailyAmount = ECONOMY_RULES.dailyLoginCoins[nextLoginDay - 1];
   const collectedDays = dailyClaimed ? nextLoginDay : nextLoginDay - 1;
   const boosterCount = economy.boosterInventory["automatic-required-answer"] ?? 0;
-  const starsTowardNextCredit = Math.max(0, economy.unclaimedStars - economy.starCreditsClaimed * 50);
-  const starProgress = Math.min(50, starsTowardNextCredit);
-  const canClaimStarCredit = starsTowardNextCredit >= 50;
+  const starProgress = Math.min(50, economy.unclaimedStars);
+  const canClaimStarCredit = economy.unclaimedStars >= 50;
 
   const resultMessage = (result: EconomyResult, success: string) => {
     setNotice(result.ok ? success : result.reason === "insufficient-coins"
@@ -140,9 +139,9 @@ export function StoreScreen({
       <section className="cosmic-store-card cosmic-product star-exchange">
         <div className="product-art star-art"><StarMark size={52}/></div>
         <strong>Claim 1 credit</strong>
-        <small>{starProgress} of 50 stars toward your next credit · stars are never spent</small>
+        <small>{starProgress} of 50 stars toward your next credit · 50 stars are exchanged per credit</small>
         <div className="cosmic-progress" role="progressbar" aria-valuemin={0} aria-valuemax={50} aria-valuenow={starProgress}><i style={{width: `${(starProgress / 50) * 100}%`}}/></div>
-        <button type="button" className="cosmic-green full" disabled={!canClaimStarCredit} onClick={() => resultMessage(onBuyStar(), "1 credit claimed. Your stars remain yours.")}>Claim</button>
+        <button type="button" className="cosmic-green full" disabled={!canClaimStarCredit} onClick={() => resultMessage(onBuyStar(), "1 credit claimed. 50 stars exchanged.")}>Claim</button>
       </section>
 
       <div className="cosmic-section-title"><h3>Themes</h3><span>5,000 coins each</span></div>
@@ -170,7 +169,7 @@ export function StoreScreen({
       </div>
 
       {notice && <p className="cosmic-store-notice" role="status">{notice}</p>}
-      <p className="cosmic-store-foot">Coins, credits and earned stars are saved on this device. Earned stars are permanent.</p>
+      <p className="cosmic-store-foot">Coins, credits and remaining stars are saved on this device.</p>
     </section>
   );
 }
