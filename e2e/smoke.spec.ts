@@ -950,7 +950,7 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
       const tile = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${letter}"]`).nth(occurrence);
       const bounds = await tile.boundingBox();
       if (!bounds) throw new Error("A required letter tile is not visible: " + letter);
-      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { steps: 4 });
+      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { steps: 12 });
     }
     await expect(page.locator(".word-preview strong")).toHaveText(word);
     await page.mouse.up();
