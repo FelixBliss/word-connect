@@ -24,13 +24,18 @@ async function openCampaign(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: /^Level \d+, current campaign level$/i }).click();
 }
 
-async function openSpecificLevel(page: import("@playwright/test").Page, level: number) {
-  // Test-only save seeding: unlock the requested campaign level through genuine progression state.
-  await page.addInitScript((targetLevel) => {
+async function seedCampaignLevel(page: import("@playwright/test").Page, level: number) {
+  // Seed only the test browser save; production progression remains locked until completed.
+  await page.evaluate((targetLevel) => {
     const key = "word-connect-save-v1";
     const saved = JSON.parse(localStorage.getItem(key) ?? "{}");
     localStorage.setItem(key, JSON.stringify({ ...saved, campaignLevel: Math.max(Number(saved.campaignLevel) || 1, targetLevel) }));
   }, level);
+  await page.reload();
+}
+
+async function openSpecificLevel(page: import("@playwright/test").Page, level: number) {
+  await seedCampaignLevel(page, level);
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
   await page.getByRole("button", { name: new RegExp("^Level " + level + ",", "i") }).click();
@@ -157,6 +162,7 @@ test("Play Game opens mode selection and Found Words opens the word collection",
 
 test("opens representative levels from all three early chapters for testing", async ({ page }) => {
   await page.goto("/");
+  await seedCampaignLevel(page, 20);
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
   await expect(page.locator(".level-node")).toHaveCount(80);
