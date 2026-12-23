@@ -648,7 +648,7 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
   await expect(page.locator(".level-node")).toHaveCount(80);
 });
 
-test("Play with Friend opens setup and keeps independent timer choices usable on a narrow phone", async ({ page }) => {
+test("Play with Friend uses one shared timer choice for both players on a narrow phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/");
   await openModes(page);
@@ -657,15 +657,10 @@ test("Play with Friend opens setup and keeps independent timer choices usable on
   await expect(friend).toBeEnabled();
   await friend.click();
   await expect(page.locator("#friend-setup-title")).toHaveText("Pass and play");
-  const playerOneTimers = page.getByRole("radiogroup", { name: "Player 1 turn length" });
-  const playerTwoTimers = page.getByRole("radiogroup", { name: "Player 2 turn length" });
-  await expect(playerOneTimers.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
-  await expect(playerTwoTimers.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
-  await playerOneTimers.getByRole("radio", { name: /15 seconds/ }).click();
-  await expect(playerOneTimers.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
-  await expect(playerTwoTimers.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
-  await playerTwoTimers.getByRole("radio", { name: /15 seconds/ }).click();
-  await expect(playerTwoTimers.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
+  const turnLength = page.getByRole("radiogroup", { name: "Turn length" });
+  await expect(turnLength.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
+  await turnLength.getByRole("radio", { name: /15 seconds/ }).click();
+  await expect(turnLength.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
   const dimensions = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, viewportWidth: window.innerWidth }));
   expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewportWidth);
 });
@@ -702,10 +697,8 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
   await openModes(page);
   await page.getByRole("button", { name: /^Play with Friend/ }).click();
   await page.getByRole("radio", { name: /2 words/ }).click();
-  for (const player of [1, 2]) {
-    await page.getByRole("radiogroup", { name: `Player ${player} turn length` })
-      .getByRole("radio", { name: /15 seconds/ }).click();
-  }
+  await page.getByRole("radiogroup", { name: "Turn length" })
+    .getByRole("radio", { name: /15 seconds/ }).click();
   await page.getByRole("button", { name: "START MATCH" }).click();
   await expect(page.locator(".arena-title")).toHaveText("PASS & PLAY");
   await expect(handoff).toBeVisible();
@@ -1000,7 +993,7 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await host.getByRole("button", { name: "CREATE INVITATION" }).click();
     await host.getByLabel("Invitation entry name").fill("Family");
     await host.getByLabel("Your player name").fill("Host");
-    await host.getByRole("radiogroup", { name: "Your turn length" }).getByRole("radio", { name: /60 seconds/ }).click();
+    await host.getByRole("radiogroup", { name: "Your turn length" }).getByRole("radio", { name: /15 seconds/ }).click();
     await host.getByRole("button", { name: "CREATE INVITATION" }).click();
 
     const invitationRow = host.locator(".link-invitation").filter({ hasText: "Family" });
@@ -1026,8 +1019,8 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
 
     await expect(host.locator(".game-layout")).toBeVisible({ timeout: 45000 });
     await expect(guest.locator(".game-layout")).toBeVisible({ timeout: 45000 });
-    await expect(host.locator(".battle-turn")).toContainText(/HOST · 60s/);
-    await expect(guest.locator(".battle-turn")).toContainText(/HOST · 60s/);
+    await expect(host.locator(".battle-turn")).toContainText(/HOST · 15s/);
+    await expect(guest.locator(".battle-turn")).toContainText(/HOST · 15s/);
     await completeMatch();
 
     const firstPuzzle = await host.locator(".game-layout").getAttribute("data-puzzle-id");
