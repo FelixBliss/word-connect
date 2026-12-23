@@ -478,6 +478,7 @@ test("alternates one answer per turn in computer battle while friend mode stays 
 
 test("Timer reuses the exact same campaign question as Solo", async ({ page }) => {
   await page.goto("/");
+  await seedCampaignLevel(page, 21);
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
   await page.getByRole("button", { name: /^Level 21,/i }).click();
@@ -623,6 +624,7 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
   // Keep the splash deterministic; the test accelerates only the in-game clock.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await seedCampaignLevel(page, 21);
   await openModes(page);
   await page.getByRole("button", { name: /^timer/i }).click();
   await expect(page.locator("#levels-title")).toHaveText("Choose your planet");
@@ -754,6 +756,7 @@ test("timer starts the selected level and Back returns to the level map", async 
       nativeSetInterval(handler, timeout === 100 ? 60000 : timeout, ...args)) as typeof window.setInterval;
   });
   await page.goto("/");
+  await seedCampaignLevel(page, 21);
   await openModes(page);
   await page.getByRole("button", { name: /^timer/i }).click();
   await expect(page.locator("#levels-title")).toHaveText("Choose your planet");
