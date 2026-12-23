@@ -690,10 +690,11 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
   await page.getByRole("radio", { name: /2 words/ }).click();
   for (const player of [1, 2]) {
     await page.getByRole("radiogroup", { name: `Player ${player} turn length` })
-      .getByRole("radio", { name: /15 seconds/ }).click();
+      .getByRole("radio", { name: /60 seconds/ }).click();
   }
   await page.getByRole("button", { name: "START MATCH" }).click();
   await expect(page.locator(".arena-title")).toHaveText("PASS & PLAY");
+  await expect(page.locator(".computer-hand-pointer")).toHaveCount(0);
   await expect(handoff).toBeVisible();
   const previousPuzzle = await page.locator(".game-layout").getAttribute("data-puzzle-id");
   const gameLabel = (await page.locator(".game-layout").getAttribute("aria-label")) ?? "";
@@ -985,7 +986,7 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await host.getByRole("button", { name: "CREATE INVITATION" }).click();
     await host.getByLabel("Invitation entry name").fill("Family");
     await host.getByLabel("Your player name").fill("Host");
-    await host.getByRole("radiogroup", { name: "Your turn length" }).getByRole("radio", { name: /15 seconds/ }).click();
+    await host.getByRole("radiogroup", { name: "Your turn length" }).getByRole("radio", { name: /60 seconds/ }).click();
     await host.getByRole("button", { name: "CREATE INVITATION" }).click();
 
     const invitationRow = host.locator(".link-invitation").filter({ hasText: "Family" });
@@ -1010,8 +1011,10 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await guest.getByRole("button", { name: "JOIN MATCH" }).click();
 
     await expect(host.locator(".game-layout")).toBeVisible({ timeout: 45000 });
+    await expect(host.locator(".computer-hand-pointer")).toHaveCount(0);
+    await expect(guest.locator(".computer-hand-pointer")).toHaveCount(0);
     await expect(guest.locator(".game-layout")).toBeVisible({ timeout: 45000 });
-    await expect(host.locator(".battle-turn")).toContainText(/HOST · 15s/);
+    await expect(host.locator(".battle-turn")).toContainText(/HOST · 60s/);
     await expect(guest.locator(".battle-turn")).toContainText(/HOST · 15s/);
     await completeMatch();
 
