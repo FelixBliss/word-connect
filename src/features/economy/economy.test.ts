@@ -93,12 +93,19 @@ describe("isolated economy rules", () => {
     expect(buyCredits({ ...state, coins: 1_999 }, 2).reason).toBe("insufficient-coins");
   });
 
-  it("exchanges 50 earned stars for exactly one credit and deducts stars only on claim", () => {
-    const state = { ...createInitialEconomyState(), unclaimedStars: 75 };
+  it("claims one credit at each 50-star milestone without consuming earned stars", () => {
+    let state = { ...createInitialEconomyState(), unclaimedStars: 75 };
     const claimed = claimStarCredit(state);
     expect(claimed.ok).toBe(true);
-    expect(claimed.state.unclaimedStars).toBe(25);
-    expect(claimStarCredit(claimed.state).reason).toBe("insufficient-stars");
+    state = claimed.state;
+    expect(state.unclaimedStars).toBe(75);
+    expect(state.starCreditsClaimed).toBe(1);
+    expect(claimStarCredit(state).reason).toBe("insufficient-stars");
+    state = { ...state, unclaimedStars: 100 };
+    const second = claimStarCredit(state);
+    expect(second.ok).toBe(true);
+    expect(second.state.unclaimedStars).toBe(100);
+    expect(second.state.starCreditsClaimed).toBe(2);
   });
 
   it("prices cosmetics and prevents duplicate ownership", () => {
