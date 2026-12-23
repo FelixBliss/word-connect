@@ -1069,7 +1069,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
               const pos = wheelPositions[index];
               const active = selected.includes(tile.id);
               const computerActive = battle?.phase === "computer-turn" && computerPath.includes(tile.id);
-              const computerHandActive = computerActive && computerPath[computerPath.length - 1] === tile.id;
+              const computerHandActive = config.mode === "computer" && computerActive && computerPath[computerPath.length - 1] === tile.id;
               return <button className={"letter-tile " + (active ? "active " : "") + (computerActive ? "computer-tracing" : "")} style={{ left: pos.left, top: pos.top }} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
                 onClick={(event) => {
                   if (event.detail !== 0 || boardLocked) return;
