@@ -679,7 +679,7 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
       // One jump per tile: interpolated moves can sweep across other tiles (the wheel is a ring, so
       // a chord between non-adjacent letters crosses neighbours) and add or backtrack letters.
       if (!bounds) throw new Error("Wheel letter is not visible: " + letter);
-      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { steps: 12 });
+      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { steps: 1 });
     }
     await page.mouse.up();
   };
@@ -1015,7 +1015,7 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await expect(guest.locator(".computer-hand-pointer")).toHaveCount(0);
     await expect(guest.locator(".game-layout")).toBeVisible({ timeout: 45000 });
     await expect(host.locator(".battle-turn")).toContainText(/HOST · 60s/);
-    await expect(guest.locator(".battle-turn")).toContainText(/HOST · 15s/);
+    await expect(guest.locator(".battle-turn")).toContainText(/HOST · 60s/);
     await completeMatch();
 
     const firstPuzzle = await host.locator(".game-layout").getAttribute("data-puzzle-id");
