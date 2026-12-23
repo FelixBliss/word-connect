@@ -34,8 +34,6 @@ export type EconomyState = {
   coins: number;
   /** Earned stars available to exchange; historical ratings remain untouched. */
   unclaimedStars: number;
-  /** Number of 50-star credit claims already collected; earned stars are never consumed. */
-  starCreditsClaimed: number;
   /** Legacy field retained only to safely parse older saves. */
   spendableStars: number;
   /** Best historical campaign rating per level. Never reduced by spending stars. */
@@ -84,7 +82,6 @@ export function createInitialEconomyState(): EconomyState {
     version: 1,
     coins: 0,
     unclaimedStars: 0,
-    starCreditsClaimed: 0,
     spendableStars: 0,
     levelBestStars: {},
     lifetimeLevelStarsEarned: 0,
@@ -164,8 +161,8 @@ export function parseEconomyState(raw: string | null): EconomyState {
     const parsed: EconomyState = {
       ...base,
       coins: safeCount(value.coins),
-      unclaimedStars: safeCount(value.unclaimedStars ?? value.spendableStars),
-      starCreditsClaimed: safeCount(value.starCreditsClaimed ?? Math.floor(Math.max(0, safeCount(value.lifetimeLevelStarsEarned) + safeCount(value.lifetimeChallengeStarsEarned) - safeCount(value.unclaimedStars ?? value.spendableStars)) / 50)),
+      // Older builds incorrectly retained stars after exchanging them. Deduct those legacy claims once.
+      unclaimedStars: Math.max(0, safeCount(value.unclaimedStars ?? value.spendableStars) - safeCount(value.starCreditsClaimed) * 50),
       spendableStars: 0,
       levelBestStars,
       lifetimeLevelStarsEarned: safeCount(value.lifetimeLevelStarsEarned),
@@ -290,11 +287,10 @@ export function beginEconomySession(state: EconomyState, sessionId: string): Eco
   return { ...state, currentSessionId: sessionId, boosterPurchasesThisSession: [] };
 }
 
-/** Claim one persistent credit for each new 50-star milestone; earned stars remain permanent. */
+/** Exchange 50 spendable stars for one credit; the star balance is reduced immediately. */
 export function claimStarCredit(state: EconomyState): EconomyResult {
-  const requiredStars = (state.starCreditsClaimed + 1) * 50;
-  if (state.unclaimedStars < requiredStars) return { ok: false, state, reason: "insufficient-stars" };
-  return { ok: true, state: { ...state, starCreditsClaimed: state.starCreditsClaimed + 1 } };
+  if (state.unclaimedStars < 50) return { ok: false, state, reason: "insufficient-stars" };
+  return { ok: true, state: { ...state, unclaimedStars: state.unclaimedStars - 50 } };
 }
 
 /** Credits cost 1,000 coins each outside the temporary Store QA mode. */
