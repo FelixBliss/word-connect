@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { CosmosStars } from "./CosmosStars";
-import pointerHand from "../assets/pointer-hand.png";
+import pointerHand from "../assets/1000462019.png";
 import { pointAtFraction, revealedCount, SPLASH_MS, SPLASH_WORD, splashFrame, vertexFractions } from "../features/splash/timeline";
 
 /** Letter positions on the wheel, in CONNECT order, as percentages of the wheel. */

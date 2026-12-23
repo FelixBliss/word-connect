@@ -10,6 +10,7 @@ import { RewardsScreen } from "./screens/RewardsScreen";
 import { StoreScreen } from "./screens/StoreScreen";
 import { ECONOMY_RULES, activateBooster, awardReplayCoins, awardWordCoinsOnce, beginEconomySession, buyBooster, buyCosmetic, buyCredits, claimStarCredit, calculateRequiredPerformance, claimCoinAdReward, claimDailyChallenge, claimDailyLogin, createInitialEconomyState, equipCosmetic, grantFirstLaunchCoins, parseEconomyState, payGameOverRecovery, payZeroStarProgression, recordLevelStars, type EconomyResult, type EconomyState } from "./features/economy/economy";
 import { Wordmark } from "./components/Wordmark";
+import pointerHand from "./assets/1000462019.png";
 import { ConnectSplash } from "./components/ConnectSplash";
 import { formatTime, timeBudget } from "./features/timer/timer";
 import { HouseBanner, HouseInterstitial, HouseRecoveryAd } from "./components/TemporaryAds";
@@ -236,7 +237,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
         }} /></div>
         : panel === "battle" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Play with computer setup"><BattleSetupScreen onBack={() => setPanel("modes")} onStart={(difficulty, turnSeconds) => start({ mode: "computer", battle: { difficulty, turnSeconds } })} /></div>
         : panel === "words" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Found words"><FoundWordsScreen entries={foundWords} onBack={closePanel} /></div>
-        : panel === "levels" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose a level"><LevelsScreen current={level} starsByLevel={starsByLevel} availableStars={stars} onBack={() => setPanel("modes")} onPlay={(chosen) => start({ mode: levelSelectionMode, level: chosen })} /></div>
+        : panel === "levels" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose a level"><LevelsScreen current={level} starsByLevel={starsByLevel} availableStars={stars} testMode={import.meta.env.DEV && import.meta.env.VITE_E2E_TEST_MODE === "1"} onBack={() => setPanel("modes")} onPlay={(chosen) => start({ mode: levelSelectionMode, level: chosen })} /></div>
         : panel === "rewards" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Rewards"><RewardsScreen stars={stars} credits={credits} badges={badges} onBack={closePanel} /></div>
         : panel === "store" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Store"><StoreScreen economy={economy} credits={credits} today={todayUtc()} onBack={closePanel} onBuyStar={onBuyStar} onBuyCredits={onBuyCredits} onBuyBooster={onBuyBooster} onBuyCosmetic={onBuyCosmetic} onEquipCosmetic={onEquipCosmetic} onClaimDailyLogin={onClaimDailyLogin} rewardedAdsAvailable={rewardedAdsAvailable} onClaimRewardedAd={onClaimRewardedAd} /></div>
         : panel && <div className="home-modal-backdrop" role="presentation" onClick={closePanel}>
@@ -834,13 +835,25 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     const tileAt = (clientX: number, clientY: number): string | null => {
       const wheel = wheelRef.current;
       if (!wheel) return null;
-      const tiles = wheel.querySelectorAll<HTMLButtonElement>(".letter-tile");
-      for (const tile of Array.from(tiles)) {
+      const tiles = Array.from(wheel.querySelectorAll<HTMLButtonElement>(".letter-tile"));
+      // Active tiles scale up and can overlap neighbouring tiles. Choose the nearest
+      // centre among hit candidates rather than the first DOM match.
+      let nearestId: string | null = null;
+      let nearestDistance = Number.POSITIVE_INFINITY;
+      for (const tile of tiles) {
         const bounds = tile.getBoundingClientRect();
-        if (clientX >= bounds.left && clientX <= bounds.right &&
-            clientY >= bounds.top && clientY <= bounds.bottom) return tile.dataset.tileId ?? null;
+        if (clientX < bounds.left || clientX > bounds.right ||
+            clientY < bounds.top || clientY > bounds.bottom) continue;
+        const distance = Math.hypot(
+          clientX - (bounds.left + bounds.right) / 2,
+          clientY - (bounds.top + bounds.bottom) / 2,
+        );
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          nearestId = tile.dataset.tileId ?? null;
+        }
       }
-      return null;
+      return nearestId;
     };
     const onPointerDown = (event: PointerEvent) => {
       if (activePointerId.current !== null) return;
@@ -998,7 +1011,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
               {crossword ? crossword.cells.map((cell) => {
                 const revealed = cell.wordIds.some((word) => shownProgress.foundRequired.includes(word));
                 return <div
-                  className={"crossword-cell " + (revealed ? "revealed" : "hidden-letter")}
+                  className={"crossword-cell " + (cell.wordIds.length > 1 ? "intersection " : "") + (revealed ? "revealed" : "hidden-letter")}
                   key={cell.x + "-" + cell.y}
                   data-cell-x={cell.x}
                   data-cell-y={cell.y}
@@ -1056,6 +1069,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
               const pos = wheelPositions[index];
               const active = selected.includes(tile.id);
               const computerActive = battle?.phase === "computer-turn" && computerPath.includes(tile.id);
+              const computerHandActive = config.mode === "computer" && computerActive && computerPath[computerPath.length - 1] === tile.id;
               return <button className={"letter-tile " + (active ? "active " : "") + (computerActive ? "computer-tracing" : "")} style={{ left: pos.left, top: pos.top }} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
                 onClick={(event) => {
                   if (event.detail !== 0 || boardLocked) return;
@@ -1063,7 +1077,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
                   pathRef.current = next;
                   setSelected(next);
                   setMessage("Selected " + next.length + " letters. Press submit when ready.");
-                }}>{tile.letter}</button>;
+                }}>{tile.letter}{computerHandActive && <img className="computer-hand-pointer" src={pointerHand} alt="" draggable={false} />}</button>;
             })}
           </div>
             <div className="side-dock side-right" role="group" aria-label="Meaning and restart">

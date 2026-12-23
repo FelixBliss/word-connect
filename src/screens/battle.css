@@ -98,3 +98,6 @@
 .link-invitation-url { box-sizing: border-box; width: 100%; min-width: 0; padding: 8px 9px; border: 1px solid #3b3f72; border-radius: 8px; background: #10152f; color: #d9d6f1; font: 10px/1.35 ui-monospace, SFMono-Regular, Consolas, monospace; }
 .link-invitation-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .link-invitation-actions .link-secondary { flex: 1 1 125px; padding: 10px; font-size: 10px; }
+
+/* Shared replacement hand pointer follows the computer's currently traced letter. */
+.letter-tile .computer-hand-pointer { position: absolute; z-index: 8; left: 62%; top: 0%; width: 42px; height: auto; max-width: none; pointer-events: none; user-select: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,.55)); transform: rotate(-10deg); }
