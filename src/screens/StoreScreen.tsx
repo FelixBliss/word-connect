@@ -83,7 +83,7 @@ export function StoreScreen({
         <h2 id="store-title">Store</h2>
       </header>
 
-      <section className="cosmic-wallet" aria-label={`${economy.coins} coins, ${economy.unclaimedStars} stars and ${credits} credits`}>
+      <section className="cosmic-wallet store-wallet" aria-label={`${economy.coins} coins, ${economy.unclaimedStars} stars and ${credits} credits`}>
         <div className="cosmic-wallet-pill"><CoinMark/><strong>{economy.coins.toLocaleString()}</strong></div>
         <div className="cosmic-wallet-pill"><StarMark/><strong>{economy.unclaimedStars.toLocaleString()}</strong></div>
         <div className="cosmic-wallet-pill"><GemMark/><strong>{credits.toLocaleString()}</strong></div>
@@ -101,7 +101,7 @@ export function StoreScreen({
             return <div key={day} className={`login-day ${state}`}><b>D{day}</b><span>{amount}</span></div>;
           })}
         </div>
-        <button type="button" className="cosmic-green full" disabled={dailyClaimed} onClick={() => resultMessage(onClaimDailyLogin(), `+${dailyAmount} coins collected`)}>
+        <button type="button" className="cosmic-green full" aria-label={dailyClaimed ? "COLLECTED" : "COLLECT"} disabled={dailyClaimed} onClick={() => resultMessage(onClaimDailyLogin(), `+${dailyAmount} coins collected`)}>
           {dailyClaimed ? "Collected" : `Collect ${dailyAmount}`} <CoinMark size={20}/>
         </button>
       </section>
@@ -116,7 +116,7 @@ export function StoreScreen({
       <section className="cosmic-store-card cosmic-product featured-product">
         <div className="product-art orb-art"><span>ϟ</span></div>
         <strong>Auto word reveal</strong>
-        <small>Reveals one answer in a Solo puzzle. Owned: {boosterCount}</small>
+        <small>Reveals one answer in a Solo puzzle. <span className="store-stock">Owned: {boosterCount}</span></small>
         <button type="button" className="cosmic-green full" onClick={() => resultMessage(onBuyBooster(), "Booster added to your inventory.")}><Price amount="10,000"/></button>
       </section>
 
