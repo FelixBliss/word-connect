@@ -321,7 +321,7 @@ export function equipCosmetic(state: EconomyState, cosmeticId: string): EconomyS
 
 export function buyBooster(state: EconomyState, boosterId: BoosterId): EconomyResult {
   const id = boosterId.trim();
-  if (!id || !state.currentSessionId) return { ok: false, state, reason: "invalid-amount" };
+  if (!id) return { ok: false, state, reason: "invalid-amount" };
   const payment: EconomyResult = STORE_TEST_MODE ? { ok: true, state } : spendCoins(state, ECONOMY_RULES.boosterCoinCost);
   if (!payment.ok) return payment;
   return {
