@@ -93,19 +93,21 @@ describe("isolated economy rules", () => {
     expect(buyCredits({ ...state, coins: 1_999 }, 2).reason).toBe("insufficient-coins");
   });
 
-  it("claims one credit at each 50-star milestone without consuming earned stars", () => {
-    let state = { ...createInitialEconomyState(), unclaimedStars: 75 };
+  it("exchanges 50 stars for one credit and leaves the remainder", () => {
+    const state = { ...createInitialEconomyState(), unclaimedStars: 54 };
     const claimed = claimStarCredit(state);
     expect(claimed.ok).toBe(true);
-    state = claimed.state;
-    expect(state.unclaimedStars).toBe(75);
-    expect(state.starCreditsClaimed).toBe(1);
-    expect(claimStarCredit(state).reason).toBe("insufficient-stars");
-    state = { ...state, unclaimedStars: 100 };
-    const second = claimStarCredit(state);
+    expect(claimed.state.unclaimedStars).toBe(4);
+    expect(claimStarCredit(claimed.state).reason).toBe("insufficient-stars");
+    const second = claimStarCredit({ ...state, unclaimedStars: 104 });
     expect(second.ok).toBe(true);
-    expect(second.state.unclaimedStars).toBe(100);
-    expect(second.state.starCreditsClaimed).toBe(2);
+    expect(second.state.unclaimedStars).toBe(54);
+  });
+
+  it("migrates stars incorrectly retained by the previous milestone implementation", () => {
+    const restored = parseEconomyState(JSON.stringify({ coins: 0, firstLaunchGrantClaimed: true, unclaimedStars: 54, starCreditsClaimed: 1 }));
+    expect(restored.unclaimedStars).toBe(4);
+    expect("starCreditsClaimed" in restored).toBe(false);
   });
 
   it("prices cosmetics and prevents duplicate ownership", () => {
