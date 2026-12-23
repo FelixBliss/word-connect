@@ -91,7 +91,7 @@ export function LevelsScreen({ current, starsByLevel, availableStars, testMode =
                 </svg>
                 <div className="level-grid">
                   {chapterLevels.map(({ level, column, row, state, stars }) => {
-                    const label = testMode
+                    const label = testMode && state !== "current"
                       ? "unlocked for testing"
                       : state === "done"
                         ? "completed; replay any time"
