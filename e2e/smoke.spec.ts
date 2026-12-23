@@ -411,7 +411,7 @@ test("alternates one answer per turn in computer battle while friend mode stays 
   // "control returns to the player" assertion. Keep the random level at 9 or higher (3+ answers).
   await page.addInitScript(() => {
     const nativeRandom = Math.random.bind(Math);
-    Math.random = () => 0.1 + nativeRandom() * 0.9;
+    Math.random = () => 0.3 + nativeRandom() * 0.7;
   });
   await page.goto("/");
   await openModes(page);
@@ -679,7 +679,7 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
       // One jump per tile: interpolated moves can sweep across other tiles (the wheel is a ring, so
       // a chord between non-adjacent letters crosses neighbours) and add or backtrack letters.
       if (!bounds) throw new Error("Wheel letter is not visible: " + letter);
-      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { steps: 4 });
     }
     await page.mouse.up();
   };
