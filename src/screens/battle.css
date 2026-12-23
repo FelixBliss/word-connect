@@ -100,4 +100,4 @@
 .link-invitation-actions .link-secondary { flex: 1 1 125px; padding: 10px; font-size: 10px; }
 
 /* Shared replacement hand pointer follows the computer's currently traced letter. */
-.letter-tile .computer-hand-pointer { position: absolute; z-index: 8; left: 62%; top: 54%; width: 42px; height: auto; max-width: none; pointer-events: none; user-select: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,.55)); transform: rotate(-10deg); }
+.letter-tile .computer-hand-pointer { position: absolute; z-index: 8; left: 62%; top: 0%; width: 42px; height: auto; max-width: none; pointer-events: none; user-select: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,.55)); transform: rotate(-10deg); }
