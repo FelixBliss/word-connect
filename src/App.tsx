@@ -835,13 +835,25 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     const tileAt = (clientX: number, clientY: number): string | null => {
       const wheel = wheelRef.current;
       if (!wheel) return null;
-      const tiles = wheel.querySelectorAll<HTMLButtonElement>(".letter-tile");
-      for (const tile of Array.from(tiles)) {
+      const tiles = Array.from(wheel.querySelectorAll<HTMLButtonElement>(".letter-tile"));
+      // Active tiles scale up and can overlap neighbouring tiles. Choose the nearest
+      // centre among hit candidates rather than the first DOM match.
+      let nearestId: string | null = null;
+      let nearestDistance = Number.POSITIVE_INFINITY;
+      for (const tile of tiles) {
         const bounds = tile.getBoundingClientRect();
-        if (clientX >= bounds.left && clientX <= bounds.right &&
-            clientY >= bounds.top && clientY <= bounds.bottom) return tile.dataset.tileId ?? null;
+        if (clientX < bounds.left || clientX > bounds.right ||
+            clientY < bounds.top || clientY > bounds.bottom) continue;
+        const distance = Math.hypot(
+          clientX - (bounds.left + bounds.right) / 2,
+          clientY - (bounds.top + bounds.bottom) / 2,
+        );
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          nearestId = tile.dataset.tileId ?? null;
+        }
       }
-      return null;
+      return nearestId;
     };
     const onPointerDown = (event: PointerEvent) => {
       if (activePointerId.current !== null) return;
