@@ -24,9 +24,13 @@ function mulberry32(seed: number): () => number {
   return () => { state = (state + 0x6d2b79f5) >>> 0; let t = state; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 function between(random: () => number, [min, max]: readonly [number, number]): number { return Math.round(min + random() * (max - min)); }
-/** Every profile can play every campaign level; skill controls search, not question access. */
-export function getComputerCampaignLevel(_difficulty: ComputerDifficulty, random: () => number = Math.random): number {
-  return 1 + Math.min(79, Math.floor(Math.max(0, Math.min(0.999999999, random())) * 80));
+/** Computer difficulty selects the matching campaign chapter, using the same approved Solo levels. */
+export function getComputerCampaignLevel(difficulty: ComputerDifficulty, random: () => number = Math.random): number {
+  const [first, last] = difficulty === "easy" ? [1, 20]
+    : difficulty === "medium" ? [21, 40]
+    : [41, 80];
+  const roll = Math.max(0, Math.min(0.999999999, random()));
+  return first + Math.floor(roll * (last - first + 1));
 }
 function eligibleCandidates(puzzle: PuzzleDefinition, claimedWords: readonly string[] = []): string[] {
   // Campaign bonusWords omits familiar commonWords because those words are
