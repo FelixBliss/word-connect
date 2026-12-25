@@ -115,10 +115,16 @@ describe("Word Battle turn rules", () => {
 });
 
 describe("campaign-wide computer opponent", () => {
-  it.each(["easy", "medium", "hard"] as const)("can be matched against all 80 campaign levels at %s difficulty", (difficulty) => {
+  it.each([
+    { difficulty: "easy", first: 1, last: 20 },
+    { difficulty: "medium", first: 21, last: 40 },
+    { difficulty: "hard", first: 41, last: 80 },
+  ] as const)("selects only the $difficulty campaign chapter", ({ difficulty, first, last }) => {
     const levels = new Set<number>();
     for (let sample = 0; sample < 1000; sample++) levels.add(getComputerCampaignLevel(difficulty, () => sample / 1000));
-    expect(Math.min(...levels)).toBe(1); expect(Math.max(...levels)).toBe(80); expect(levels.size).toBe(80);
+    expect(Math.min(...levels)).toBe(first);
+    expect(Math.max(...levels)).toBe(last);
+    expect(levels.size).toBe(last - first + 1);
   });
   it("runs valid bounded opponent searches across all 80 campaign puzzles at every skill level", () => {
     const difficulties = ["easy", "medium", "hard"] as const;
