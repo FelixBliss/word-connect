@@ -8,6 +8,8 @@ Requirements: Node.js 24+, Android Studio with Android SDK, and a Java 21 toolch
 
 ```bash
 npm install
+python -m pip install Pillow
+npx cap add android  # first Android build only
 npm run android:debug
 ```
 
