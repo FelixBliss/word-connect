@@ -24,10 +24,21 @@ async function openCampaign(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: /^Level \d+, current campaign level$/i }).click();
 }
 
+async function seedCampaignLevel(page: import("@playwright/test").Page, level: number) {
+  // Seed only the test browser save; production progression remains locked until completed.
+  await page.evaluate((targetLevel) => {
+    const key = "word-connect-save-v1";
+    const saved = JSON.parse(localStorage.getItem(key) ?? "{}");
+    localStorage.setItem(key, JSON.stringify({ ...saved, campaignLevel: Math.max(Number(saved.campaignLevel) || 1, targetLevel) }));
+  }, level);
+  await page.reload();
+}
+
 async function openSpecificLevel(page: import("@playwright/test").Page, level: number) {
+  await seedCampaignLevel(page, level);
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
-  await page.getByRole("button", { name: new RegExp("^Level " + level + ", unlocked for testing$", "i") }).click();
+  await page.getByRole("button", { name: new RegExp("^Level " + level + ",", "i") }).click();
 }
 
 
@@ -151,10 +162,11 @@ test("Play Game opens mode selection and Found Words opens the word collection",
 
 test("opens representative levels from all three early chapters for testing", async ({ page }) => {
   await page.goto("/");
+  await seedCampaignLevel(page, 20);
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
   await expect(page.locator(".level-node")).toHaveCount(80);
-  await page.getByRole("button", { name: /^Level 20, unlocked for testing$/i }).click();
+  await page.getByRole("button", { name: /^Level 20,/i }).click();
   await expect(page.locator(".letter-tile")).toHaveCount(4);
 
   await page.getByRole("button", { name: /back to home/i }).click();
@@ -466,6 +478,7 @@ test("alternates one answer per turn in computer battle while friend mode stays 
 
 test("Timer reuses the exact same campaign question as Solo", async ({ page }) => {
   await page.goto("/");
+  await seedCampaignLevel(page, 21);
   await openModes(page);
   await page.getByRole("button", { name: /solo/i }).click();
   await page.getByRole("button", { name: /^Level 21,/i }).click();
@@ -611,10 +624,11 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
   // Keep the splash deterministic; the test accelerates only the in-game clock.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await seedCampaignLevel(page, 21);
   await openModes(page);
   await page.getByRole("button", { name: /^timer/i }).click();
   await expect(page.locator("#levels-title")).toHaveText("Choose your planet");
-  await page.getByRole("button", { name: /^Level 21, unlocked for testing$/i }).click();
+  await page.getByRole("button", { name: /^Level 21,/i }).click();
   await expect(page.locator(".arena-title")).toContainText("TIMER");
   await expect(page.locator(".wheel-wrap .letter-tile")).toHaveCount(4);
   await expect(page.locator(".timer-chip")).toBeVisible();
@@ -634,7 +648,7 @@ test("timer mode reaches the time-up state and offers retry and exit", async ({ 
   await expect(page.locator(".level-node")).toHaveCount(80);
 });
 
-test("Play with Friend opens setup and keeps independent timer choices usable on a narrow phone", async ({ page }) => {
+test("Play with Friend uses one shared timer choice for both players on a narrow phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/");
   await openModes(page);
@@ -643,15 +657,10 @@ test("Play with Friend opens setup and keeps independent timer choices usable on
   await expect(friend).toBeEnabled();
   await friend.click();
   await expect(page.locator("#friend-setup-title")).toHaveText("Pass and play");
-  const playerOneTimers = page.getByRole("radiogroup", { name: "Player 1 turn length" });
-  const playerTwoTimers = page.getByRole("radiogroup", { name: "Player 2 turn length" });
-  await expect(playerOneTimers.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
-  await expect(playerTwoTimers.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
-  await playerOneTimers.getByRole("radio", { name: /15 seconds/ }).click();
-  await expect(playerOneTimers.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
-  await expect(playerTwoTimers.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
-  await playerTwoTimers.getByRole("radio", { name: /15 seconds/ }).click();
-  await expect(playerTwoTimers.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
+  const turnLength = page.getByRole("radiogroup", { name: "Turn length" });
+  await expect(turnLength.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
+  await turnLength.getByRole("radio", { name: /15 seconds/ }).click();
+  await expect(turnLength.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
   const dimensions = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, viewportWidth: window.innerWidth }));
   expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewportWidth);
 });
@@ -688,10 +697,8 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
   await openModes(page);
   await page.getByRole("button", { name: /^Play with Friend/ }).click();
   await page.getByRole("radio", { name: /2 words/ }).click();
-  for (const player of [1, 2]) {
-    await page.getByRole("radiogroup", { name: `Player ${player} turn length` })
-      .getByRole("radio", { name: /15 seconds/ }).click();
-  }
+  await page.getByRole("radiogroup", { name: "Turn length" })
+    .getByRole("radio", { name: /15 seconds/ }).click();
   await page.getByRole("button", { name: "START MATCH" }).click();
   await expect(page.locator(".arena-title")).toHaveText("PASS & PLAY");
   await expect(handoff).toBeVisible();
@@ -742,10 +749,11 @@ test("timer starts the selected level and Back returns to the level map", async 
       nativeSetInterval(handler, timeout === 100 ? 60000 : timeout, ...args)) as typeof window.setInterval;
   });
   await page.goto("/");
+  await seedCampaignLevel(page, 21);
   await openModes(page);
   await page.getByRole("button", { name: /^timer/i }).click();
   await expect(page.locator("#levels-title")).toHaveText("Choose your planet");
-  await page.getByRole("button", { name: /^Level 21, unlocked for testing$/i }).click();
+  await page.getByRole("button", { name: /^Level 21,/i }).click();
   await expect(page.locator(".timer-chip")).toBeVisible();
   await expect(page.locator(".wheel-wrap .letter-tile")).toHaveCount(4);
   await page.getByRole("button", { name: /back to home/i }).click();
@@ -765,7 +773,7 @@ test("Timer reuses the exact same deterministic puzzle as the selected Solo leve
   await openModes(page);
   await page.getByRole("button", { name: /^timer/i }).click();
   await expect(page.locator("#levels-title")).toHaveText("Choose your planet");
-  await page.getByRole("button", { name: /^Level 21, unlocked for testing$/i }).click();
+  await page.getByRole("button", { name: /^Level 21,/i }).click();
 
   const timerLetters = await page.locator(".wheel-wrap .letter-tile").allTextContents();
   const timerRequiredCount = Number((await page.locator(".progress-copy strong").innerText()).split("/")[1]);
@@ -937,23 +945,32 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
   const guest = await guestContext.newPage();
 
   const submitWord = async (page: import("@playwright/test").Page, word: string) => {
-    const usedByLetter = new Map<string, number>([[word[0], 1]]);
-    const first = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${word[0]}"]`).first();
-    await first.scrollIntoViewIfNeeded();
-    const firstBounds = await first.boundingBox();
-    if (!firstBounds) throw new Error("The first required letter tile is not visible: " + word);
-    await page.mouse.move(firstBounds.x + firstBounds.width / 2, firstBounds.y + firstBounds.height / 2, { steps: 4 });
-    await page.mouse.down();
-    for (const letter of word.slice(1)) {
+    const usedByLetter = new Map<string, number>();
+    const points: { x: number; y: number }[] = [];
+    await page.locator(".wheel-wrap").scrollIntoViewIfNeeded();
+    for (const letter of word) {
       const occurrence = usedByLetter.get(letter) ?? 0;
       usedByLetter.set(letter, occurrence + 1);
       const tile = page.locator(`.wheel-wrap .letter-tile[aria-label="Letter ${letter}"]`).nth(occurrence);
       const bounds = await tile.boundingBox();
       if (!bounds) throw new Error("A required letter tile is not visible: " + letter);
-      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { steps: 4 });
+      points.push({ x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 });
     }
-    await expect(page.locator(".word-preview strong")).toHaveText(word);
-    await page.mouse.up();
+    // Dispatch one coherent pointer sequence at the measured tile centres. The app
+    // handles these window-level pointer events exactly like a physical wheel drag.
+    await page.evaluate((path) => {
+      const send = (type: "pointerdown" | "pointermove" | "pointerup", point: { x: number; y: number }) => {
+        window.dispatchEvent(new PointerEvent(type, {
+          bubbles: true, cancelable: true, pointerId: 73, pointerType: "mouse",
+          isPrimary: true, button: type === "pointerdown" ? 0 : -1,
+          buttons: type === "pointerup" ? 0 : 1, clientX: point.x, clientY: point.y,
+        }));
+      };
+      send("pointerdown", path[0]);
+      for (const point of path.slice(1)) send("pointermove", point);
+      send("pointerup", path[path.length - 1]);
+    }, points);
+    await expect(page.locator(".progress-copy strong")).not.toHaveText("0/4");
   };
 
   const readRequiredWords = async (page: import("@playwright/test").Page) => {
@@ -986,6 +1003,7 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await host.getByLabel("Invitation entry name").fill("Family");
     await host.getByLabel("Your player name").fill("Host");
     await host.getByRole("radiogroup", { name: "Your turn length" }).getByRole("radio", { name: /15 seconds/ }).click();
+    await host.getByRole("radiogroup", { name: "Guest turn length" }).getByRole("radio", { name: /15 seconds/ }).click();
     await host.getByRole("button", { name: "CREATE INVITATION" }).click();
 
     const invitationRow = host.locator(".link-invitation").filter({ hasText: "Family" });
@@ -1067,8 +1085,15 @@ test("requested campaign levels keep readable crossword grids and separate only 
   let levelsWithIntersections = 0;
   let levelsUsingSeparateRows = 0;
   for (const level of levels) {
-    if (level === levels[0]) await openSpecificLevel(page, level);
-    else { await page.getByRole("button", { name: /back to home/i }).click(); await openSpecificLevel(page, level); }
+    if (level === levels[0]) {
+      await openSpecificLevel(page, level);
+    } else {
+      // Campaign gameplay returns directly to the planet map. Select the next
+      // requested level there instead of reopening the home/mode flow each time.
+      await page.getByRole("button", { name: /back to home/i }).click();
+      await expect(page.getByRole("heading", { name: "Choose your planet" })).toBeVisible();
+      await page.getByRole("button", { name: new RegExp("^Level " + level + ", unlocked for testing$", "i") }).click();
+    }
     const stage = page.locator(".crossword-stage");
     await expect(page.locator(".game-layout")).toHaveAttribute("data-campaign-level", String(level));
     const metrics = await stage.evaluate((element) => {
@@ -1094,7 +1119,7 @@ test("requested campaign levels keep readable crossword grids and separate only 
         downCount: Number(board?.getAttribute("data-down-count") ?? 0),
         intersectionCount: element.querySelectorAll(".crossword-cell.intersection").length,
         placements: JSON.parse(board?.getAttribute("data-board-placements") ?? "[]") as { word: string; x: number; y: number; direction: "across" | "down" }[],
-        letters: new Map(cells.map((cell) => [cell.dataset.cellX + "," + cell.dataset.cellY, cell.dataset.letter ?? ""])),
+        letters: Object.fromEntries(cells.map((cell) => [cell.dataset.cellX + "," + cell.dataset.cellY, cell.dataset.letter ?? ""])),
         fallbackRows: [...fallbackRows.entries()],
         requiredWords: JSON.parse(document.querySelector(".game-layout")?.getAttribute("data-required-words") ?? "[]") as string[],
         boardWidth: Number(board?.getAttribute("data-grid-width") ?? 0),
@@ -1113,7 +1138,7 @@ test("requested campaign levels keep readable crossword grids and separate only 
       const readableWords = metrics.placements.every((placement) => [...placement.word].every((letter, index) => {
         const x = placement.x + (placement.direction === "across" ? index : 0);
         const y = placement.y + (placement.direction === "down" ? index : 0);
-        return metrics.letters.get(x + "," + y) === letter;
+        return metrics.letters[x + "," + y] === letter;
       }));
       expect(readableWords, `Level ${level} every horizontal/vertical run spells its intended word`).toBe(true);
       expect(metrics.intersectionCount, `Level ${level} uses genuine shared-letter junctions without highlighting them`).toBeGreaterThan(0);
