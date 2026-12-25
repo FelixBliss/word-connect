@@ -436,8 +436,13 @@ test("alternates one answer per turn in computer battle while friend mode stays 
   await expect(page.getByRole("heading", { name: "Choose your opponent" })).toBeVisible();
   const difficultyChoices = page.getByRole("radio", { name: /^(easy|medium|hard)/i });
   await expect(difficultyChoices).toHaveCount(3);
-  await page.getByRole("radio", { name: /^easy/i }).click();
-  await page.getByRole("radio", { name: /^10 seconds/i }).click();
+  await expect(page.getByRole("radio", { name: /^easy/i })).toHaveAttribute("aria-checked", "true");
+  const computerTimers = page.getByRole("radiogroup", { name: "Turn length" }).getByRole("radio");
+  await expect(computerTimers).toHaveCount(2);
+  await expect(computerTimers.nth(0)).toContainText("10 seconds");
+  await expect(computerTimers.nth(0)).toHaveAttribute("aria-checked", "true");
+  await expect(computerTimers.nth(1)).toContainText("15 seconds");
+
   await page.getByRole("button", { name: "START MATCH" }).click();
 
   await expect(page.locator(".arena-title")).toContainText("VS COMPUTER");
@@ -909,7 +914,7 @@ test("campaign level page groups all 80 levels into the four planetary chapters"
 
 
 
-test("Friend Link host creates named invitations with all match settings", async ({ page }) => {
+test("Friend Link host creates named invitations without a required-word selector", async ({ page }) => {
   await page.goto("/");
   await openModes(page);
   await page.getByRole("button", { name: /^Friend Link/i }).click();
@@ -923,7 +928,7 @@ test("Friend Link host creates named invitations with all match settings", async
   await expect(sharedTimer.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByRole("radiogroup", { name: "Your turn length" })).toHaveCount(0);
   await expect(page.getByRole("radiogroup", { name: "Guest turn length" })).toHaveCount(0);
-  await expect(page.getByRole("radiogroup", { name: "Required words" })).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: "Required words" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "CREATE INVITATION" })).toBeEnabled();
 });
 
@@ -1009,6 +1014,7 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await expect(sharedTimer.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
     await expect(host.getByRole("radiogroup", { name: "Your turn length" })).toHaveCount(0);
     await expect(host.getByRole("radiogroup", { name: "Guest turn length" })).toHaveCount(0);
+    await expect(host.getByRole("radiogroup", { name: "Required words" })).toHaveCount(0);
     await host.getByRole("button", { name: "CREATE INVITATION" }).click();
 
     const invitationRow = host.locator(".link-invitation").filter({ hasText: "Family" });

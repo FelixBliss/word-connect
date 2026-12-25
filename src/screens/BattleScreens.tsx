@@ -4,8 +4,8 @@ import { BATTLE_TURN_OPTIONS, type BattleOutcome, type BattleTurnSeconds } from 
 import { COMPUTER_PROFILES, type ComputerDifficulty } from "../features/battle/computer";
 
 export function BattleSetupScreen({ onStart, onBack }: { onStart: (difficulty: ComputerDifficulty, turnSeconds: BattleTurnSeconds) => void; onBack: () => void }) {
-  const [difficulty, setDifficulty] = useState<ComputerDifficulty>("medium");
-  const [turnSeconds, setTurnSeconds] = useState<BattleTurnSeconds>(15);
+  const [difficulty, setDifficulty] = useState<ComputerDifficulty>("easy");
+  const [turnSeconds, setTurnSeconds] = useState<BattleTurnSeconds>(10);
   const difficulties = Object.keys(COMPUTER_PROFILES) as ComputerDifficulty[];
 
   return (

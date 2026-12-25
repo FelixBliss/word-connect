@@ -12,7 +12,7 @@ export type BattleTurnSeconds = 10 | 15;
 export type BattlePhase = "player-turn" | "computer-turn" | "finished";
 export type BattleOutcome = "player" | "computer" | "draw";
 
-export const BATTLE_TURN_OPTIONS: readonly BattleTurnSeconds[] = [15, 10];
+export const BATTLE_TURN_OPTIONS: readonly BattleTurnSeconds[] = [10, 15];
 
 export type SideProgress = {
   foundRequired: string[];

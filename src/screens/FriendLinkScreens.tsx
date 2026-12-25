@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "./battle.css";
 import type { PuzzleDefinition } from "../features/vocabulary/types";
-import { DEFAULT_FRIEND_REQUIRED_COUNT, FRIEND_REQUIRED_OPTIONS, FRIEND_TURN_OPTIONS, type FriendMatch, type FriendRequiredCount, type FriendTurnSeconds, type FriendTurnSettings } from "../features/friend/friendMatch";
+import { DEFAULT_FRIEND_REQUIRED_COUNT, FRIEND_TURN_OPTIONS, type FriendMatch, type FriendRequiredCount, type FriendTurnSeconds, type FriendTurnSettings } from "../features/friend/friendMatch";
 import { FriendLink, FriendRoom } from "../features/friend/link/friendLink";
 
 export type LinkConfig = {
@@ -141,7 +141,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
   const [hostName, setHostName] = useState("");
   const [guestName, setGuestName] = useState(() => readGuestSession(initialPeerId)?.guestName ?? "");
   const [turnSeconds, setTurnSeconds] = useState<FriendTurnSeconds>(10);
-  const [requiredCount, setRequiredCount] = useState<FriendRequiredCount>(DEFAULT_FRIEND_REQUIRED_COUNT);
+  const requiredCount = DEFAULT_FRIEND_REQUIRED_COUNT;
   const [invitations, setInvitations] = useState<SavedInvitation[]>(() => initialPeerId ? [] : readInvitations());
   const [roomStatus, setRoomStatus] = useState<Record<string, string>>({});
   const [copiedPeerId, setCopiedPeerId] = useState<string | null>(null);
@@ -403,17 +403,6 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
                 <button key={seconds} type="button" role="radio" aria-checked={turnSeconds === seconds}
                   className={"battle-option" + (turnSeconds === seconds ? " selected" : "")} onClick={() => setTurnSeconds(seconds)}>
                   <strong>{seconds} seconds</strong>
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          <fieldset className="battle-group">
-            <legend>Required words</legend>
-            <div className="battle-options" role="radiogroup" aria-label="Required words">
-              {FRIEND_REQUIRED_OPTIONS.map((count) => (
-                <button key={count} type="button" role="radio" aria-checked={requiredCount === count}
-                  className={"battle-option" + (requiredCount === count ? " selected" : "")} onClick={() => setRequiredCount(count)}>
-                  <strong>{count} words</strong>
                 </button>
               ))}
             </div>
