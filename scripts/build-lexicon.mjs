@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const sourceRevision = "fb126c0b3666c73ee6e2e76a0302c3725cca0ac7";
 const sourceFiles = ["en_US.txt", "en_GB-ise.txt"];
-const sourceBase = "https://raw.githubusercontent.com/en-wl/wordlist-diff/" + sourceRevision;
+const sourceDirectory = resolve(root, "scripts/scowl");
 const exclusionPath = resolve(root, "scripts/word-exclusions.txt");
 const outputPath = resolve(root, "src/features/vocabulary/lexicon.txt");
 const force = process.argv.includes("--force");
@@ -38,9 +38,8 @@ const exclusions = new Set(
 
 const words = new Set();
 for (const file of sourceFiles) {
-  const response = await fetch(sourceBase + "/" + file);
-  if (!response.ok) throw new Error("Could not download SCOWL source " + file + ": HTTP " + response.status);
-  const source = await response.text();
+  const source = await readFile(resolve(sourceDirectory, file), "utf8");
+  if (source.length < 1000) throw new Error("Vendored SCOWL source " + file + " is unexpectedly small.");
   for (const raw of source.split(/\r?\n/)) {
     const word = raw.trim().toLowerCase();
     if (!/^[a-z]{3,12}$/.test(word) || exclusions.has(word)) continue;

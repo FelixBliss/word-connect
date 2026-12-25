@@ -1,0 +1,105 @@
+.cosmic-store{
+  --cosmic-gold:#ffd35c;
+  --cosmic-purple:#4b258c;
+  --cosmic-purple-deep:#21104d;
+  width:100%;
+  max-width:560px;
+  min-height:100%;
+  padding:18px 16px 38px;
+  gap:12px;
+  color:#fff;
+  font-family:Inter,system-ui,sans-serif;
+  background:
+    radial-gradient(ellipse 80% 35% at 50% 0%,rgba(160,90,255,.5),transparent),
+    radial-gradient(1.2px 1.2px at 18% 6%,rgba(255,255,255,.8),transparent),
+    radial-gradient(1px 1px at 82% 14%,rgba(255,255,255,.6),transparent),
+    radial-gradient(1.2px 1.2px at 90% 60%,rgba(255,255,255,.5),transparent),
+    radial-gradient(1px 1px at 12% 70%,rgba(255,255,255,.5),transparent),
+    linear-gradient(180deg,#2a1a6e 0%,#1a1450 35%,#0e0c33 100%);
+}
+.cosmic-store>*{z-index:1}
+.cosmic-store>.cosmos-stars{z-index:0;pointer-events:none}
+.cosmic-store-header{display:flex;align-items:center;gap:14px;margin:0 0 2px;min-height:48px}
+.cosmic-store-header h2{margin:0;font-size:30px;font-weight:900;letter-spacing:.02em;text-shadow:0 3px 0 #2a1150}
+.cosmic-store-back{width:42px;height:42px;flex:none;padding:0;display:grid;place-items:center;border:2px solid #ffb3c9;border-radius:50%;background:radial-gradient(circle at 50% 30%,#ff6a8a,#c71f5c);box-shadow:0 3px 0 #6b0f33;color:#fff}
+.cosmic-wallet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;justify-items:stretch;gap:8px;width:100%;max-width:100%;margin-inline:auto;flex:none;flex-wrap:nowrap}
+.cosmic-wallet-pill{display:flex;flex:0 0 auto;align-items:center;justify-content:center;gap:6px;width:100%;min-width:0;height:42px;padding:0 5px;box-sizing:border-box;white-space:nowrap;border-radius:999px;background:linear-gradient(180deg,#7a3fc4,#4d2294);border:1px solid #ffffff40;font-weight:900;font-size:16px;line-height:1;box-shadow:0 3px 0 #2a1150}
+.cosmic-wallet-pill svg{display:block;flex:none;align-self:center;vertical-align:middle}
+.cosmic-wallet-pill strong{display:flex;align-items:center;justify-content:center;margin:0;padding:0;line-height:1;font-variant-numeric:tabular-nums}
+.cosmic-store-card{position:relative;min-width:0;border-radius:20px;padding:14px;box-sizing:border-box;background:linear-gradient(180deg,#6a34ae,#43207f);border:2px solid #f7c96a;box-shadow:0 6px 0 #22103f,0 10px 20px #00000059}
+.cosmic-store-card.alt{background:linear-gradient(180deg,#3d2f94,#2a2072);border-color:#8f7bff}
+.daily-card{margin-top:2px}
+.daily-top{display:grid;grid-template-columns:1fr 96px;gap:8px;align-items:center}
+.daily-copy{display:flex;flex-direction:column;gap:4px}
+.daily-copy strong{font-size:19px;font-weight:900;text-shadow:0 1px 0 #2a1150}
+.daily-copy small,.cosmic-product small,.ad-reward-copy small{font-size:13px;color:#d9d3ff;line-height:1.35}
+.chest-art{width:96px;height:80px}
+.chest-art svg{width:100%;height:100%}
+.login-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
+.login-day{min-width:0;border-radius:12px;padding:6px 0;text-align:center;background:#14083273;border:1px solid #ffffff26}
+.login-day b{display:block;font-size:11px;color:#cbbff5;font-weight:800}
+.login-day span{display:block;font-size:14px;font-weight:900;color:#ffd35c;margin-top:2px}
+.login-day.on{border:2px solid #ffd35c;background:#ffd35c2e}
+.login-day.done{border-color:#7cf0bc;background:#165b4b80}
+.login-day.done span{color:#a5f3d0}
+.cosmic-green{height:42px;padding:0 14px;border-radius:14px;border:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;font:900 15px Inter,system-ui,sans-serif;color:#fff;text-shadow:0 2px 0 #1f7a0c;background:linear-gradient(180deg,#b8ff6a 0%,#44d61f 50%,#34b814 51%,#5be22e 100%);border-bottom:4px solid #1f7a0c;box-shadow:0 0 14px #78ff5059;cursor:pointer;flex:none}
+.cosmic-green:disabled{background:linear-gradient(180deg,#8c8aa6,#5d5b78);border-bottom-color:#3c3a52;text-shadow:none;box-shadow:none;color:#c4c2d8;cursor:not-allowed}
+.cosmic-green.full{width:100%;margin-top:12px}
+.cosmic-green svg{flex:none}
+.cosmic-section-title{display:flex;justify-content:space-between;align-items:center;margin:12px 2px 0;gap:8px}
+.cosmic-section-title h3{font-size:19px;font-weight:900;margin:0;text-shadow:0 2px 0 #2a1150}
+.cosmic-section-title span{font-size:11px;font-weight:800;color:#5ef0ff;text-align:right}
+.cosmic-product{display:flex;flex-direction:column;align-items:stretch;text-align:center;gap:6px;background:linear-gradient(180deg,#3d2f94,#2a2072);border-color:#8f7bff}
+.featured-product{border-color:#f7c96a;background:linear-gradient(180deg,#6a34ae,#43207f)}
+.product-art{height:64px;display:flex;align-items:center;justify-content:center;margin:0 auto 2px}
+.orb-art{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#e7b8ff,#5a1fa0);border:2px solid #d9b3ff;box-shadow:0 0 20px #b76bff55}
+.orb-art span{font-size:42px;font-weight:900;color:#ffd34d;text-shadow:0 2px 0 #8a4a05}
+.cosmic-product>strong,.theme-product>strong{font-size:16px;font-weight:900;text-shadow:0 1px 0 #2a1150}
+.cosmic-product>small,.theme-product>small{min-height:32px}
+.cosmic-product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cosmic-product-grid .cosmic-store-card{height:100%}
+.gem-art{height:64px}
+.coin-stack{position:relative;width:80px;height:64px}
+.coin-stack svg{position:absolute;left:12px;top:12px}
+.coin-stack svg+svg{left:30px;top:0}
+.bundle-ribbon{position:absolute;top:-10px;right:-8px;padding:5px 12px 9px;font-size:11px;font-weight:900;color:#fff;background:linear-gradient(180deg,#ff5a6e,#d81f3c);clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
+.star-exchange .product-art{height:56px}
+.cosmic-progress{height:8px;border-radius:4px;background:#0a041e99;margin-top:6px;overflow:hidden}
+.cosmic-progress i{display:block;height:100%;background:linear-gradient(90deg,#ffe066,#ffb020);transition:width .2s}
+.theme-product{display:flex;flex-direction:column;gap:9px;padding:12px;text-align:left}
+.theme-swatch{height:70px;border-radius:14px;border:2px solid #ffffff59}
+.theme-swatch.solar{background:linear-gradient(135deg,#ffd77a,#e8862e 55%,#7a4a22)}
+.theme-swatch.aurora{background:linear-gradient(135deg,#7fd8ff,#4f7dff 55%,#8b6cff)}
+.theme-swatch.nebula{background:linear-gradient(135deg,#4a44a0,#2a2668)}
+.theme-product .cosmic-green.full{margin-top:2px}
+.theme-equipped{height:42px;border-radius:14px;background:#5eead41f;border:2px solid #5eead4;color:#8ff0dc;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:900}
+.ad-reward-wrap{display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,#3d2f94,#2a2072);border-color:#8f7bff}
+.ad-reward-symbol{flex:none;width:44px;height:44px;display:grid;place-items:center}
+.ad-reward-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;text-align:left}
+.ad-reward-copy strong{font-size:16px;font-weight:900}
+.cosmic-store .house-reward-card{flex:none;width:auto;min-width:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none;display:flex;align-items:center;gap:0}
+.cosmic-store .house-reward-card .house-reward-icon,.cosmic-store .house-reward-card .house-reward-copy{display:none}
+.cosmic-store .house-reward-card button{height:42px;padding:0 16px;border:0;border-radius:14px;color:#fff;font:900 15px Inter,system-ui,sans-serif;text-shadow:0 1px 0 #a81f54;background:linear-gradient(180deg,#ff9ad0,#ff4f8f 55%,#e8377a);border-bottom:4px solid #a81f54;white-space:nowrap}
+.cosmic-store .house-reward-card button:disabled{opacity:.45;filter:grayscale(.7)}
+.cosmic-store .house-ad-backdrop{z-index:1200}
+.cosmic-store-notice{margin:0;padding:10px 12px;border-radius:12px;background:#173c45;color:#b6f3dd;font-size:12px;font-weight:800;text-align:center}
+.cosmic-store-foot{margin:12px 0 0;color:#b9b2e6;font-size:11px;line-height:1.5;text-align:center}
+@media(max-width:360px){
+ .cosmic-store{padding-left:12px;padding-right:12px}
+ .cosmic-store-header h2{font-size:27px}
+ .cosmic-wallet{gap:6px}
+ .cosmic-wallet-pill{gap:3px;padding:0 3px;font-size:13px}
+ .cosmic-wallet-pill svg{width:20px;height:20px}
+ .cosmic-wallet-pill strong{font-size:inherit}
+ .cosmic-store-card{padding:11px}
+ .login-days{gap:4px}
+ .login-day b{font-size:9px}.login-day span{font-size:12px}
+ .cosmic-product-grid{gap:8px}
+ .cosmic-product-grid .cosmic-store-card{padding:10px}
+ .cosmic-store .house-reward-card button{padding:0 11px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.cosmic-progress i{transition:none}}
+
+/* Rewarded spotlight is a blocking, full-screen layer until the timer completes. */
+.cosmic-store .house-ad-backdrop{z-index:9999;position:fixed;inset:0;width:100vw;height:100dvh;min-height:100%;padding:20px;box-sizing:border-box;background:#050817;overscroll-behavior:contain;touch-action:none}
+.cosmic-store .house-reward-modal{max-height:calc(100dvh - 40px);overflow-y:auto;}
