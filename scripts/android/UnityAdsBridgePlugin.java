@@ -1,6 +1,7 @@
 package com.blissinnovation.wordconnect;
 
 import android.app.Activity;
+import android.content.pm.ApplicationInfo;
 import android.graphics.Color;
 import android.view.Gravity;
 import android.view.View;
@@ -52,7 +53,8 @@ public class UnityAdsBridgePlugin extends Plugin {
         if (initializing) return;
         initializing = true;
 
-        UnityAds.initialize(getContext(), GAME_ID, BuildConfig.DEBUG,
+        boolean testMode = (getContext().getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        UnityAds.initialize(getContext(), GAME_ID, testMode,
             new IUnityAdsInitializationListener() {
                 @Override
                 public void onInitializationComplete() {
