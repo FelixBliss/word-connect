@@ -269,7 +269,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
           <button className="feature-card reward-card" onClick={() => setPanel("rewards")}><span className="feature-icon">♜</span><strong>REWARDS</strong></button>
         </nav>
       </section>
-      <HouseBanner placement="home" />
+      {panel === null && <HouseBanner placement="home" />}
       {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={80} onBack={closePanel} onSelect={(mode) => { if (mode === "play-with-computer") { setPanel("battle"); return; } if (mode === "play-with-friend") { setPanel("friend"); return; } if (mode === "friend-link") { setPanel("link"); return; } setLevelSelectionMode(mode === "solo" ? "campaign" : "timer"); setPanel("levels"); }} /></div>
         : panel === "link" ? null
         : panel === "friend" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Play with friend setup"><FriendSetupScreen onBack={() => setPanel("modes")} error={friendError} onStart={(settings) => {
