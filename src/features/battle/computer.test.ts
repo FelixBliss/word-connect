@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { starterPuzzle } from "../../data/puzzles";
-import { chooseComputerWord, type ComputerDifficulty } from "./computer";
+import { chooseComputerWord, getComputerCampaignLevel, type ComputerDifficulty } from "./computer";
 
 // Deterministic pseudo-random source so every run of these tests sees the same sequence.
 function seeded(seed: number): () => number {
@@ -67,5 +67,16 @@ describe("chooseComputerWord", () => {
       if (word !== null) firsts.add(word);
     }
     expect(firsts.size).toBeGreaterThan(1);
+  });
+});
+
+describe("getComputerCampaignLevel", () => {
+  it("keeps Easy in Mercury, Medium in Venus, and Hard in Earth/Mars", () => {
+    expect(getComputerCampaignLevel("easy", () => 0)).toBe(1);
+    expect(getComputerCampaignLevel("easy", () => 0.999999)).toBe(20);
+    expect(getComputerCampaignLevel("medium", () => 0)).toBe(21);
+    expect(getComputerCampaignLevel("medium", () => 0.999999)).toBe(40);
+    expect(getComputerCampaignLevel("hard", () => 0)).toBe(41);
+    expect(getComputerCampaignLevel("hard", () => 0.999999)).toBe(80);
   });
 });
