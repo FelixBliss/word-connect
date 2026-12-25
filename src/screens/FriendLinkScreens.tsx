@@ -16,6 +16,8 @@ export type LinkConfig = {
   entryName?: string;
   initialMatch?: FriendMatch;
   onSnapshot?: (snapshot: FriendMatch) => void;
+  /** Clear a completed/ended match while keeping the host's invitation reusable. */
+  onPeerEnd?: () => void;
 };
 
 type Step = "choose" | "host-setup" | "guest-join";
@@ -44,6 +46,16 @@ function writeGuestSession(session: SavedGuestSession): void {
 }
 function saveHostSnapshot(peerId: string, snapshot: FriendMatch): void {
   const entries = readInvitations().map((entry) => entry.peerId === peerId ? { ...entry, snapshot } : entry);
+  writeInvitations(entries);
+}
+
+/** A guest ending a completed session leaves the named invitation alive, but not its old match. */
+function clearHostSnapshot(peerId: string): void {
+  const entries = readInvitations().map((entry) => {
+    if (entry.peerId !== peerId) return entry;
+    const { snapshot: _snapshot, ...invitation } = entry;
+    return invitation;
+  });
   writeInvitations(entries);
 }
 const activeRooms = new Map<string, FriendRoom>();
@@ -143,6 +155,8 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
   const [turnSeconds, setTurnSeconds] = useState<FriendTurnSeconds>(10);
   const requiredCount = DEFAULT_FRIEND_REQUIRED_COUNT;
   const [invitations, setInvitations] = useState<SavedInvitation[]>(() => initialPeerId ? [] : readInvitations());
+  const invitationsRef = useRef(invitations);
+  invitationsRef.current = invitations;
   const [roomStatus, setRoomStatus] = useState<Record<string, string>>({});
   const [copiedPeerId, setCopiedPeerId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -154,13 +168,13 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
 
   useEffect(() => {
     if (!initialPeerId) writeInvitations(invitations);
-  }, [invitations, initialPeerId]);
+  }, [initialPeerId]);
 
   // Rehydrate every saved named invitation after refresh. Room objects live outside this
   // screen so the host connection survives while the game screen is mounted.
   useEffect(() => {
     if (initialPeerId) return;
-    for (const entry of invitations) {
+    for (const entry of invitationsRef.current) {
       const attach = (room: FriendRoom) => {
         activeRooms.set(entry.peerId, room);
         setRoomStatus((current) => ({ ...current, [entry.peerId]: "Ready to accept a guest" }));
@@ -177,13 +191,14 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
             try {
               await link.waitForOpen();
               const hello = await link.waitForMessage("hello", 30000);
-              const state = readInvitations().find((saved) => saved.peerId === entry.peerId)?.snapshot;
-              const puzzle = state?.puzzle ?? makePuzzleRef.current(entry.requiredCount);
+              const latestEntry = readInvitations().find((saved) => saved.peerId === entry.peerId) ?? entry;
+              const state = latestEntry.snapshot;
+              const puzzle = state?.puzzle ?? makePuzzleRef.current(latestEntry.requiredCount);
               const names: [string, string] = state
                 ? [state.players[0].name, state.players[1].name]
-                : [cleanName(entry.hostName, "Host"), cleanName(hello.name, "Friend")];
-              const turns: FriendTurnSettings = [entry.turnSeconds, entry.turnSeconds];
-              if (!link.send({ t: "match", puzzle, turnSeconds: turns, names, requiredCount: entry.requiredCount, ...(state ? { state } : {}) })) {
+                : [cleanName(latestEntry.hostName, "Host"), cleanName(hello.name, "Friend")];
+              const turns: FriendTurnSettings = [latestEntry.turnSeconds, latestEntry.turnSeconds];
+              if (!link.send({ t: "match", puzzle, turnSeconds: turns, names, requiredCount: latestEntry.requiredCount, ...(state ? { state } : {}) })) {
                 throw new Error("The guest connection closed before the match could start.");
               }
               setRoomStatus((current) => ({ ...current, [entry.peerId]: "Match in progress" }));
@@ -193,11 +208,12 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
                 puzzle,
                 turnSeconds: turns,
                 names,
-                requiredCount: entry.requiredCount,
+                requiredCount: latestEntry.requiredCount,
                 room,
-                entryName: entry.entryName,
+                entryName: latestEntry.entryName,
                 ...(state ? { initialMatch: state } : {}),
                 onSnapshot: (snapshot) => saveHostSnapshot(entry.peerId, snapshot),
+                onPeerEnd: () => clearHostSnapshot(entry.peerId),
                 endSession: () => removeSavedInvitation(entry.peerId),
               });
             } catch (failure) {
@@ -256,13 +272,14 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
           try {
             await link.waitForOpen();
             const hello = await link.waitForMessage("hello", 30000);
-            const state = entry.snapshot;
-            const puzzle = state?.puzzle ?? makePuzzleRef.current(entry.requiredCount);
+            const latestEntry = readInvitations().find((saved) => saved.peerId === entry.peerId) ?? entry;
+            const state = latestEntry.snapshot;
+            const puzzle = state?.puzzle ?? makePuzzleRef.current(latestEntry.requiredCount);
             const names: [string, string] = state
               ? [state.players[0].name, state.players[1].name]
-              : [entry.hostName, cleanName(hello.name, "Friend")];
-            const turns: FriendTurnSettings = [entry.turnSeconds, entry.turnSeconds];
-            if (!link.send({ t: "match", puzzle, turnSeconds: turns, names, requiredCount: entry.requiredCount, ...(state ? { state } : {}) })) {
+              : [latestEntry.hostName, cleanName(hello.name, "Friend")];
+            const turns: FriendTurnSettings = [latestEntry.turnSeconds, latestEntry.turnSeconds];
+            if (!link.send({ t: "match", puzzle, turnSeconds: turns, names, requiredCount: latestEntry.requiredCount, ...(state ? { state } : {}) })) {
               throw new Error("The guest connection closed before the match could start.");
             }
             setRoomStatus((current) => ({ ...current, [entry.peerId]: "Match in progress" }));
