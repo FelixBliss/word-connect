@@ -16,7 +16,7 @@ import { Wordmark } from "./components/Wordmark";
 import { ConnectSplash } from "./components/ConnectSplash";
 import { formatTime, timeBudget } from "./features/timer/timer";
 import { HouseBanner, HouseRecoveryAd } from "./components/TemporaryAds";
-import { initializeUnityAds, showUnityInterstitial } from "./ads/unityAds";
+import { showUnityInterstitial } from "./ads/unityAds";
 import { AD_POLICY } from "./ads/adPolicy";
 
 const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.blissinnovation.wordconnect";
@@ -1295,7 +1295,6 @@ function SoundToggle() {
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
-  useEffect(() => { void initializeUnityAds().catch(() => undefined); }, []);
   const welcomeCuePlayed = useRef(false);
   // Keep sound-effect audio unlocking alive across the splash-to-home transition.
   useEffect(() => {
