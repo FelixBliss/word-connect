@@ -46,7 +46,7 @@ appGradle = appGradle.slice(0, releaseOpen + 1) + optimizedDirectives + releaseB
 await writeFile(appGradlePath, appGradle);
 
 let variablesGradle = await readFile(variablesGradlePath, "utf8");
-for (const [key, value] of [["minSdkVersion", 26], ["compileSdkVersion", 36], ["targetSdkVersion", 36]]) {
+for (const [key, value] of [["minSdkVersion", 26], ["compileSdkVersion", 37], ["targetSdkVersion", 36]]) {
   const pattern = new RegExp("(\\b" + key + "\\s*=\\s*)\\d+");
   if (pattern.test(variablesGradle)) variablesGradle = variablesGradle.replace(pattern, "$1" + value);
 }
