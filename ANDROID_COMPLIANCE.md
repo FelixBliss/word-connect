@@ -18,7 +18,7 @@ CI builds both the debug APK and an unsigned optimized release APK. The debug AP
 
 These items require Play Console or a published privacy-policy endpoint and cannot be conclusively verified from source code alone:
 
-1. Publish a publicly accessible HTTPS privacy policy and link it both in the Play listing and in-app.
+1. The repository now includes `public/privacy.html` and an in-app Settings link. After Cloudflare Pages deploys the change, verify the public HTTPS page and add the same URL to the Play listing.
 2. Complete Data safety, Ads, target-audience, content-rating, app-access and other App content declarations accurately.
 3. Confirm the declared target audience and age rating match the actual game and ad content.
 4. Provide accurate store listing screenshots, icon, title, developer identity and support contact.
