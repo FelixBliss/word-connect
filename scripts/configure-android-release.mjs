@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 const appGradlePath = "android/app/build.gradle";
 const variablesGradlePath = "android/variables.gradle";
 const manifestPath = "android/app/src/main/AndroidManifest.xml";
+const mavenCentralMirror = "https://maven-central.storage-download.googleapis.com/maven2";
 
 function matchingBrace(source, openIndex) {
   let depth = 0;
@@ -54,6 +55,20 @@ if (!appGradle.includes("com.unity3d.ads:unity-ads:4.22.0")) {
     appGradle.slice(dependenciesClose);
 }
 await writeFile(appGradlePath, appGradle);
+
+// Maven Central can rate-limit parallel GitHub-hosted builds. Add Google's
+// Maven Central mirror ahead of Maven Central in every generated repository
+// block, including pluginManagement in settings.gradle.
+for (const gradlePath of ["android/settings.gradle", "android/build.gradle", appGradlePath]) {
+  let gradleSource = await readFile(gradlePath, "utf8");
+  if (!gradleSource.includes(mavenCentralMirror)) {
+    gradleSource = gradleSource.replace(
+      /mavenCentral\(\)/g,
+      "maven { url \"" + mavenCentralMirror + "\" }\\n        mavenCentral()",
+    );
+    await writeFile(gradlePath, gradleSource);
+  }
+}
 
 const javaPackagePath = "android/app/src/main/java/com/blissinnovation/wordconnect";
 await mkdir(javaPackagePath, { recursive: true });
