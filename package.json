@@ -18,7 +18,7 @@
     "android:sync": "npm run build && cap sync android",
     "android:open": "cap open android",
     "android:debug": "npm run build && npx cap sync android && cd android && ./gradlew assembleDebug",
-    "android:assets": "npx capacitor-assets generate --android --iconBackgroundColor '#10132d' --iconBackgroundColorDark '#10132d' --splashBackgroundColor '#10132d' --splashBackgroundColorDark '#10132d'"
+    "android:assets": "python3 scripts/generate-android-icons.py"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -36,7 +36,6 @@
     "typescript": "^5.7.2",
     "vite": "^8.4.1",
     "vitest": "^4.1.11",
-    "@capacitor/cli": "^9.0.0",
-    "@capacitor/assets": "^4.0.0"
+    "@capacitor/cli": "^9.0.0"
   }
 }
