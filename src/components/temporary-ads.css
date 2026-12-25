@@ -96,3 +96,24 @@
  .house-banner-copy small { font-size: 8px; }
  .house-banner button { padding: 0 7px; font-size: 7px; }
 }
+
+/* Store rewarded ad: portalled to body so it escapes every app stacking context. */
+.house-ad-backdrop.house-ad-fullscreen {
+  z-index: 2147483647;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  min-height: 100vh;
+  padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  pointer-events: auto;
+  user-select: none;
+}
+.house-ad-fullscreen .house-reward-modal {
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
