@@ -186,6 +186,8 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
           activeMatchPeerId = entry.peerId;
           link.onClose(() => {
             if (activeMatchPeerId === entry.peerId) activeMatchPeerId = null;
+            const latest = readInvitations().find((saved) => saved.peerId === entry.peerId);
+            if (latest?.snapshot?.phase === "finished") clearHostSnapshot(entry.peerId);
           });
           void (async () => {
             try {
@@ -274,6 +276,8 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
         activeMatchPeerId = entry.peerId;
         link.onClose(() => {
           if (activeMatchPeerId === entry.peerId) activeMatchPeerId = null;
+          const latest = readInvitations().find((saved) => saved.peerId === entry.peerId);
+          if (latest?.snapshot?.phase === "finished") clearHostSnapshot(entry.peerId);
         });
         void (async () => {
           try {
