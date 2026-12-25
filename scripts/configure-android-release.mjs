@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const appGradlePath = "android/app/build.gradle";
 const variablesGradlePath = "android/variables.gradle";
@@ -43,7 +43,28 @@ releaseBody = releaseBody
   .replace(/^\s*proguardFiles\s+.*$/gm, "");
 const optimizedDirectives = "\n            minifyEnabled true\n            shrinkResources true\n            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'\n";
 appGradle = appGradle.slice(0, releaseOpen + 1) + optimizedDirectives + releaseBody + appGradle.slice(releaseClose);
+
+if (!appGradle.includes("com.unity3d.ads:unity-ads:4.22.0")) {
+  const dependenciesIndex = appGradle.indexOf("dependencies");
+  const dependenciesOpen = dependenciesIndex < 0 ? -1 : appGradle.indexOf("{", dependenciesIndex);
+  if (dependenciesOpen < 0) throw new Error("Capacitor Android app Gradle file has no dependencies block.");
+  const dependenciesClose = matchingBrace(appGradle, dependenciesOpen);
+  appGradle = appGradle.slice(0, dependenciesClose) +
+    "\n    implementation 'com.unity3d.ads:unity-ads:4.22.0'\n" +
+    appGradle.slice(dependenciesClose);
+}
 await writeFile(appGradlePath, appGradle);
+
+const javaPackagePath = "android/app/src/main/java/com/blissinnovation/wordconnect";
+await mkdir(javaPackagePath, { recursive: true });
+await writeFile(
+  javaPackagePath + "/UnityAdsBridgePlugin.java",
+  await readFile("scripts/android/UnityAdsBridgePlugin.java", "utf8"),
+);
+await writeFile(
+  javaPackagePath + "/MainActivity.java",
+  await readFile("scripts/android/MainActivity.java", "utf8"),
+);
 
 let variablesGradle = await readFile(variablesGradlePath, "utf8");
 for (const [key, value] of [["minSdkVersion", 26], ["compileSdkVersion", 37], ["targetSdkVersion", 36]]) {
@@ -73,4 +94,4 @@ if (!manifest.includes('android:name="android.hardware.microphone"')) {
 }
 await writeFile(manifestPath, manifest);
 
-console.log("Configured compileSdk 37, targetSdk 36, microphone/haptics permissions, and R8 code/resource shrinking.");
+console.log("Configured compileSdk 37, targetSdk 36, R8 shrinking, and direct Unity Ads Android SDK 4.22.0 bridge.");
