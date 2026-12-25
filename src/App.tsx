@@ -20,6 +20,14 @@ import { AD_POLICY } from "./ads/adPolicy";
 const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.blissinnovation.wordconnect";
 const PLAY_STORE_MARKET_URL = "market://details?id=com.blissinnovation.wordconnect";
 
+async function openExternalUrl(url: string) {
+  if (Capacitor.isNativePlatform()) {
+    await AppLauncher.openUrl({ url });
+    return;
+  }
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
 async function openPlayStoreRating() {
   if (!Capacitor.isNativePlatform()) {
     window.open(PLAY_STORE_URL, "_blank", "noopener,noreferrer");
@@ -277,6 +285,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
             <div className="setting-line"><span><b>Sound effects</b><small>Tones for connecting, finding words and completing puzzles.</small></span><SoundToggle /></div>
             <div className="setting-line about-developer"><span><b>About the developer</b><small>Word Connect Letter Puzzle · Developed by BLISS INNOVATION · felixbliss1@gmail.com</small></span></div>
             <div className="setting-line rate-app"><span><b>Rate this app</b><small>Enjoying the game? Rate Word Connect on Google Play.</small></span><a className="setting-status" href={PLAY_STORE_URL} onClick={(event) => { event.preventDefault(); void openPlayStoreRating(); }}>RATE NOW ↗</a></div>
+            <div className="setting-line privacy-app"><span><b>Privacy policy</b><small>How Word Connect handles your data.</small></span><a className="setting-status" href="https://word-connect-c7j.pages.dev/privacy.html" onClick={(event) => { event.preventDefault(); void openExternalUrl("https://word-connect-c7j.pages.dev/privacy.html"); }}>VIEW ↗</a></div>
           </>}
         </section>
       </div>}
