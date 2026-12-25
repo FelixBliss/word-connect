@@ -1124,8 +1124,12 @@ test("requested campaign levels keep readable crossword grids and separate only 
       return {
         cellCount: cells.length,
         outsideX: outsideX.length,
-        fixedSize: cells.every((cell) => cell.offsetWidth === 44 && cell.offsetHeight === 44),
+        outsideY: cells.filter((cell) => {
+          const box = cell.getBoundingClientRect();
+          return box.top < rect.top - 1 || box.bottom > rect.bottom + 1;
+        }).length,
         scrollX: element.scrollWidth > element.clientWidth + 1,
+        scrollY: element.scrollHeight > element.clientHeight + 1,
         gridReady: board?.getAttribute("data-crossword-ready") === "true",
         acrossCount: Number(board?.getAttribute("data-across-count") ?? 0),
         downCount: Number(board?.getAttribute("data-down-count") ?? 0),
@@ -1139,9 +1143,10 @@ test("requested campaign levels keep readable crossword grids and separate only 
       };
     });
     expect(metrics.cellCount, `Level ${level} should render all answer tiles`).toBeGreaterThan(0);
-    expect(metrics.fixedSize, `Level ${level} tiles remain 44px square`).toBe(true);
     expect(metrics.outsideX, `Level ${level} answers stay within the visible board width`).toBe(0);
+    expect(metrics.outsideY, `Level ${level} answers stay within the visible board height`).toBe(0);
     expect(metrics.scrollX, `Level ${level} should not need horizontal scrolling`).toBe(false);
+    expect(metrics.scrollY, `Level ${level} should not need vertical scrolling`).toBe(false);
     if (metrics.gridReady) {
       expect(metrics.boardDisplay, `Level ${level} uses the original crossword grid`).toBe("grid");
       expect(metrics.acrossCount, `Level ${level} has horizontal answers`).toBeGreaterThan(0);
