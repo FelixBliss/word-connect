@@ -71,9 +71,11 @@ jobs:
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
-          api-level: 36
+          api-level: 35
           target: google_apis
           arch: x86_64
+          disable-animations: true
+          emulator-boot-timeout: 600
           script: >-
             set -e;
             adb logcat -c;
