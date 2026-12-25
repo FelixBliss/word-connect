@@ -96,3 +96,7 @@
  .house-banner-copy small { font-size: 8px; }
  .house-banner button { padding: 0 7px; font-size: 7px; }
 }
+
+/* The Store rewarded ad is portaled to document.body, outside every screen stacking context. */
+.house-reward-portal-backdrop{position:fixed!important;z-index:2147483647!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100dvh!important;display:grid!important;place-items:center!important;overflow-y:auto!important;overscroll-behavior:contain!important;touch-action:none!important;background:#050817!important;}
+.house-reward-portal-backdrop .house-reward-modal{position:relative;z-index:1;max-height:calc(100dvh - 40px);overflow-y:auto;}
