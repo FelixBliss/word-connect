@@ -1,22 +1,189 @@
 import { useEffect, useRef, useState } from "react";
 import type { FriendLink } from "../features/friend/link/friendLink";
 import "./friend-audio.css";
+
+type CallStatus = "idle" | "calling" | "incoming" | "connected" | "error";
+
 export function FriendAudioCall({ link }: { link: FriendLink }) {
- const [status,setStatus]=useState<"idle"|"calling"|"incoming"|"connected"|"error">("idle");
- const [muted,setMuted]=useState(false); const [error,setError]=useState("");
- const local=useRef<MediaStream|null>(null); const remote=useRef<HTMLAudioElement>(null);
- const incoming=useRef<{answer:(s:MediaStream)=>void;close:()=>void;onStream:(h:(s:MediaStream)=>void)=>void}|null>(null);
- const attach=(s:MediaStream)=>{if(remote.current){remote.current.srcObject=s;void remote.current.play().catch(()=>setError("Tap to enable call audio."));}setStatus("connected");};
- const mic=async()=>{if(!navigator.mediaDevices?.getUserMedia)throw new Error("Voice calling requires a secure connection and microphone support.");if(!local.current)local.current=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});return local.current;};
- useEffect(()=>{const a=link.onIncomingAudioCall(c=>{incoming.current=c;setStatus("incoming");});const b=link.onClose(()=>{local.current?.getTracks().forEach(t=>t.stop());local.current=null;setStatus("idle");});return()=>{a();b();incoming.current?.close();link.endAudioCall();local.current?.getTracks().forEach(t=>t.stop());local.current=null;};},[link]);
- const start=async()=>{try{setError("");setStatus("calling");link.startAudioCall(await mic(),attach);}catch(e){setStatus("error");setError(e instanceof Error?e.message:"Could not start call.");}};
- const accept=async()=>{try{const s=await mic();if(!incoming.current)return;incoming.current.answer(s);incoming.current.onStream(attach);setStatus("calling");}catch(e){setStatus("error");setError(e instanceof Error?e.message:"Could not accept call.");}};
- const end=()=>{link.endAudioCall();incoming.current?.close();incoming.current=null;local.current?.getTracks().forEach(t=>t.stop());local.current=null;setMuted(false);setStatus("idle");};
- const mute=()=>{const n=!muted;local.current?.getAudioTracks().forEach(t=>t.enabled=!n);setMuted(n);};
- return <aside className="friend-audio-call" aria-label="Friend voice call"><audio ref={remote} autoPlay playsInline/>
- {status==="idle"||status==="error"?<button onClick={start}>☎ VOICE CALL</button>:null}
- {status==="incoming"?<><span>Incoming voice call</span><button onClick={accept}>ACCEPT</button><button onClick={end}>DECLINE</button></>:null}
- {status==="calling"?<><span>Connecting voice…</span><button onClick={end}>CANCEL</button></>:null}
- {status==="connected"?<><span>● Voice connected</span><button onClick={mute}>{muted?"UNMUTE":"MUTE"}</button><button onClick={end}>END CALL</button></>:null}
- {error?<small role="alert">{error}</small>:null}</aside>;
+  const [status, setStatus] = useState<CallStatus>("idle");
+  const [pendingAction, setPendingAction] = useState<"start" | "accept" | null>(null);
+  const [muted, setMuted] = useState(false);
+  const [error, setError] = useState("");
+  const [audioNeedsGesture, setAudioNeedsGesture] = useState(false);
+  const local = useRef<MediaStream | null>(null);
+  const remote = useRef<HTMLAudioElement>(null);
+  const incoming = useRef<{
+    answer: (stream: MediaStream) => void;
+    close: () => void;
+    onStream: (handler: (stream: MediaStream) => void) => void;
+    onClose: (handler: () => void) => void;
+  } | null>(null);
+
+  const stopLocalTracks = () => {
+    local.current?.getTracks().forEach((track) => track.stop());
+    local.current = null;
+  };
+
+  const clearRemoteAudio = () => {
+    if (!remote.current) return;
+    remote.current.pause();
+    remote.current.srcObject = null;
+    setAudioNeedsGesture(false);
+  };
+
+  const clearCallMedia = () => {
+    stopLocalTracks();
+    clearRemoteAudio();
+    setMuted(false);
+  };
+
+  const attachRemoteStream = (stream: MediaStream) => {
+    if (remote.current) {
+      remote.current.srcObject = stream;
+      void remote.current.play().then(() => {
+        setAudioNeedsGesture(false);
+        setError("");
+      }).catch(() => {
+        // Android WebView may require a second, explicit user gesture for remote audio.
+        setAudioNeedsGesture(true);
+      });
+    }
+    setStatus("connected");
+  };
+
+  const enableRemoteAudio = async () => {
+    try {
+      await remote.current?.play();
+      setAudioNeedsGesture(false);
+      setError("");
+    } catch {
+      setError("Audio is still blocked. Check your device volume and try again.");
+    }
+  };
+
+  const microphoneStream = async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("Voice calling requires a secure connection and microphone support.");
+    }
+    if (!local.current) {
+      local.current = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: false,
+      });
+    }
+    return local.current;
+  };
+
+  useEffect(() => {
+    const removeIncoming = link.onIncomingAudioCall((call) => {
+      incoming.current = call;
+      call.onClose(() => {
+        if (incoming.current === call) incoming.current = null;
+        clearCallMedia();
+        setPendingAction(null);
+        setError("");
+        setStatus("idle");
+      });
+      setStatus("incoming");
+    });
+    const removeClose = link.onClose(() => {
+      incoming.current = null;
+      clearCallMedia();
+      setStatus("idle");
+    });
+    return () => {
+      removeIncoming();
+      removeClose();
+      incoming.current?.close();
+      incoming.current = null;
+      link.endAudioCall();
+      clearCallMedia();
+    };
+  }, [link]);
+
+  const continueWithMicrophone = async () => {
+    const action = pendingAction;
+    if (!action) return;
+    setPendingAction(null);
+    setError("");
+    try {
+      const stream = await microphoneStream();
+      if (action === "start") {
+        setStatus("calling");
+        link.startAudioCall(stream, attachRemoteStream, () => {
+          clearCallMedia();
+          setError("Voice call ended.");
+          setStatus("idle");
+        });
+        return;
+      }
+      const call = incoming.current;
+      if (!call) {
+        stopLocalTracks();
+        setStatus("idle");
+        return;
+      }
+      // Subscribe before answering so an early remote stream cannot be missed.
+      setStatus("calling");
+      call.onStream(attachRemoteStream);
+      call.answer(stream);
+    } catch (failure) {
+      stopLocalTracks();
+      setStatus("error");
+      setError(failure instanceof Error ? failure.message : "Could not start voice call.");
+    }
+  };
+
+  const end = () => {
+    link.endAudioCall();
+    incoming.current?.close();
+    incoming.current = null;
+    clearCallMedia();
+    setError("");
+    setStatus("idle");
+  };
+
+  const toggleMute = () => {
+    const next = !muted;
+    local.current?.getAudioTracks().forEach((track) => { track.enabled = !next; });
+    setMuted(next);
+  };
+
+  return (
+    <aside className="friend-audio-call" aria-label="Friend voice call">
+      <audio ref={remote} autoPlay playsInline />
+      {pendingAction && (
+        <div className="friend-audio-disclosure" role="dialog" aria-modal="true" aria-label="Microphone use disclosure">
+          <p>Voice calls use your microphone to send live audio to the friend you are connected to. Word Connect does not record or store call audio. Your microphone is accessed only for this call.</p>
+          <button type="button" onClick={() => void continueWithMicrophone()}>CONTINUE</button>
+          <button type="button" onClick={() => setPendingAction(null)}>CANCEL</button>
+        </div>
+      )}
+      {(status === "idle" || status === "error") && (
+        <button type="button" onClick={() => { setError(""); setPendingAction("start"); }}>☎ VOICE CALL</button>
+      )}
+      {status === "incoming" && (
+        <>
+          <span>Incoming voice call</span>
+          <button type="button" onClick={() => { setError(""); setPendingAction("accept"); }}>ACCEPT</button>
+          <button type="button" onClick={end}>DECLINE</button>
+        </>
+      )}
+      {status === "calling" && (
+        <>
+          <span>Connecting voice…</span>
+          <button type="button" onClick={end}>CANCEL</button>
+        </>
+      )}
+      {status === "connected" && (
+        <>
+          <span>● Voice connected</span>
+          {audioNeedsGesture && <button type="button" onClick={() => void enableRemoteAudio()}>ENABLE AUDIO</button>}
+          <button type="button" onClick={toggleMute}>{muted ? "UNMUTE" : "MUTE"}</button>
+          <button type="button" onClick={end}>END CALL</button>
+        </>
+      )}
+      {error && <small role="alert">{error}</small>}
+    </aside>
+  );
 }

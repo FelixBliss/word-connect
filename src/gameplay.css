@@ -650,6 +650,8 @@
 .bonus-found-list li span { color: #ffd477; }
 .setting-status {
   flex: 0 0 auto;
+  text-decoration: none;
+  cursor: pointer;
   color: #d5c5ff;
   font: 900 9px/1 Manrope, sans-serif;
   letter-spacing: 1.1px;

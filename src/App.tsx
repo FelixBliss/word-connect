@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
+import { App as CapacitorApp } from "@capacitor/app";
+import { AppLauncher } from "@capacitor/app-launcher";
 import { createPortal } from "react-dom";
 import { ModesScreen } from "./screens/ModesScreen";
 import { LevelsScreen } from "./screens/LevelsScreen";
@@ -12,8 +15,33 @@ import { ECONOMY_RULES, activateBooster, awardReplayCoins, awardWordCoinsOnce, b
 import { Wordmark } from "./components/Wordmark";
 import { ConnectSplash } from "./components/ConnectSplash";
 import { formatTime, timeBudget } from "./features/timer/timer";
-import { HouseBanner, HouseInterstitial, HouseRecoveryAd } from "./components/TemporaryAds";
+import { HouseBanner, HouseRecoveryAd } from "./components/TemporaryAds";
+import { showUnityInterstitial } from "./ads/unityAds";
 import { AD_POLICY } from "./ads/adPolicy";
+
+const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.blissinnovation.wordconnect";
+const PLAY_STORE_MARKET_URL = "market://details?id=com.blissinnovation.wordconnect";
+
+async function openExternalUrl(url: string) {
+  if (Capacitor.isNativePlatform()) {
+    await AppLauncher.openUrl({ url });
+    return;
+  }
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
+async function openPlayStoreRating() {
+  if (!Capacitor.isNativePlatform()) {
+    window.open(PLAY_STORE_URL, "_blank", "noopener,noreferrer");
+    return;
+  }
+  try {
+    const result = await AppLauncher.openUrl({ url: PLAY_STORE_MARKET_URL });
+    if (!result.completed) await AppLauncher.openUrl({ url: PLAY_STORE_URL });
+  } catch {
+    await AppLauncher.openUrl({ url: PLAY_STORE_URL });
+  }
+}
 
 const todayUtc = () => new Date().toISOString().slice(0, 10);
 const utcWeekKey = () => { const date = new Date(); date.setUTCHours(0, 0, 0, 0); date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7)); return date.toISOString().slice(0, 10); };
@@ -133,6 +161,14 @@ function puzzleFor(config: GameConfig, level: number) {
 function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missionCompleted, streak, foundWords, credits, badges, completedDaily, openLevelsOnMount, initialLevelMode, initialPeerId, initialEntryName, economy, onBuyStar, onBuyCredits, onBuyBooster, onBuyCosmetic, onEquipCosmetic, onClaimDailyLogin, rewardedAdsAvailable, onClaimRewardedAd, showHouseInterstitial, onDismissHouseInterstitial, openStoreOnMount }: { openStoreOnMount: boolean; initialPeerId: string | null; initialEntryName: string; initialLevelMode: "campaign" | "timer"; openLevelsOnMount: boolean; completedDaily: string[]; credits: number; badges: { id: string; title: string; description: string; creditReward: 1 | 2 | 3; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; streak: number; foundWords: FoundWordEntry[]; economy: EconomyState; onBuyStar: () => EconomyResult; onBuyCredits: (count: number) => EconomyResult; onBuyBooster: () => EconomyResult; onBuyCosmetic: (id: string) => EconomyResult; onEquipCosmetic: (id: string) => void; onClaimDailyLogin: () => EconomyResult; rewardedAdsAvailable: boolean; onClaimRewardedAd: () => void; showHouseInterstitial: boolean; onDismissHouseInterstitial: () => void }) {
   const todaysMission = missionFor(todayUtc());
   const [panel, setPanel] = useState<HomePanel>(initialPeerId ? "link" : openStoreOnMount ? "store" : openLevelsOnMount ? "levels" : null);
+  useEffect(() => {
+    if (!showHouseInterstitial || panel !== null) return;
+    let cancelled = false;
+    void showUnityInterstitial()
+      .catch(() => false)
+      .finally(() => { if (!cancelled) onDismissHouseInterstitial(); });
+    return () => { cancelled = true; };
+  }, [showHouseInterstitial, panel]);
   const [friendError, setFriendError] = useState<string | null>(null);
   const [levelSelectionMode, setLevelSelectionMode] = useState<"campaign" | "timer">(initialLevelMode);
   const [heroSelection, setHeroSelection] = useState<number[]>([]);
@@ -184,6 +220,20 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
   const closePanel = () => setPanel(null);
   const start = (config: GameConfig) => { playSfx("start"); closePanel(); onPlay(config); };
 
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let listener: PluginListenerHandle | undefined;
+    let disposed = false;
+    void CapacitorApp.addListener("backButton", () => {
+      if (panel !== null) setPanel(null);
+      else void CapacitorApp.exitApp();
+    }).then((handle) => {
+      if (disposed) void handle.remove();
+      else listener = handle;
+    });
+    return () => { disposed = true; void listener?.remove(); };
+  }, [panel]);
+
   return (
     <main className="home-shell" data-cosmetic={economy.equippedCosmetic}>
       <CosmosStars />
@@ -219,7 +269,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
           <button className="feature-card reward-card" onClick={() => setPanel("rewards")}><span className="feature-icon">♜</span><strong>REWARDS</strong></button>
         </nav>
       </section>
-      <HouseBanner placement="home" onAction={() => setPanel("daily")} />
+      {panel === null && <HouseBanner placement="home" />}
       {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={80} onBack={closePanel} onSelect={(mode) => { if (mode === "play-with-computer") { setPanel("battle"); return; } if (mode === "play-with-friend") { setPanel("friend"); return; } if (mode === "friend-link") { setPanel("link"); return; } setLevelSelectionMode(mode === "solo" ? "campaign" : "timer"); setPanel("levels"); }} /></div>
         : panel === "link" ? null
         : panel === "friend" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Play with friend setup"><FriendSetupScreen onBack={() => setPanel("modes")} error={friendError} onStart={(settings) => {
@@ -258,7 +308,8 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
           {panel === "settings" && <>
             <div className="setting-line"><span><b>Sound effects</b><small>Tones for connecting, finding words and completing puzzles.</small></span><SoundToggle /></div>
             <div className="setting-line about-developer"><span><b>About the developer</b><small>Word Connect Letter Puzzle · Developed by BLISS INNOVATION · felixbliss1@gmail.com</small></span></div>
-            <div className="setting-line rate-app"><span><b>Rate this app</b><small>Play Store rating will be available with the Android release.</small></span><span className="setting-status">COMING SOON</span></div>
+            <div className="setting-line rate-app"><span><b>Rate this app</b><small>Enjoying the game? Rate Word Connect on Google Play.</small></span><a className="setting-status" href={PLAY_STORE_URL} onClick={(event) => { event.preventDefault(); void openPlayStoreRating(); }}>RATE NOW ↗</a></div>
+            <div className="setting-line privacy-app"><span><b>Privacy policy</b><small>How Word Connect handles your data.</small></span><a className="setting-status" href="https://word-connect-c7j.pages.dev/privacy.html" onClick={(event) => { event.preventDefault(); void openExternalUrl("https://word-connect-c7j.pages.dev/privacy.html"); }}>VIEW ↗</a></div>
           </>}
         </section>
       </div>}
@@ -269,7 +320,6 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
           onBack={() => setPanel("modes")}
           onReady={(link) => start({ mode: "link", link })} />
       </div>
-      {showHouseInterstitial && <HouseInterstitial onClose={onDismissHouseInterstitial} onAction={() => { onDismissHouseInterstitial(); setPanel("daily"); }} />}
     </main>
   );
 }
@@ -363,6 +413,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     else finish();
   };
   const leaveGame = () => { if (!game.completed && (config.mode === "campaign" || config.mode === "daily" || config.mode === "timer")) onAbandon(); goHome(); };
+
+  const leaveGameRef = useRef(leaveGame);
+  leaveGameRef.current = leaveGame;
   // Timer mode: 15 seconds per required word, and the clock stops when the puzzle is complete or lost.
   const timerTotal = config.mode === "timer" ? (initialTimerSeconds ?? timeBudget(puzzle.requiredWords.length)) : 0;
   const [timeLeft, setTimeLeft] = useState(timerTotal);
@@ -540,9 +593,6 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     linkConfig?.onSnapshot?.(next);
   };
   const friendPhase = friend?.phase;
-  useEffect(() => {
-    if (linkConfig && friend) linkConfig.onSnapshot?.(friend);
-  }, [linkConfig?.onSnapshot, friend]);
   const friendInputOpen = () => {
     const current = friendRef.current;
     return !!current && current.phase === "turn" && !linkLost && (!linkConfig || current.active === linkConfig.role)
@@ -588,6 +638,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         linkConfig.link.close();
         linkConfig.room?.release();
         if (linkConfig.role === 1) linkConfig.endSession?.();
+        else linkConfig.onPeerEnd?.();
         const url = new URL(window.location.href);
         url.searchParams.delete("friend");
         url.searchParams.delete("entry");
@@ -645,6 +696,27 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [meaningOpen, setMeaningOpen] = useState(false);
   const [bonusOpen, setBonusOpen] = useState(false);
+  const androidBackStateRef = useRef({ creditAdOpen, pendingCreditAction, recoveryAdOpen, meaningOpen, bonusOpen, settingsOpen });
+  androidBackStateRef.current = { creditAdOpen, pendingCreditAction, recoveryAdOpen, meaningOpen, bonusOpen, settingsOpen };
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let listener: PluginListenerHandle | undefined;
+    let disposed = false;
+    void CapacitorApp.addListener("backButton", () => {
+      const state = androidBackStateRef.current;
+      if (state.creditAdOpen) { setCreditAdOpen(false); setPendingCreditAction(null); return; }
+      if (state.pendingCreditAction) { setPendingCreditAction(null); return; }
+      if (state.recoveryAdOpen) { setRecoveryAdOpen(false); return; }
+      if (state.meaningOpen) { setMeaningOpen(false); return; }
+      if (state.bonusOpen) { setBonusOpen(false); return; }
+      if (state.settingsOpen) { setSettingsOpen(false); return; }
+      leaveGameRef.current();
+    }).then((handle) => {
+      if (disposed) void handle.remove();
+      else listener = handle;
+    });
+    return () => { disposed = true; void listener?.remove(); };
+  }, []);
   const wheelRef = useRef<HTMLDivElement>(null);
   const [computerPath, setComputerPath] = useState<string[]>([]);
   const activePointerId = useRef<number | null>(null);
@@ -1201,6 +1273,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           <div className="setting-line rate-app"><span><b>Rate this app</b><small>Play Store rating will be available with the Android release.</small></span><span className="setting-status">COMING SOON</span></div>
         </section>
       </div>}
+      <HouseBanner placement="arena" />
     </main>
   );
 }
@@ -1223,6 +1296,9 @@ export default function App() {
   const welcomeCuePlayed = useRef(false);
   // Keep sound-effect audio unlocking alive across the splash-to-home transition.
   useEffect(() => {
+    // Android WebView must not create/resume AudioContext during app startup.
+    // Unlock audio only after an actual user gesture; this keeps audio optional
+    // and prevents WebView audio initialization from blocking the home screen.
     const playWelcomeAndHomeAudio = () => {
       if (!sfxEnabled()) return;
       const audio = sharedContext();
@@ -1234,16 +1310,8 @@ export default function App() {
         }
       }).catch(() => undefined);
     };
-    const audio = sfxEnabled() ? sharedContext() : null;
-    if (audio?.state === "running") {
-      if (sfxEnabled() && !welcomeCuePlayed.current) {
-        welcomeCuePlayed.current = true;
-        playSfx("start");
-      }
-      return;
-    }
-    window.addEventListener("pointerdown", playWelcomeAndHomeAudio);
-    window.addEventListener("keydown", playWelcomeAndHomeAudio);
+    window.addEventListener("pointerdown", playWelcomeAndHomeAudio, { once: true });
+    window.addEventListener("keydown", playWelcomeAndHomeAudio, { once: true });
     return () => {
       window.removeEventListener("pointerdown", playWelcomeAndHomeAudio);
       window.removeEventListener("keydown", playWelcomeAndHomeAudio);
