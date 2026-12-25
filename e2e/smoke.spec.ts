@@ -787,21 +787,26 @@ test("Timer reuses the exact same deterministic puzzle as the selected Solo leve
   await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", `Time left 0:${String(soloRequiredCount * 15).padStart(2, "0")}`);
 });
 
-test("crossword board keeps fixed 44px tiles in the original grid layout", async ({ page }) => {
+test("crossword board fits every answer tile inside the visible stage without scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/");
   await openCampaign(page);
   const metrics = await page.locator(".crossword-stage").evaluate((stage) => {
+    const rect = stage.getBoundingClientRect();
     const board = stage.querySelector<HTMLElement>(".crossword-board");
-    const cell = board?.querySelector<HTMLElement>(".crossword-cell");
     const cells = [...(board?.querySelectorAll<HTMLElement>(".crossword-cell") ?? [])];
     const coords = cells.map((tile) => tile.dataset.cellX + "," + tile.dataset.cellY);
     return {
       boardDisplay: board ? getComputedStyle(board).display : "",
       stageOverflowX: getComputedStyle(stage).overflowX,
       stageOverflowY: getComputedStyle(stage).overflowY,
-      cellWidth: cell?.offsetWidth ?? 0,
-      cellHeight: cell?.offsetHeight ?? 0,
+      allCellsInside: cells.every((cell) => {
+        const box = cell.getBoundingClientRect();
+        return box.left >= rect.left - 1 && box.right <= rect.right + 1
+          && box.top >= rect.top - 1 && box.bottom <= rect.bottom + 1;
+      }),
+      scrollX: stage.scrollWidth > stage.clientWidth + 1,
+      scrollY: stage.scrollHeight > stage.clientHeight + 1,
       uniqueCoordinates: new Set(coords).size === coords.length,
       documentWidth: document.documentElement.scrollWidth,
       viewportWidth: window.innerWidth,
@@ -810,15 +815,15 @@ test("crossword board keeps fixed 44px tiles in the original grid layout", async
     };
   });
   expect(metrics.boardDisplay).toBe("grid");
-  expect(metrics.cellWidth).toBe(44);
-  expect(metrics.cellHeight).toBe(44);
+  expect(metrics.allCellsInside).toBe(true);
+  expect(metrics.scrollX).toBe(false);
+  expect(metrics.scrollY).toBe(false);
+  expect(metrics.stageOverflowX).toBe("hidden");
+  expect(metrics.stageOverflowY).toBe("hidden");
   expect(metrics.uniqueCoordinates).toBe(true);
-  expect(metrics.stageOverflowX).toMatch(/auto|scroll/);
-  expect(metrics.stageOverflowY).toMatch(/auto|scroll/);
   expect(metrics.documentWidth).toBeLessThanOrEqual(metrics.viewportWidth);
   expect(metrics.documentHeight).toBeLessThanOrEqual(metrics.viewportHeight);
 });
-
 test("arena fits one phone screen with no page scroll and nothing clipped", async ({ page }) => {
   const viewports = [
     { name: "320x568", width: 320, height: 568 },
@@ -1133,7 +1138,7 @@ test("requested campaign levels keep readable crossword grids and separate only 
         gridReady: board?.getAttribute("data-crossword-ready") === "true",
         acrossCount: Number(board?.getAttribute("data-across-count") ?? 0),
         downCount: Number(board?.getAttribute("data-down-count") ?? 0),
-        intersectionCount: element.querySelectorAll(".crossword-cell.intersection").length,
+        intersectionCount: Number(board?.getAttribute("data-intersection-count") ?? 0),
         placements: JSON.parse(board?.getAttribute("data-board-placements") ?? "[]") as { word: string; x: number; y: number; direction: "across" | "down" }[],
         letters: Object.fromEntries(cells.map((cell) => [cell.dataset.cellX + "," + cell.dataset.cellY, cell.dataset.letter ?? ""])),
         fallbackRows: [...fallbackRows.entries()],
