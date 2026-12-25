@@ -63,6 +63,9 @@ jobs:
       - name: Assemble debug APK
         working-directory: android
         run: ./gradlew assembleDebug assembleRelease
+      - name: Report debug and optimized release APK sizes
+        run: |
+          find android/app/build/outputs/apk -type f -name '*.apk' -print -exec du -h {} \\\;
       - name: Install and launch on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
