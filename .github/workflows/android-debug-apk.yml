@@ -21,7 +21,7 @@ on:
       - "package-lock.json"
       - "capacitor.config.ts"
       - "assets/**"
-      - "scripts/configure-android-release.mjs"
+      - "scripts/**"
       - ".github/workflows/android-debug-apk.yml"
 
 jobs:
