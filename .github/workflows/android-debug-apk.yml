@@ -62,7 +62,7 @@ jobs:
           node scripts/configure-android-release.mjs
       - name: Assemble debug APK
         working-directory: android
-        run: ./gradlew assembleDebug assembleRelease
+        run: ./gradlew --no-daemon --max-workers=2 assembleDebug assembleRelease
       - name: Report debug and optimized release APK sizes
         run: |
           find android/app/build/outputs/apk -type f -name '*.apk' -print -exec du -h {} +
