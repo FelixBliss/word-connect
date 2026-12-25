@@ -46,13 +46,13 @@ appGradle = appGradle.slice(0, releaseOpen + 1) + optimizedDirectives + releaseB
 await writeFile(appGradlePath, appGradle);
 
 let variablesGradle = await readFile(variablesGradlePath, "utf8");
-for (const [key, value] of [["minSdkVersion", 26], ["compileSdkVersion", 37], ["targetSdkVersion", 37]]) {
+for (const [key, value] of [["minSdkVersion", 26], ["compileSdkVersion", 36], ["targetSdkVersion", 36]]) {
   const pattern = new RegExp("(\\b" + key + "\\s*=\\s*)\\d+");
   if (pattern.test(variablesGradle)) variablesGradle = variablesGradle.replace(pattern, "$1" + value);
 }
 const target = variablesGradle.match(/\btargetSdkVersion\s*=\s*(\d+)/);
-if (!target || Number(target[1]) < 37) {
-  throw new Error("Capacitor 9 Android targetSdkVersion must be explicitly set to API 37 or higher.");
+if (!target || Number(target[1]) < 36) {
+  throw new Error("Capacitor 9 Android targetSdkVersion must be explicitly set to API 36 or higher.");
 }
 await writeFile(variablesGradlePath, variablesGradle);
 
@@ -69,4 +69,4 @@ for (const permission of requiredPermissions) {
 }
 await writeFile(manifestPath, manifest);
 
-console.log("Configured Android API 37, microphone/haptics permissions, and R8 code/resource shrinking.");
+console.log("Configured Android API 36, microphone/haptics permissions, and R8 code/resource shrinking.");
