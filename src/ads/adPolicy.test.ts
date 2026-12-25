@@ -32,10 +32,11 @@ describe("ad placement policy", () => {
     expect(canShowInterstitial({ ...base, mode: "link" })).toBe(false);
   });
 
-  it("allows banners only on non-gameplay surfaces", () => {
+  it("allows banners on home, store, levels and the reserved arena footer", () => {
     expect(isBannerPlacementAllowed("home")).toBe(true);
     expect(isBannerPlacementAllowed("levels")).toBe(true);
     expect(isBannerPlacementAllowed("store")).toBe(true);
+    expect(isBannerPlacementAllowed("arena")).toBe(true);
   });
 
   it("limits optional rewarded ads to three per week", () => {
