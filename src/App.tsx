@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
+import { App as CapacitorApp } from "@capacitor/app";
 import { AppLauncher } from "@capacitor/app-launcher";
 import { createPortal } from "react-dom";
 import { ModesScreen } from "./screens/ModesScreen";
@@ -210,6 +211,20 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
   const closePanel = () => setPanel(null);
   const start = (config: GameConfig) => { playSfx("start"); closePanel(); onPlay(config); };
 
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let listener: PluginListenerHandle | undefined;
+    let disposed = false;
+    void CapacitorApp.addListener("backButton", () => {
+      if (panel !== null) setPanel(null);
+      else void CapacitorApp.exitApp();
+    }).then((handle) => {
+      if (disposed) void handle.remove();
+      else listener = handle;
+    });
+    return () => { disposed = true; void listener?.remove(); };
+  }, [panel]);
+
   return (
     <main className="home-shell" data-cosmetic={economy.equippedCosmetic}>
       <CosmosStars />
@@ -390,6 +405,25 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     else finish();
   };
   const leaveGame = () => { if (!game.completed && (config.mode === "campaign" || config.mode === "daily" || config.mode === "timer")) onAbandon(); goHome(); };
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let listener: PluginListenerHandle | undefined;
+    let disposed = false;
+    void CapacitorApp.addListener("backButton", () => {
+      if (creditAdOpen) { setCreditAdOpen(false); setPendingCreditAction(null); return; }
+      if (pendingCreditAction) { setPendingCreditAction(null); return; }
+      if (recoveryAdOpen) { setRecoveryAdOpen(false); return; }
+      if (meaningOpen) { setMeaningOpen(false); return; }
+      if (bonusOpen) { setBonusOpen(false); return; }
+      if (settingsOpen) { setSettingsOpen(false); return; }
+      leaveGame();
+    }).then((handle) => {
+      if (disposed) void handle.remove();
+      else listener = handle;
+    });
+    return () => { disposed = true; void listener?.remove(); };
+  }, [creditAdOpen, pendingCreditAction, recoveryAdOpen, meaningOpen, bonusOpen, settingsOpen, leaveGame]);
   // Timer mode: 15 seconds per required word, and the clock stops when the puzzle is complete or lost.
   const timerTotal = config.mode === "timer" ? (initialTimerSeconds ?? timeBudget(puzzle.requiredWords.length)) : 0;
   const [timeLeft, setTimeLeft] = useState(timerTotal);
