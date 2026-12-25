@@ -663,6 +663,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       && layout.width > 6;
     return useSeparateRows ? null : layout;
   }, [game.puzzle.requiredWords, game.puzzle.campaignLevel, config.mode]);
+  const boardColumns = crossword?.width ?? Math.max(...game.puzzle.requiredWords.map((word) => word.length));
+  const boardRows = crossword?.height ?? game.puzzle.requiredWords.length;
+  const fittedCell = `min(44px, calc((100cqw - 12px - ${(boardColumns - 1) * 3}px) / ${boardColumns}), calc((100cqh - 12px - ${(boardRows - 1) * 3}px) / ${boardRows}))`;
   const wheelPositions = positions(game.tiles.length);
   const visiblePath = battle?.phase === "computer-turn" ? computerPath : selected;
   const selectedPath = visiblePath.map((id) => {
@@ -984,8 +987,8 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
             <div
               className="crossword-board"
               style={{
-                gridTemplateColumns: `repeat(${crossword?.width ?? Math.max(...game.puzzle.requiredWords.map((word) => word.length))}, 44px)`,
-                gridTemplateRows: `repeat(${crossword?.height ?? game.puzzle.requiredWords.length}, 44px)`,
+                gridTemplateColumns: `repeat(${boardColumns}, ${fittedCell})`,
+                gridTemplateRows: `repeat(${boardRows}, ${fittedCell})`,
               }}
               data-grid-width={crossword?.width ?? 0}
               data-grid-height={crossword?.height ?? 0}
