@@ -15,7 +15,8 @@ import { ECONOMY_RULES, activateBooster, awardReplayCoins, awardWordCoinsOnce, b
 import { Wordmark } from "./components/Wordmark";
 import { ConnectSplash } from "./components/ConnectSplash";
 import { formatTime, timeBudget } from "./features/timer/timer";
-import { HouseBanner, HouseInterstitial, HouseRecoveryAd } from "./components/TemporaryAds";
+import { HouseBanner, HouseRecoveryAd } from "./components/TemporaryAds";
+import { initializeUnityAds, showUnityInterstitial } from "./ads/unityAds";
 import { AD_POLICY } from "./ads/adPolicy";
 
 const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.blissinnovation.wordconnect";
@@ -159,6 +160,14 @@ function puzzleFor(config: GameConfig, level: number) {
 
 function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missionCompleted, streak, foundWords, credits, badges, completedDaily, openLevelsOnMount, initialLevelMode, initialPeerId, initialEntryName, economy, onBuyStar, onBuyCredits, onBuyBooster, onBuyCosmetic, onEquipCosmetic, onClaimDailyLogin, rewardedAdsAvailable, onClaimRewardedAd, showHouseInterstitial, onDismissHouseInterstitial, openStoreOnMount }: { openStoreOnMount: boolean; initialPeerId: string | null; initialEntryName: string; initialLevelMode: "campaign" | "timer"; openLevelsOnMount: boolean; completedDaily: string[]; credits: number; badges: { id: string; title: string; description: string; creditReward: 1 | 2 | 3; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; streak: number; foundWords: FoundWordEntry[]; economy: EconomyState; onBuyStar: () => EconomyResult; onBuyCredits: (count: number) => EconomyResult; onBuyBooster: () => EconomyResult; onBuyCosmetic: (id: string) => EconomyResult; onEquipCosmetic: (id: string) => void; onClaimDailyLogin: () => EconomyResult; rewardedAdsAvailable: boolean; onClaimRewardedAd: () => void; showHouseInterstitial: boolean; onDismissHouseInterstitial: () => void }) {
   const todaysMission = missionFor(todayUtc());
+  useEffect(() => {
+    if (!showHouseInterstitial) return;
+    let cancelled = false;
+    void showUnityInterstitial()
+      .catch(() => false)
+      .finally(() => { if (!cancelled) onDismissHouseInterstitial(); });
+    return () => { cancelled = true; };
+  }, [showHouseInterstitial]);
   const [panel, setPanel] = useState<HomePanel>(initialPeerId ? "link" : openStoreOnMount ? "store" : openLevelsOnMount ? "levels" : null);
   const [friendError, setFriendError] = useState<string | null>(null);
   const [levelSelectionMode, setLevelSelectionMode] = useState<"campaign" | "timer">(initialLevelMode);
@@ -260,7 +269,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
           <button className="feature-card reward-card" onClick={() => setPanel("rewards")}><span className="feature-icon">♜</span><strong>REWARDS</strong></button>
         </nav>
       </section>
-      <HouseBanner placement="home" onAction={() => setPanel("daily")} />
+      <HouseBanner placement="home" />
       {panel === "modes" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Choose your game mode"><ModesScreen campaignCompleted={Math.max(0, level - 1)} campaignTotal={80} onBack={closePanel} onSelect={(mode) => { if (mode === "play-with-computer") { setPanel("battle"); return; } if (mode === "play-with-friend") { setPanel("friend"); return; } if (mode === "friend-link") { setPanel("link"); return; } setLevelSelectionMode(mode === "solo" ? "campaign" : "timer"); setPanel("levels"); }} /></div>
         : panel === "link" ? null
         : panel === "friend" ? <div className="modes-overlay" role="dialog" aria-modal="true" aria-label="Play with friend setup"><FriendSetupScreen onBack={() => setPanel("modes")} error={friendError} onStart={(settings) => {
@@ -311,7 +320,6 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
           onBack={() => setPanel("modes")}
           onReady={(link) => start({ mode: "link", link })} />
       </div>
-      {showHouseInterstitial && <HouseInterstitial onClose={onDismissHouseInterstitial} onAction={() => { onDismissHouseInterstitial(); setPanel("daily"); }} />}
     </main>
   );
 }
@@ -1267,6 +1275,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           <div className="setting-line rate-app"><span><b>Rate this app</b><small>Play Store rating will be available with the Android release.</small></span><span className="setting-status">COMING SOON</span></div>
         </section>
       </div>}
+      <HouseBanner placement="arena" />
     </main>
   );
 }
@@ -1286,6 +1295,7 @@ function SoundToggle() {
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
+  useEffect(() => { void initializeUnityAds().catch(() => undefined); }, []);
   const welcomeCuePlayed = useRef(false);
   // Keep sound-effect audio unlocking alive across the splash-to-home transition.
   useEffect(() => {
