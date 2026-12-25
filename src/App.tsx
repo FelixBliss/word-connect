@@ -160,15 +160,15 @@ function puzzleFor(config: GameConfig, level: number) {
 
 function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missionCompleted, streak, foundWords, credits, badges, completedDaily, openLevelsOnMount, initialLevelMode, initialPeerId, initialEntryName, economy, onBuyStar, onBuyCredits, onBuyBooster, onBuyCosmetic, onEquipCosmetic, onClaimDailyLogin, rewardedAdsAvailable, onClaimRewardedAd, showHouseInterstitial, onDismissHouseInterstitial, openStoreOnMount }: { openStoreOnMount: boolean; initialPeerId: string | null; initialEntryName: string; initialLevelMode: "campaign" | "timer"; openLevelsOnMount: boolean; completedDaily: string[]; credits: number; badges: { id: string; title: string; description: string; creditReward: 1 | 2 | 3; earned: boolean }[]; onPlay: (config: GameConfig) => void; level: number; stars: number; starsByLevel: Record<string, number>; dailyCompleted: boolean; missionCompleted: boolean; streak: number; foundWords: FoundWordEntry[]; economy: EconomyState; onBuyStar: () => EconomyResult; onBuyCredits: (count: number) => EconomyResult; onBuyBooster: () => EconomyResult; onBuyCosmetic: (id: string) => EconomyResult; onEquipCosmetic: (id: string) => void; onClaimDailyLogin: () => EconomyResult; rewardedAdsAvailable: boolean; onClaimRewardedAd: () => void; showHouseInterstitial: boolean; onDismissHouseInterstitial: () => void }) {
   const todaysMission = missionFor(todayUtc());
+  const [panel, setPanel] = useState<HomePanel>(initialPeerId ? "link" : openStoreOnMount ? "store" : openLevelsOnMount ? "levels" : null);
   useEffect(() => {
-    if (!showHouseInterstitial) return;
+    if (!showHouseInterstitial || panel !== null) return;
     let cancelled = false;
     void showUnityInterstitial()
       .catch(() => false)
       .finally(() => { if (!cancelled) onDismissHouseInterstitial(); });
     return () => { cancelled = true; };
-  }, [showHouseInterstitial]);
-  const [panel, setPanel] = useState<HomePanel>(initialPeerId ? "link" : openStoreOnMount ? "store" : openLevelsOnMount ? "levels" : null);
+  }, [showHouseInterstitial, panel]);
   const [friendError, setFriendError] = useState<string | null>(null);
   const [levelSelectionMode, setLevelSelectionMode] = useState<"campaign" | "timer">(initialLevelMode);
   const [heroSelection, setHeroSelection] = useState<number[]>([]);
