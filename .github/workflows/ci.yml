@@ -52,7 +52,9 @@ jobs:
           java-version: "21"
       - uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools,platforms;android-37,build-tools;37.0.0
+          packages: ''
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0" "emulator"
       - name: Install dependencies and test web app
         run: |
           npm install
