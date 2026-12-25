@@ -80,6 +80,7 @@ export function FriendAudioCall({ link }: { link: FriendLink }) {
       call.onClose(() => {
         if (incoming.current === call) incoming.current = null;
         clearCallMedia();
+        setPendingAction(null);
         setError("");
         setStatus("idle");
       });
