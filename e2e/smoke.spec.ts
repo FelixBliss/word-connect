@@ -441,12 +441,11 @@ test("keeps the complete game arena inside a phone viewport without scrolling", 
 
 test("alternates one answer per turn in computer battle while friend mode stays unavailable", async ({ page }) => {
   test.setTimeout(45000);
-  // Computer battles pick a random campaign level. Levels 1-8 have only two required answers, so a
-  // lucky player drag plus the computer's answer legitimately ends the match before this test's
-  // "control returns to the player" assertion. Keep the random level at 9 or higher (3+ answers).
+  // Easy computer matches use Mercury (levels 1–20). Keep this test in the
+  // three-answer portion so a single computer answer cannot finish the match.
   await page.addInitScript(() => {
     const nativeRandom = Math.random.bind(Math);
-    Math.random = () => 0.1 + nativeRandom() * 0.9;
+    Math.random = () => 0.5 + nativeRandom() * 0.49;
   });
   await page.goto("/");
   await openModes(page);
