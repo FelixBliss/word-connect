@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { Capacitor } from "@capacitor/core";
+import { AppLauncher } from "@capacitor/app-launcher";
 import { createPortal } from "react-dom";
 import { ModesScreen } from "./screens/ModesScreen";
 import { LevelsScreen } from "./screens/LevelsScreen";
@@ -14,6 +16,22 @@ import { ConnectSplash } from "./components/ConnectSplash";
 import { formatTime, timeBudget } from "./features/timer/timer";
 import { HouseBanner, HouseInterstitial, HouseRecoveryAd } from "./components/TemporaryAds";
 import { AD_POLICY } from "./ads/adPolicy";
+
+const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.blissinnovation.wordconnect";
+const PLAY_STORE_MARKET_URL = "market://details?id=com.blissinnovation.wordconnect";
+
+async function openPlayStoreRating() {
+  if (!Capacitor.isNativePlatform()) {
+    window.open(PLAY_STORE_URL, "_blank", "noopener,noreferrer");
+    return;
+  }
+  try {
+    const result = await AppLauncher.openUrl({ url: PLAY_STORE_MARKET_URL });
+    if (!result.completed) await AppLauncher.openUrl({ url: PLAY_STORE_URL });
+  } catch {
+    await AppLauncher.openUrl({ url: PLAY_STORE_URL });
+  }
+}
 
 const todayUtc = () => new Date().toISOString().slice(0, 10);
 const utcWeekKey = () => { const date = new Date(); date.setUTCHours(0, 0, 0, 0); date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7)); return date.toISOString().slice(0, 10); };
@@ -258,7 +276,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
           {panel === "settings" && <>
             <div className="setting-line"><span><b>Sound effects</b><small>Tones for connecting, finding words and completing puzzles.</small></span><SoundToggle /></div>
             <div className="setting-line about-developer"><span><b>About the developer</b><small>Word Connect Letter Puzzle · Developed by BLISS INNOVATION · felixbliss1@gmail.com</small></span></div>
-            <div className="setting-line rate-app"><span><b>Rate this app</b><small>Play Store rating will be available with the Android release.</small></span><span className="setting-status">COMING SOON</span></div>
+            <div className="setting-line rate-app"><span><b>Rate this app</b><small>Enjoying the game? Rate Word Connect on Google Play.</small></span><a className="setting-status" href={PLAY_STORE_URL} onClick={(event) => { event.preventDefault(); void openPlayStoreRating(); }}>RATE NOW ↗</a></div>
           </>}
         </section>
       </div>}
