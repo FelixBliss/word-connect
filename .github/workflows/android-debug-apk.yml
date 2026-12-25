@@ -68,6 +68,8 @@ jobs:
           find android/app/build/outputs/apk -type f -name '*.apk' -print -exec du -h {} +
       - name: Install and launch on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 36
           target: google_apis
@@ -75,8 +77,19 @@ jobs:
           script: |
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
             adb shell monkey -p com.blissinnovation.wordconnect 1
+            for attempt in $(seq 1 20); do
+              if adb shell pidof com.blissinnovation.wordconnect >/dev/null 2>&1; then
+                break
+              fi
+              sleep 1
+            done
             sleep 8
             adb shell pidof com.blissinnovation.wordconnect
+            adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity"
+            if adb logcat -d -t 2500 | grep -E "FATAL EXCEPTION|Process: com.blissinnovation.wordconnect.*(died|has died)|Fatal signal"; then
+              echo "Android app reported a fatal startup error."
+              exit 1
+            fi
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
