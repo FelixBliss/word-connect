@@ -611,3 +611,67 @@
   font-size: clamp(10px, 2.5vw, 20px);
   border-radius: clamp(3px, 1.5vw, 7px);
 }
+
+
+/* Letter-hint reveal: a paid/free hint lights one answer tile without marking the word solved. */
+.app-shell.arena-play .crossword-cell.hint-revealed {
+  color: #241606;
+  border: 1px solid #fff0ae;
+  background: linear-gradient(145deg, #fff0a8, #ffc64d 62%, #e99a27);
+  box-shadow: 0 0 0 2px #ffd47755, 0 0 14px #ffc64d88, inset 0 1px 0 #fff9d9;
+  font-weight: 900;
+}
+
+/* The bonus counter is an interactive summary of this round's unique bonus discoveries. */
+.app-shell.arena-play .bonus-chip {
+  appearance: none;
+  cursor: pointer;
+  font: 900 10px/1 Manrope, sans-serif;
+}
+.app-shell.arena-play .bonus-chip:active { transform: translateY(1px); }
+.bonus-list-card { text-align: left; }
+.bonus-list-card .meaning-word { display: block; text-align: center; }
+.bonus-list-summary,
+.bonus-list-empty { margin: 0; color: #cfc4f5; font-size: 12px; line-height: 1.45; text-align: center; }
+.bonus-found-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.bonus-found-list li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #5a4c99;
+  border-radius: 10px;
+  background: #17143c;
+  color: #fff0bd;
+  font: 900 12px/1.2 Manrope, sans-serif;
+  letter-spacing: .8px;
+}
+.bonus-found-list li span { color: #ffd477; }
+.setting-status {
+  flex: 0 0 auto;
+  color: #d5c5ff;
+  font: 900 9px/1 Manrope, sans-serif;
+  letter-spacing: 1.1px;
+}
+
+/* Two-stage shuffle: every letter converges on the hub, then travels to its new slot. */
+.app-shell.arena-play .wheel-wrap.is-shuffling .letter-tile {
+  transition: left .26s cubic-bezier(.2,.75,.25,1), top .26s cubic-bezier(.2,.75,.25,1),
+    transform .26s cubic-bezier(.2,.75,.25,1), opacity .22s ease;
+  pointer-events: none;
+}
+.app-shell.arena-play .wheel-wrap.is-shuffling.gather .letter-tile {
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) scale(.42) rotate(150deg);
+  opacity: .42;
+}
+.app-shell.arena-play .wheel-wrap.is-shuffling.scatter .letter-tile {
+  transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  opacity: 1;
+  transition-duration: .38s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell.arena-play .wheel-wrap.is-shuffling .letter-tile { transition-duration: .01ms; }
+}
