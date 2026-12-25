@@ -17,13 +17,15 @@
     "refresh:vocabulary": "node scripts/build-lexicon.mjs --force && node scripts/build-definitions.mjs --force",
     "android:sync": "npm run build && cap sync android",
     "android:open": "cap open android",
-    "android:debug": "npm run build && cap sync android && cd android && ./gradlew assembleDebug"
+    "android:debug": "npm run build && npx cap sync android && cd android && ./gradlew assembleDebug",
+    "android:assets": "npx capacitor-assets generate --android --iconBackgroundColor '#10132d' --iconBackgroundColorDark '#10132d' --splashBackgroundColor '#10132d' --splashBackgroundColorDark '#10132d'"
   },
   "dependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "@capacitor/android": "^9.0.0",
-    "@capacitor/core": "^9.0.0"
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/app-launcher": "^9.0.3"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
@@ -34,6 +36,7 @@
     "typescript": "^5.7.2",
     "vite": "^8.4.1",
     "vitest": "^4.1.11",
-    "@capacitor/cli": "^9.0.0"
+    "@capacitor/cli": "^9.0.0",
+    "@capacitor/assets": "^4.0.0"
   }
 }
