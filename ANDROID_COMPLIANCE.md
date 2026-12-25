@@ -3,7 +3,7 @@
 ## Native build baseline
 
 - Application ID: `com.blissinnovation.wordconnect` (must remain unchanged after publication).
-- Capacitor 9; Android minimum SDK 26; compile/target SDK 36.
+- Capacitor 9; Android minimum SDK 26; compile SDK 37 (Android 17 preview), target SDK 36 (stable Play requirement).
 - Release-only R8 code shrinking and obfuscation: `minifyEnabled true`.
 - Release-only resource shrinking: `shrinkResources true`.
 - Android icons are generated from the uploaded 1254×1254 brand logo at `assets/icon.png`; generated density/adaptive icon resources are packaged instead of embedding the original full-resolution image in the app.
