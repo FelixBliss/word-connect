@@ -95,15 +95,14 @@ export function HouseRewardedAd({ available, onComplete }: { available: boolean;
       {open && <div className="house-ad-backdrop" role="presentation">
         <section className="house-reward-modal" role="dialog" aria-modal="true" aria-labelledby="house-reward-title">
           <span className="house-ad-label">WORD CONNECT SPOTLIGHT</span>
-          <button type="button" className="house-ad-close" aria-label="Close promotion" onClick={close}>×</button>
           <div className="house-reward-art" aria-hidden="true"><span>CONNECT</span><i>✦</i></div>
           <p className="house-ad-eyebrow">A LITTLE MORE COSMOS</p>
           <h2 id="house-reward-title">Keep your word streak shining.</h2>
           <p>Explore a new puzzle every day, discover words and collect rewards as you play.</p>
           {!completed
-            ? <div className="house-reward-progress" role="status"><span style={{ width: ((10 - seconds) * 10) + "%" }} /><small>Reward unlocks in {seconds}s</small></div>
+            ? <div className="house-reward-progress" role="status"><span style={{ width: ((10 - seconds) * 10) + "%" }} /><small>Spotlight completes in {seconds}s</small></div>
             : <p className="house-reward-success" role="status">500 coins added to your wallet.</p>}
-          <button type="button" className="house-ad-skip" onClick={close}>{completed ? "DONE" : "CLOSE · NO REWARD"}</button>
+          {completed && <button type="button" className="house-ad-skip" onClick={close}>CONTINUE TO STORE</button>}
         </section>
       </div>}
     </>
