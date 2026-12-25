@@ -7,13 +7,8 @@ import "./temporary-ads.css";
 export function HouseBanner({ placement }: { placement: "home" | "arena" }) {
   useEffect(() => {
     if (!isUnityAdsAvailable()) return;
-    let active = true;
     void showUnityBanner().catch(() => undefined);
-    return () => {
-      active = false;
-      if (active) void hideUnityBanner().catch(() => undefined);
-      else void hideUnityBanner().catch(() => undefined);
-    };
+    return () => { void hideUnityBanner().catch(() => undefined); };
   }, [placement]);
 
   if (!isUnityAdsAvailable()) return null;
