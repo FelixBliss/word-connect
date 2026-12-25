@@ -586,3 +586,28 @@
 }
 .meaning-card .meaning-choice.active { background: #4a3d98; border-color: #ffe5a1; color: #ffe5a1; }
 
+
+
+/* Campaign answer boards must fit the visible stage in both dimensions.
+   Container units size every tile to the tighter of available width and height. */
+.app-shell.arena-play .crossword-stage {
+  container-type: size;
+  overflow: hidden !important;
+  overscroll-behavior: none;
+  touch-action: auto;
+}
+.app-shell.arena-play .crossword-board {
+  width: max-content;
+  max-width: 100%;
+  gap: 3px;
+  flex: 0 1 auto;
+  margin: auto;
+}
+.app-shell.arena-play .crossword-cell {
+  width: 100%;
+  height: 100%;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  font-size: clamp(10px, 2.5vw, 20px);
+  border-radius: clamp(3px, 1.5vw, 7px);
+}
