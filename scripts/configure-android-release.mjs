@@ -65,6 +65,10 @@ await writeFile(
   javaPackagePath + "/MainActivity.java",
   await readFile("scripts/android/MainActivity.java", "utf8"),
 );
+await writeFile(
+  "android/app/proguard-rules.pro",
+  await readFile("scripts/android/proguard-rules.pro", "utf8"),
+);
 
 let variablesGradle = await readFile(variablesGradlePath, "utf8");
 for (const [key, value] of [["minSdkVersion", 26], ["compileSdkVersion", 37], ["targetSdkVersion", 36]]) {
