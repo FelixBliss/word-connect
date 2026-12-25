@@ -7,8 +7,29 @@ import "./temporary-ads.css";
 export function HouseBanner({ placement }: { placement: "home" | "arena" }) {
   useEffect(() => {
     if (!isUnityAdsAvailable()) return;
-    void showUnityBanner().catch(() => undefined);
-    return () => { void hideUnityBanner().catch(() => undefined); };
+
+    // Never initialize the native Unity SDK during the splash-to-home startup.
+    // Wait until the player has interacted with the app, then allow the screen
+    // to settle before requesting the optional banner.
+    let cancelled = false;
+    let timer: number | undefined;
+    const requestBanner = () => {
+      window.removeEventListener("pointerdown", requestBanner);
+      window.removeEventListener("keydown", requestBanner);
+      timer = window.setTimeout(() => {
+        if (!cancelled) void showUnityBanner().catch(() => undefined);
+      }, 2500);
+    };
+
+    window.addEventListener("pointerdown", requestBanner, { once: true });
+    window.addEventListener("keydown", requestBanner, { once: true });
+    return () => {
+      cancelled = true;
+      window.removeEventListener("pointerdown", requestBanner);
+      window.removeEventListener("keydown", requestBanner);
+      if (timer !== undefined) window.clearTimeout(timer);
+      void hideUnityBanner().catch(() => undefined);
+    };
   }, [placement]);
 
   if (!isUnityAdsAvailable()) return null;
