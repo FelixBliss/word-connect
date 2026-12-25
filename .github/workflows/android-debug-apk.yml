@@ -40,7 +40,7 @@ jobs:
         with:
           packages: ''
       - name: Install Android SDK packages
-        run: sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0" "emulator"
+        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "emulator"
       - name: Install JavaScript dependencies
         run: npm install
       - name: Run web build and unit tests
@@ -59,7 +59,7 @@ jobs:
       - name: Install and launch on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 37
+          api-level: 36
           target: google_apis
           arch: x86_64
           script: |
