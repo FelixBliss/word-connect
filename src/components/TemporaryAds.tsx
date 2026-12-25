@@ -81,9 +81,10 @@ export function HouseRecoveryAd({ onComplete, onCancel }: { onComplete: () => vo
         <p className="house-ad-eyebrow">YOUR CHOICE</p>
         <h2 id="unity-reward-title">Watch an ad to continue?</h2>
         <p>Your reward is granted only after Unity confirms that the video was completed.</p>
+        {!isUnityAdsAvailable() && <p role="status">Rewarded ads are available in the Android app.</p>}
         {notice && <p role="status">{notice}</p>}
-        <button type="button" className="house-ad-primary" disabled={loading} onClick={() => void watch()}>
-          {loading ? "LOADING AD…" : "WATCH REWARDED AD"}
+        <button type="button" className="house-ad-primary" disabled={loading || !isUnityAdsAvailable()} onClick={() => void watch()}>
+          {!isUnityAdsAvailable() ? "ANDROID APP ONLY" : loading ? "LOADING AD…" : "WATCH REWARDED AD"}
         </button>
         <button type="button" className="house-ad-skip" disabled={loading} onClick={onCancel}>CANCEL</button>
       </section>
