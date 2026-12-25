@@ -1,8 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 
 const appGradlePath = "android/app/build.gradle";
-const rootGradlePath = "android/build.gradle";
-const propertiesPath = "android/gradle.properties";
+const variablesGradlePath = "android/variables.gradle";
 const manifestPath = "android/app/src/main/AndroidManifest.xml";
 
 function matchingBrace(source, openIndex) {
@@ -46,22 +45,16 @@ const optimizedDirectives = "\n            minifyEnabled true\n            shrin
 appGradle = appGradle.slice(0, releaseOpen + 1) + optimizedDirectives + releaseBody + appGradle.slice(releaseClose);
 await writeFile(appGradlePath, appGradle);
 
-let rootGradle = await readFile(rootGradlePath, "utf8");
-for (const [key, value] of [["minSdkVersion", 26], ["compileSdkVersion", 36], ["targetSdkVersion", 36]]) {
+let variablesGradle = await readFile(variablesGradlePath, "utf8");
+for (const [key, value] of [["minSdkVersion", 26], ["compileSdkVersion", 37], ["targetSdkVersion", 37]]) {
   const pattern = new RegExp("(\\b" + key + "\\s*=\\s*)\\d+");
-  if (pattern.test(rootGradle)) rootGradle = rootGradle.replace(pattern, "$1" + value);
+  if (pattern.test(variablesGradle)) variablesGradle = variablesGradle.replace(pattern, "$1" + value);
 }
 const target = rootGradle.match(/\btargetSdkVersion\s*=\s*(\d+)/);
-if (!target || Number(target[1]) < 36) {
-  throw new Error("Android targetSdkVersion must be explicitly set to API 36 or higher.");
+if (!target || Number(target[1]) < 37) {
+  throw new Error("Capacitor 9 Android targetSdkVersion must be explicitly set to API 37 or higher.");
 }
-await writeFile(rootGradlePath, rootGradle);
-
-let properties = await readFile(propertiesPath, "utf8");
-if (!/^android\.r8\.optimizedResourceShrinking=/m.test(properties)) {
-  properties += "\n# Let R8 shrink resources and code together in release builds.\nandroid.r8.optimizedResourceShrinking=true\n";
-}
-await writeFile(propertiesPath, properties);
+await writeFile(variablesGradlePath, variablesGradle);
 
 let manifest = await readFile(manifestPath, "utf8");
 const requiredPermissions = [
@@ -76,4 +69,4 @@ for (const permission of requiredPermissions) {
 }
 await writeFile(manifestPath, manifest);
 
-console.log("Configured Android API 36, microphone/haptics permissions, and R8 code/resource shrinking.");
+console.log("Configured Android API 37, microphone/haptics permissions, and R8 code/resource shrinking.");
