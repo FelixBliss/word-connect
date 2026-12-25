@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import "./temporary-ads.css";
 
 type HouseCampaign = {
@@ -63,8 +64,23 @@ export function HouseRewardedAd({ available, onComplete }: { available: boolean;
   const [seconds, setSeconds] = useState(10);
   const [completed, setCompleted] = useState(false);
 
+  // A rewarded spotlight is a true full-screen modal: the app behind it is inert
+  // and cannot scroll or receive pointer/keyboard interaction while it runs.
   useEffect(() => {
-    if (!open || completed || seconds <= 0) return;
+    if (!open) return;
+    const appRoot = document.getElementById("root");
+    const previousOverflow = document.body.style.overflow;
+    const previousInert = appRoot?.inert ?? false;
+    document.body.style.overflow = "hidden";
+    if (appRoot) appRoot.inert = true;
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      if (appRoot) appRoot.inert = previousInert;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || seconds <= 0 || completed) return;
     const timer = window.setTimeout(() => setSeconds((value) => Math.max(0, value - 1)), 1000);
     return () => window.clearTimeout(timer);
   }, [open, completed, seconds]);
@@ -73,16 +89,13 @@ export function HouseRewardedAd({ available, onComplete }: { available: boolean;
     if (!open || seconds !== 0 || completed) return;
     setCompleted(true);
     onComplete();
+    // The spotlight ends with its timer. It does not leave a success panel or
+    // Store controls exposed beneath it; the Store returns only after dismissal.
+    setOpen(false);
   }, [open, seconds, completed, onComplete]);
 
-  const close = () => {
-    setOpen(false);
-    setSeconds(10);
-    setCompleted(false);
-  };
-
-  return (
-    <>
+  if (!open) {
+    return (
       <article className="house-reward-card">
         <div className="house-reward-icon" aria-hidden="true">◉</div>
         <div className="house-reward-copy">
@@ -92,24 +105,26 @@ export function HouseRewardedAd({ available, onComplete }: { available: boolean;
         </div>
         <button type="button" disabled={!available} onClick={() => { setSeconds(10); setCompleted(false); setOpen(true); }}>VIEW</button>
       </article>
-      {open && <div className="house-ad-backdrop" role="presentation">
-        <section className="house-reward-modal" role="dialog" aria-modal="true" aria-labelledby="house-reward-title">
-          <span className="house-ad-label">WORD CONNECT SPOTLIGHT</span>
-          <button type="button" className="house-ad-close" aria-label="Close promotion" onClick={close}>×</button>
-          <div className="house-reward-art" aria-hidden="true"><span>CONNECT</span><i>✦</i></div>
-          <p className="house-ad-eyebrow">A LITTLE MORE COSMOS</p>
-          <h2 id="house-reward-title">Keep your word streak shining.</h2>
-          <p>Explore a new puzzle every day, discover words and collect rewards as you play.</p>
-          {!completed
-            ? <div className="house-reward-progress" role="status"><span style={{ width: ((10 - seconds) * 10) + "%" }} /><small>Reward unlocks in {seconds}s</small></div>
-            : <p className="house-reward-success" role="status">500 coins added to your wallet.</p>}
-          <button type="button" className="house-ad-skip" onClick={close}>{completed ? "DONE" : "CLOSE · NO REWARD"}</button>
-        </section>
-      </div>}
-    </>
+    );
+  }
+
+  return createPortal(
+    <div className="house-ad-backdrop house-ad-fullscreen" role="presentation">
+      <section className="house-reward-modal" role="dialog" aria-modal="true" aria-labelledby="house-reward-title">
+        <span className="house-ad-label">WORD CONNECT SPOTLIGHT</span>
+        <div className="house-reward-art" aria-hidden="true"><span>CONNECT</span><i>✦</i></div>
+        <p className="house-ad-eyebrow">A LITTLE MORE COSMOS</p>
+        <h2 id="house-reward-title">Keep your word streak shining.</h2>
+        <p>Explore a new puzzle every day, discover words and collect rewards as you play.</p>
+        <div className="house-reward-progress" role="status" aria-live="off">
+          <span style={{ width: ((10 - seconds) * 10) + "%" }} />
+          <small>Spotlight ends in {seconds}s</small>
+        </div>
+      </section>
+    </div>,
+    document.body,
   );
 }
-
 
 /** Temporary local rewarded-ad preview used by the Game Over recovery flow. */
 export function HouseRecoveryAd({ onComplete, onCancel }: { onComplete: () => void; onCancel: () => void }) {
