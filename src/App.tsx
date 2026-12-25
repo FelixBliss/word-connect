@@ -291,6 +291,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const [hintReveals, setHintReveals] = useState<Record<string, string>>({});
   const [shufflePhase, setShufflePhase] = useState<"gather" | "scatter" | null>(null);
   const shuffleTimers = useRef<number[]>([]);
+  useEffect(() => () => shuffleTimers.current.forEach((timer) => window.clearTimeout(timer)), []);
   const freeActions = useRef({ hint: false, shuffle: false, meaning: false });
   const [creditAdOpen, setCreditAdOpen] = useState(false);
   const [pendingCreditAction, setPendingCreditAction] = useState<"hint" | "shuffle" | "meaning" | null>(null);
