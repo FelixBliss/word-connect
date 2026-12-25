@@ -124,9 +124,9 @@ export function FriendAudioCall({ link }: { link: FriendLink }) {
         return;
       }
       // Subscribe before answering so an early remote stream cannot be missed.
+      setStatus("calling");
       call.onStream(attachRemoteStream);
       call.answer(stream);
-      setStatus("calling");
     } catch (failure) {
       stopLocalTracks();
       setStatus("error");
