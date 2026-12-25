@@ -30,6 +30,6 @@ These items require Play Console or a published privacy-policy endpoint and cann
 - Campaign, daily challenge, computer, pass-and-play and friend-link modes.
 - Friend voice calls: microphone permission only on user action; deny/revoke permission and verify graceful failure; verify call teardown stops microphone tracks.
 - Local persistence across force-stop/relaunch and offline launch.
-- Touch drag, audio, haptics, Android back, status/navigation bars, edge-to-edge, screen rotation and app background/resume.
+- Touch drag, audio, haptics, hardware back (close overlays before leaving a game), status/navigation bars, edge-to-edge, screen rotation and app background/resume.
 - Rating action: native Android opens `market://details?id=com.blissinnovation.wordconnect`, with HTTPS Play Store URL fallback; browser builds open the HTTPS URL.
 - Verify that no permission unrelated to the app's features is requested.
