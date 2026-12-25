@@ -661,7 +661,7 @@ test("Play with Friend uses one shared timer choice for both players on a narrow
   const turnLength = page.getByRole("radiogroup", { name: "Turn length" });
   await expect(turnLength.getByRole("radio", { name: "10s" })).toHaveAttribute("aria-checked", "true");
   await turnLength.getByRole("radio", { name: "15s" }).click();
-  await expect(turnLength.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
+  await expect(turnLength.getByRole("radio", { name: "15s" })).toHaveAttribute("aria-checked", "true");
   const dimensions = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, viewportWidth: window.innerWidth }));
   expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewportWidth);
 });
