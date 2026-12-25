@@ -190,12 +190,16 @@ public class UnityAdsBridgePlugin extends Plugin {
             return;
         }
         Activity activity = getActivity();
-        if (activity == null) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             call.reject("Android activity is unavailable.");
             return;
         }
         activity.runOnUiThread(() -> {
             try {
+                if (activity.isFinishing() || activity.isDestroyed()) {
+                    call.reject("Android activity is no longer active.");
+                    return;
+                }
                 if (bannerView != null) {
                     call.resolve();
                     return;
@@ -256,8 +260,9 @@ public class UnityAdsBridgePlugin extends Plugin {
         if (parent instanceof FrameLayout) {
             return new ViewParentHolder((FrameLayout) parent, (ViewGroup) parent, webView.getLayoutParams());
         }
-        FrameLayout content = activity.findViewById(android.R.id.content);
-        return new ViewParentHolder(content, content, webView.getLayoutParams());
+        // Do not assign FrameLayout.LayoutParams to a WebView owned by another
+        // ViewGroup. A mismatched LayoutParams subclass can crash during measure/layout.
+        throw new IllegalStateException("The Capacitor WebView host does not support a safe banner overlay.");
     }
 
     @PluginMethod
@@ -275,14 +280,20 @@ public class UnityAdsBridgePlugin extends Plugin {
 
     private void removeBanner() {
         if (bannerView != null) {
-            ViewGroup parent = (ViewGroup) bannerView.getParent();
-            if (parent != null) parent.removeView(bannerView);
-            bannerView.destroy();
+            android.view.ViewParent parent = bannerView.getParent();
+            if (parent instanceof ViewGroup) ((ViewGroup) parent).removeView(bannerView);
+            try { bannerView.destroy(); } catch (Exception ignored) { }
             bannerView = null;
         }
         if (webViewParent != null) {
-            View webView = getBridge().getWebView();
-            if (originalWebViewParams != null) webView.setLayoutParams(originalWebViewParams);
+            try {
+                View webView = getBridge() != null ? getBridge().getWebView() : null;
+                if (webView != null && originalWebViewParams != null) {
+                    webView.setLayoutParams(originalWebViewParams);
+                }
+            } catch (Exception ignored) {
+                // Activity/bridge teardown may already have detached the WebView.
+            }
             webViewParent = null;
             originalWebViewParams = null;
         }
