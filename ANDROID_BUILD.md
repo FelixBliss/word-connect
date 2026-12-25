@@ -35,6 +35,14 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 
 Do not commit a keystore or passwords. Configure the release keystore and credentials as protected CI secrets only after the debug APK passes device testing. Then generate a signed release AAB and retain a secure backup of the keystore; future updates must use the same signing identity.
 
-## Ads
+## Unity Ads (direct Android SDK, no LevelPlay mediation)
 
-No ad SDK, ad unit IDs, or live ads are included in this initial Android wrapper. Ads will be added in a separate change after APK validation, using Google test ad units during development and production IDs only for release.
+- Unity Ads Android SDK: 4.22.0 (direct integration; not the older 3.7.x AdMob mediation adapter).
+- Game ID: 6257390.
+- Ad units: Interstitial_Android, Rewarded_Android, Banner_android.
+- The Android generation script installs the native SDK and registers the Capacitor bridge before Gradle builds.
+- Debug APKs use Unity test mode (BuildConfig.DEBUG); release builds use the live Unity Ads environment.
+- Interstitials are shown only after completed rounds, at the existing frequency/cooldown threshold, and never during an active round or Friend/Link match.
+- Rewarded ads require an explicit tap. The app grants coins, a recovery, or an action only after Unity reports COMPLETED; skipped, failed, or unavailable ads grant nothing.
+- The banner appears on the home screen and in the game-arena footer. The Android bridge reserves 50dp at the bottom of the WebView so it does not cover game controls.
+- Test ad delivery on a physical device. No real revenue is generated while the debug build is in Unity test mode.
