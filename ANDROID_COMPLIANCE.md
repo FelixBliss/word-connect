@@ -25,6 +25,14 @@ These items require Play Console or a published privacy-policy endpoint and cann
 5. Upload a signed AAB with Play App Signing configured; retain the signing key securely.
 6. Complete Play pre-launch report and test on physical devices, including Android 16 edge-to-edge and predictive-back behavior.
 
+
+## Play policy gates requiring a product decision
+
+- **Friend Link and voice interaction:** the app supports one-to-one online matches and optional live voice calls. Google Play's UGC policy requires Terms of Use before users contribute UGC and in-app blocking for one-to-one interaction when the feature is treated as UGC; reporting/moderation requirements depend on the content and audience. The current app has no in-app block/report workflow. Resolve this classification and add the required safeguards before Play submission if Google Play treats these interactions as UGC. Official policy: https://support.google.com/googleplay/android-developer/answer/9876937
+- **Target audience:** choose the intended age groups accurately in Play Console. If children are included, Families requirements apply to microphone data, third-party SDKs, and ads; the ad SDK and ad content must be appropriate and compliant. Official policy: https://support.google.com/googleplay/android-developer/answer/9893335
+- **Data safety:** declare the local game data, microphone/voice-call behavior, and third-party connection services accurately. Revisit the declaration and privacy policy before Unity Ads is activated.
+- **Advertising:** no advertising SDK is integrated in this Android build. Before Unity Ads is added, choose the intended audience and ad formats, update the privacy policy/Data safety declarations, and ensure the SDK's Advertising ID use and ad content meet Play policy. Official policy: https://support.google.com/googleplay/android-developer/answer/9857753
+
 ## Feature-specific Android tests
 
 - Campaign, daily challenge, computer, pass-and-play and friend-link modes.
