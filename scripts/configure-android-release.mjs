@@ -69,4 +69,4 @@ for (const permission of requiredPermissions) {
 }
 await writeFile(manifestPath, manifest);
 
-console.log("Configured Android API 36, microphone/haptics permissions, and R8 code/resource shrinking.");
+console.log("Configured compileSdk 37, targetSdk 36, microphone/haptics permissions, and R8 code/resource shrinking.");
