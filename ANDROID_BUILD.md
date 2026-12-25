@@ -13,7 +13,7 @@ npm run android:debug
 
 APK output: `android/app/build/outputs/apk/debug/app-debug.apk`.
 
-The Android launcher icon is generated from the uploaded brand logo in `assets/icon.png` using `npm run android:assets`. The native build uses Android API 36 (minimum API 26). Release builds enable R8 minification and resource shrinking; debug builds remain unminified for device testing.
+The Android launcher icon is generated from the uploaded brand logo in `assets/icon.png` using `npm run android:assets` (Pillow-based image resizing) (Pillow-based image resizing) (Pillow-based image resizing). The native build uses Android API 36 (minimum API 26). Release builds enable R8 minification and resource shrinking; debug builds remain unminified for device testing.
 
 Install on a connected Android device:
 
