@@ -64,7 +64,7 @@ for (const gradlePath of ["android/settings.gradle", "android/build.gradle", app
   if (!gradleSource.includes(mavenCentralMirror)) {
     gradleSource = gradleSource.replace(
       /mavenCentral\(\)/g,
-      "maven { url \"" + mavenCentralMirror + "\" }\\n        mavenCentral()",
+      "maven { url \"" + mavenCentralMirror + "\" }\n        mavenCentral()",
     );
     await writeFile(gradlePath, gradleSource);
   }
