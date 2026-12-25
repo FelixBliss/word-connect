@@ -168,7 +168,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
 
   useEffect(() => {
     if (!initialPeerId) writeInvitations(invitations);
-  }, [initialPeerId]);
+  }, [invitations, initialPeerId]);
 
   // Rehydrate every saved named invitation after refresh. Room objects live outside this
   // screen so the host connection survives while the game screen is mounted.
@@ -235,7 +235,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
         }));
       });
     }
-  }, [invitations, initialPeerId]);
+  }, [initialPeerId]);
 
   const hostCreate = async () => {
     const label = entryName.trim().slice(0, 32);
