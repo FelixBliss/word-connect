@@ -13,12 +13,18 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.PluginMethod;
-import com.unity3d.ads.IUnityAdsInitializationListener;
-import com.unity3d.ads.IUnityAdsLoadListener;
-import com.unity3d.ads.IUnityAdsShowListener;
+import com.unity3d.ads.InitializationConfiguration;
+import com.unity3d.ads.InitializationListener;
+import com.unity3d.ads.InterstitialAd;
+import com.unity3d.ads.InterstitialShowListener;
+import com.unity3d.ads.LoadConfiguration;
+import com.unity3d.ads.LoadListener;
+import com.unity3d.ads.RewardedAd;
+import com.unity3d.ads.RewardedShowListener;
+import com.unity3d.ads.ShowConfiguration;
+import com.unity3d.ads.ShowFinishState;
+import com.unity3d.ads.UnityAdsError;
 import com.unity3d.ads.UnityAds;
-import com.unity3d.ads.UnityAdsShowOptions;
-import com.unity3d.ads.UnityAdsLoadOptions;
 import com.unity3d.services.banners.BannerErrorInfo;
 import com.unity3d.services.banners.BannerView;
 import com.unity3d.services.banners.UnityBannerSize;
@@ -49,27 +55,31 @@ public class UnityAdsBridgePlugin extends Plugin {
             call.resolve();
             return;
         }
-        initializationCalls.add(call);
-        if (initializing) return;
-        initializing = true;
+
+        call.setKeepAlive(true);
+        synchronized (initializationCalls) {
+            initializationCalls.add(call);
+            if (initializing) return;
+            initializing = true;
+        }
 
         boolean testMode = (getContext().getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
-        UnityAds.initialize(getContext(), GAME_ID, testMode,
-            new IUnityAdsInitializationListener() {
-                @Override
-                public void onInitializationComplete() {
-                    initialized = true;
-                    initializing = false;
-                    resolveInitializationCalls();
-                }
+        InitializationConfiguration configuration =
+            new InitializationConfiguration.Builder(GAME_ID)
+                .withTestMode(testMode)
+                .build();
 
-                @Override
-                public void onInitializationFailed(UnityAds.UnityAdsInitializationError error, String message) {
-                    initialized = false;
+        UnityAds.initialize(configuration, new InitializationListener() {
+            @Override
+            public void onInitializationComplete(UnityAdsError error) {
+                synchronized (initializationCalls) {
+                    initialized = error == null;
                     initializing = false;
-                    rejectInitializationCalls(error + ": " + message);
+                    if (initialized) resolveInitializationCalls();
+                    else rejectInitializationCalls(error != null ? error.getMessage() : "Unity Ads initialization failed");
                 }
-            });
+            }
+        });
     }
 
     private void resolveInitializationCalls() {
@@ -84,7 +94,7 @@ public class UnityAdsBridgePlugin extends Plugin {
 
     @PluginMethod
     public void showInterstitial(PluginCall call) {
-        if (!initialized) {
+        if (!initialized && !UnityAds.isInitialized()) {
             call.resolve(adResult(false, false, "not-initialized"));
             return;
         }
@@ -92,42 +102,43 @@ public class UnityAdsBridgePlugin extends Plugin {
             call.resolve(adResult(false, false, "another-ad-is-showing"));
             return;
         }
+
         adInProgress = true;
-        UnityAds.load(INTERSTITIAL_ID, new UnityAdsLoadOptions(), new IUnityAdsLoadListener() {
+        call.setKeepAlive(true);
+        LoadConfiguration configuration = new LoadConfiguration.Builder(INTERSTITIAL_ID).build();
+        InterstitialAd.load(configuration, new LoadListener<InterstitialAd>() {
             @Override
-            public void onUnityAdsAdLoaded(String placementId) {
+            public void onAdLoaded(InterstitialAd ad, UnityAdsError error) {
+                if (error != null || ad == null) {
+                    adInProgress = false;
+                    call.resolve(adResult(false, false, error != null ? error.getMessage() : "interstitial-load-failed"));
+                    return;
+                }
                 Activity activity = getActivity();
                 if (activity == null) {
                     adInProgress = false;
                     call.resolve(adResult(false, false, "activity-unavailable"));
                     return;
                 }
-                activity.runOnUiThread(() -> UnityAds.show(activity, INTERSTITIAL_ID,
-                    new UnityAdsShowOptions(), new IUnityAdsShowListener() {
-                        @Override public void onUnityAdsShowFailure(String id, UnityAds.UnityAdsShowError error, String message) {
-                            adInProgress = false;
-                            call.resolve(adResult(false, false, error + ": " + message));
-                        }
-                        @Override public void onUnityAdsShowStart(String id) { }
-                        @Override public void onUnityAdsShowClick(String id) { }
-                        @Override public void onUnityAdsShowComplete(String id, UnityAds.UnityAdsShowCompletionState state) {
-                            adInProgress = false;
-                            call.resolve(adResult(true, false, state.name()));
-                        }
-                    }));
-            }
-
-            @Override
-            public void onUnityAdsFailedToLoad(String placementId, UnityAds.UnityAdsLoadError error, String message) {
-                adInProgress = false;
-                call.resolve(adResult(false, false, error + ": " + message));
+                activity.runOnUiThread(() -> ad.show(activity, new ShowConfiguration.Builder().build(), new InterstitialShowListener() {
+                    @Override public void onStarted(InterstitialAd shownAd) { }
+                    @Override public void onClicked(InterstitialAd shownAd) { }
+                    @Override public void onCompleted(InterstitialAd shownAd, ShowFinishState state) {
+                        adInProgress = false;
+                        call.resolve(adResult(true, false, state.name()));
+                    }
+                    @Override public void onFailed(InterstitialAd shownAd, UnityAdsError showError) {
+                        adInProgress = false;
+                        call.resolve(adResult(false, false, showError != null ? showError.getMessage() : "interstitial-show-failed"));
+                    }
+                }));
             }
         });
     }
 
     @PluginMethod
     public void showRewarded(PluginCall call) {
-        if (!initialized) {
+        if (!initialized && !UnityAds.isInitialized()) {
             call.resolve(adResult(false, false, "not-initialized"));
             return;
         }
@@ -135,36 +146,38 @@ public class UnityAdsBridgePlugin extends Plugin {
             call.resolve(adResult(false, false, "another-ad-is-showing"));
             return;
         }
+
         adInProgress = true;
-        UnityAds.load(REWARDED_ID, new UnityAdsLoadOptions(), new IUnityAdsLoadListener() {
+        call.setKeepAlive(true);
+        LoadConfiguration configuration = new LoadConfiguration.Builder(REWARDED_ID).build();
+        RewardedAd.load(configuration, new LoadListener<RewardedAd>() {
             @Override
-            public void onUnityAdsAdLoaded(String placementId) {
+            public void onAdLoaded(RewardedAd ad, UnityAdsError error) {
+                if (error != null || ad == null) {
+                    adInProgress = false;
+                    call.resolve(adResult(false, false, error != null ? error.getMessage() : "rewarded-load-failed"));
+                    return;
+                }
                 Activity activity = getActivity();
                 if (activity == null) {
                     adInProgress = false;
                     call.resolve(adResult(false, false, "activity-unavailable"));
                     return;
                 }
-                activity.runOnUiThread(() -> UnityAds.show(activity, REWARDED_ID,
-                    new UnityAdsShowOptions(), new IUnityAdsShowListener() {
-                        @Override public void onUnityAdsShowFailure(String id, UnityAds.UnityAdsShowError error, String message) {
-                            adInProgress = false;
-                            call.resolve(adResult(false, false, error + ": " + message));
-                        }
-                        @Override public void onUnityAdsShowStart(String id) { }
-                        @Override public void onUnityAdsShowClick(String id) { }
-                        @Override public void onUnityAdsShowComplete(String id, UnityAds.UnityAdsShowCompletionState state) {
-                            adInProgress = false;
-                            boolean completed = state == UnityAds.UnityAdsShowCompletionState.COMPLETED;
-                            call.resolve(adResult(false, completed, state.name()));
-                        }
-                    }));
-            }
-
-            @Override
-            public void onUnityAdsFailedToLoad(String placementId, UnityAds.UnityAdsLoadError error, String message) {
-                adInProgress = false;
-                call.resolve(adResult(false, false, error + ": " + message));
+                final boolean[] rewardEarned = { false };
+                activity.runOnUiThread(() -> ad.show(activity, new ShowConfiguration.Builder().build(), new RewardedShowListener() {
+                    @Override public void onStarted(RewardedAd shownAd) { }
+                    @Override public void onClicked(RewardedAd shownAd) { }
+                    @Override public void onRewarded(RewardedAd shownAd) { rewardEarned[0] = true; }
+                    @Override public void onCompleted(RewardedAd shownAd, ShowFinishState state) {
+                        adInProgress = false;
+                        call.resolve(adResult(true, rewardEarned[0], state.name()));
+                    }
+                    @Override public void onFailed(RewardedAd shownAd, UnityAdsError showError) {
+                        adInProgress = false;
+                        call.resolve(adResult(false, false, showError != null ? showError.getMessage() : "rewarded-show-failed"));
+                    }
+                }));
             }
         });
     }
