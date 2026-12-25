@@ -1298,6 +1298,9 @@ export default function App() {
   const welcomeCuePlayed = useRef(false);
   // Keep sound-effect audio unlocking alive across the splash-to-home transition.
   useEffect(() => {
+    // Android WebView must not create/resume AudioContext during app startup.
+    // Unlock audio only after an actual user gesture; this keeps audio optional
+    // and prevents WebView audio initialization from blocking the home screen.
     const playWelcomeAndHomeAudio = () => {
       if (!sfxEnabled()) return;
       const audio = sharedContext();
@@ -1309,16 +1312,8 @@ export default function App() {
         }
       }).catch(() => undefined);
     };
-    const audio = sfxEnabled() ? sharedContext() : null;
-    if (audio?.state === "running") {
-      if (sfxEnabled() && !welcomeCuePlayed.current) {
-        welcomeCuePlayed.current = true;
-        playSfx("start");
-      }
-      return;
-    }
-    window.addEventListener("pointerdown", playWelcomeAndHomeAudio);
-    window.addEventListener("keydown", playWelcomeAndHomeAudio);
+    window.addEventListener("pointerdown", playWelcomeAndHomeAudio, { once: true });
+    window.addEventListener("keydown", playWelcomeAndHomeAudio, { once: true });
     return () => {
       window.removeEventListener("pointerdown", playWelcomeAndHomeAudio);
       window.removeEventListener("keydown", playWelcomeAndHomeAudio);
