@@ -50,7 +50,7 @@ for (const [key, value] of [["minSdkVersion", 26], ["compileSdkVersion", 37], ["
   const pattern = new RegExp("(\\b" + key + "\\s*=\\s*)\\d+");
   if (pattern.test(variablesGradle)) variablesGradle = variablesGradle.replace(pattern, "$1" + value);
 }
-const target = rootGradle.match(/\btargetSdkVersion\s*=\s*(\d+)/);
+const target = variablesGradle.match(/\btargetSdkVersion\s*=\s*(\d+)/);
 if (!target || Number(target[1]) < 37) {
   throw new Error("Capacitor 9 Android targetSdkVersion must be explicitly set to API 37 or higher.");
 }
