@@ -213,7 +213,14 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
                 entryName: latestEntry.entryName,
                 ...(state ? { initialMatch: state } : {}),
                 onSnapshot: (snapshot) => saveHostSnapshot(entry.peerId, snapshot),
-                onPeerEnd: () => clearHostSnapshot(entry.peerId),
+                onPeerEnd: () => {
+                  clearHostSnapshot(entry.peerId);
+                  setInvitations((current) => current.map((item) => {
+                    if (item.peerId !== entry.peerId) return item;
+                    const { snapshot: _snapshot, ...invitation } = item;
+                    return invitation;
+                  }));
+                },
                 endSession: () => removeSavedInvitation(entry.peerId),
               });
             } catch (failure) {
@@ -294,7 +301,14 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
               entryName: entry.entryName,
               ...(state ? { initialMatch: state } : {}),
               onSnapshot: (snapshot) => { saveHostSnapshot(entry.peerId, snapshot); setInvitations((current) => current.map((item) => item.peerId === entry.peerId ? { ...item, snapshot } : item)); },
-              onPeerEnd: () => clearHostSnapshot(entry.peerId),
+              onPeerEnd: () => {
+                clearHostSnapshot(entry.peerId);
+                setInvitations((current) => current.map((item) => {
+                  if (item.peerId !== entry.peerId) return item;
+                  const { snapshot: _snapshot, ...invitation } = item;
+                  return invitation;
+                }));
+              },
               endSession: () => removeSavedInvitation(entry.peerId),
             });
           } catch (failure) {
