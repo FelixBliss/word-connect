@@ -1,0 +1,36 @@
+# Android build and test
+
+Word Connect is packaged for Android with Capacitor. The web app remains the source of truth; Android loads the locally bundled Vite build from `dist/` (it does not depend on the Cloudflare site being online).
+
+## Build a debug APK locally
+
+Requirements: Node.js 24+, Android Studio with Android SDK, and a Java 21 toolchain. Capacitor 9 requires Node.js 24+ and Android Studio 2026.1.4+.
+
+```bash
+npm install
+npm run android:debug
+```
+
+APK output: `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+Install on a connected Android device:
+
+```bash
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+## Validation sequence
+
+1. Confirm the app installs, opens, and returns to the home screen after relaunch.
+2. Test campaign, daily challenge, computer mode, pass-and-play, friend-link flow, settings, store, bonus words, hints, shuffle, and restart.
+3. Test touch letter selection, audio, app background/resume, Android back navigation, and network-offline launch.
+4. Check small and large screens, portrait orientation, safe areas, and keyboard/system-bar overlap.
+5. Fix and retest all issues before preparing a release build.
+
+## Signed AAB (after APK acceptance)
+
+Do not commit a keystore or passwords. Configure the release keystore and credentials as protected CI secrets only after the debug APK passes device testing. Then generate a signed release AAB and retain a secure backup of the keystore; future updates must use the same signing identity.
+
+## Ads
+
+No ad SDK, ad unit IDs, or live ads are included in this initial Android wrapper. Ads will be added in a separate change after APK validation, using Google test ad units during development and production IDs only for release.
