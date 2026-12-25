@@ -75,7 +75,16 @@ jobs:
           target: google_apis
           arch: x86_64
           script: >-
-            adb logcat -c && adb install -r android/app/build/outputs/apk/debug/app-debug.apk && adb shell monkey -p com.blissinnovation.wordconnect 1 && sleep 10 && adb shell pidof com.blissinnovation.wordconnect && adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | grep -q "com.blissinnovation.wordconnect" && ! adb logcat -d -t 3000 -s AndroidRuntime:E ActivityManager:E DEBUG:E chromium:E Capacitor/Console:E | grep -E "FATAL EXCEPTION|Process: com.blissinnovation.wordconnect|Fatal signal|ANR in com.blissinnovation.wordconnect"
+            set -e;
+            adb logcat -c;
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk;
+            adb shell monkey -p com.blissinnovation.wordconnect 1;
+            sleep 10;
+            APP_PID=$(adb shell pidof com.blissinnovation.wordconnect | tr -d '\\r');
+            if [ -z "$APP_PID" ]; then adb logcat -d -t 3000 -s AndroidRuntime:E ActivityManager:E DEBUG:E chromium:E Capacitor/Console:E; exit 1; fi;
+            if ! adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | grep -q "com.blissinnovation.wordconnect"; then adb logcat -d -t 3000 -s AndroidRuntime:E ActivityManager:E DEBUG:E chromium:E Capacitor/Console:E; exit 1; fi;
+            if adb logcat -d --pid="$APP_PID" -t 3000 | grep -E "FATAL EXCEPTION|Fatal signal"; then echo "App process crash detected"; exit 1; fi;
+            if adb logcat -d -t 3000 -s ActivityManager:E | grep -F "ANR in com.blissinnovation.wordconnect"; then echo "App ANR detected"; exit 1; fi
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
