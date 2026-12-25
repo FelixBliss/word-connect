@@ -31,6 +31,7 @@ import com.unity3d.services.banners.UnityBannerSize;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @CapacitorPlugin(name = "UnityAdsBridge")
 public class UnityAdsBridgePlugin extends Plugin {
@@ -164,14 +165,14 @@ public class UnityAdsBridgePlugin extends Plugin {
                     call.resolve(adResult(false, false, "activity-unavailable"));
                     return;
                 }
-                final boolean[] rewardEarned = { false };
+                final AtomicBoolean rewardEarned = new AtomicBoolean(false);
                 activity.runOnUiThread(() -> ad.show(activity, new ShowConfiguration.Builder().build(), new RewardedShowListener() {
                     @Override public void onStarted(RewardedAd shownAd) { }
                     @Override public void onClicked(RewardedAd shownAd) { }
-                    @Override public void onRewarded(RewardedAd shownAd) { rewardEarned[0] = true; }
+                    @Override public void onRewarded(RewardedAd shownAd) { rewardEarned.set(true); }
                     @Override public void onCompleted(RewardedAd shownAd, ShowFinishState state) {
                         adInProgress = false;
-                        call.resolve(adResult(true, rewardEarned[0], state.name()));
+                        call.resolve(adResult(true, rewardEarned.get(), state.name()));
                     }
                     @Override public void onFailed(RewardedAd shownAd, UnityAdsError showError) {
                         adInProgress = false;
