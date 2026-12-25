@@ -14,11 +14,16 @@
     "pretest:watch": "node scripts/build-lexicon.mjs && node scripts/build-definitions.mjs",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "refresh:vocabulary": "node scripts/build-lexicon.mjs --force && node scripts/build-definitions.mjs --force"
+    "refresh:vocabulary": "node scripts/build-lexicon.mjs --force && node scripts/build-definitions.mjs --force",
+    "android:sync": "npm run build && cap sync android",
+    "android:open": "cap open android",
+    "android:debug": "npm run build && cap sync android && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
@@ -28,6 +33,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "typescript": "^5.7.2",
     "vite": "^8.4.1",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.11",
+    "@capacitor/cli": "^9.0.0"
   }
 }
