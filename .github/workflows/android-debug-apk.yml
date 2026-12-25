@@ -20,6 +20,8 @@ on:
       - "package.json"
       - "package-lock.json"
       - "capacitor.config.ts"
+      - "assets/**"
+      - "scripts/configure-android-release.mjs"
       - ".github/workflows/android-debug-apk.yml"
 
 jobs:
@@ -36,7 +38,9 @@ jobs:
           java-version: "21"
       - uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools,platforms;android-37,build-tools;37.0.0
+          packages: ''
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0" "emulator"
       - name: Install JavaScript dependencies
         run: npm install
       - name: Run web build and unit tests
