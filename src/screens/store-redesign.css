@@ -22,8 +22,8 @@
 .cosmic-store-header{display:flex;align-items:center;gap:14px;margin:0 0 2px;min-height:48px}
 .cosmic-store-header h2{margin:0;font-size:30px;font-weight:900;letter-spacing:.02em;text-shadow:0 3px 0 #2a1150}
 .cosmic-store-back{width:42px;height:42px;flex:none;padding:0;display:grid;place-items:center;border:2px solid #ffb3c9;border-radius:50%;background:radial-gradient(circle at 50% 30%,#ff6a8a,#c71f5c);box-shadow:0 3px 0 #6b0f33;color:#fff}
-.cosmic-wallet{display:flex;gap:8px;width:100%}
-.cosmic-wallet-pill{flex:1;min-width:0;height:42px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(180deg,#7a3fc4,#4d2294);border:1px solid #ffffff40;font-weight:900;font-size:16px;box-shadow:0 3px 0 #2a1150}
+.cosmic-wallet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;justify-items:stretch;gap:8px;width:100%;max-width:100%;margin-inline:auto;flex:none;flex-wrap:nowrap}
+.cosmic-wallet-pill{display:flex;flex:0 0 auto;align-items:center;justify-content:center;gap:6px;width:100%;min-width:0;height:42px;padding:0 5px;box-sizing:border-box;white-space:nowrap;border-radius:999px;background:linear-gradient(180deg,#7a3fc4,#4d2294);border:1px solid #ffffff40;font-weight:900;font-size:16px;box-shadow:0 3px 0 #2a1150}
 .cosmic-wallet-pill svg{flex:none}
 .cosmic-wallet-pill strong{font-variant-numeric:tabular-nums}
 .cosmic-store-card{position:relative;min-width:0;border-radius:20px;padding:14px;box-sizing:border-box;background:linear-gradient(180deg,#6a34ae,#43207f);border:2px solid #f7c96a;box-shadow:0 6px 0 #22103f,0 10px 20px #00000059}
@@ -87,8 +87,10 @@
 @media(max-width:360px){
  .cosmic-store{padding-left:12px;padding-right:12px}
  .cosmic-store-header h2{font-size:27px}
- .cosmic-wallet-pill{gap:3px;font-size:14px}
+ .cosmic-wallet{gap:6px}
+ .cosmic-wallet-pill{gap:3px;padding:0 3px;font-size:13px}
  .cosmic-wallet-pill svg{width:20px;height:20px}
+ .cosmic-wallet-pill strong{font-size:inherit}
  .cosmic-store-card{padding:11px}
  .login-days{gap:4px}
  .login-day b{font-size:9px}.login-day span{font-size:12px}
