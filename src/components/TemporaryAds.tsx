@@ -1,163 +1,98 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { hideUnityBanner, isUnityAdsAvailable, showUnityBanner, showUnityRewarded } from "../ads/unityAds";
 import "./temporary-ads.css";
 
-type HouseCampaign = {
-  eyebrow: string;
-  title: string;
-  description: string;
-  action: string;
-  mark: string;
-};
-
-const CAMPAIGNS: HouseCampaign[] = [
-  {
-    eyebrow: "WORD CONNECT · DAILY",
-    title: "A fresh word challenge awaits.",
-    description: "Keep your streak alive with a new puzzle every day.",
-    action: "DISCOVER",
-    mark: "✦",
-  },
-  {
-    eyebrow: "WORD CONNECT · STORE",
-    title: "Make your cosmic style yours.",
-    description: "Explore themes, boosters and rewards in the Store.",
-    action: "EXPLORE",
-    mark: "★",
-  },
-];
-
-export function HouseBanner({ placement, onAction }: { placement: "home" | "store"; onAction: () => void }) {
-  const campaign = CAMPAIGNS[placement === "home" ? 0 : 1];
-  return (
-    <aside className={"house-banner house-banner-" + placement} aria-label="Word Connect promotion">
-      <span className="house-ad-label">WORD CONNECT SPOTLIGHT</span>
-      <span className="house-banner-mark" aria-hidden="true">{campaign.mark}</span>
-      <div className="house-banner-copy">
-        <strong>{campaign.title}</strong>
-        <small>{campaign.description}</small>
-      </div>
-      <button type="button" onClick={onAction}>{campaign.action}<span aria-hidden="true"> →</span></button>
-    </aside>
-  );
-}
-
-export function HouseInterstitial({ onClose, onAction }: { onClose: () => void; onAction: () => void }) {
-  return (
-    <div className="house-ad-backdrop" role="presentation">
-      <section className="house-interstitial" role="dialog" aria-modal="true" aria-labelledby="house-interstitial-title">
-        <span className="house-ad-label">WORD CONNECT SPOTLIGHT · PROMOTION</span>
-        <button type="button" className="house-ad-close" aria-label="Close promotion" onClick={onClose}>×</button>
-        <div className="house-interstitial-art" aria-hidden="true"><span>W</span><i>✦</i><b>✧</b></div>
-        <p className="house-ad-eyebrow">TAKE A QUICK BREAK</p>
-        <h2 id="house-interstitial-title">Your next word adventure is ready.</h2>
-        <p>Try the Daily Challenge for a fresh puzzle and another chance to build your streak.</p>
-        <button type="button" className="house-ad-primary" onClick={onAction}>OPEN DAILY CHALLENGE</button>
-        <button type="button" className="house-ad-skip" onClick={onClose}>Continue to the game</button>
-      </section>
-    </div>
-  );
-}
-
-export function HouseRewardedAd({ available, onComplete }: { available: boolean; onComplete: () => void }) {
-  const [open, setOpen] = useState(false);
-  const [seconds, setSeconds] = useState(10);
-  const [completed, setCompleted] = useState(false);
-
-  // A rewarded spotlight is a true full-screen modal: the app behind it is inert
-  // and cannot scroll or receive pointer/keyboard interaction while it runs.
+/** Native Unity banner. The Android bridge reserves its 50dp footer so it never covers game controls. */
+export function HouseBanner({ placement }: { placement: "home" | "arena" }) {
   useEffect(() => {
-    if (!open) return;
-    const appRoot = document.getElementById("root");
-    const previousOverflow = document.body.style.overflow;
-    const previousInert = appRoot?.inert ?? false;
-    document.body.style.overflow = "hidden";
-    if (appRoot) appRoot.inert = true;
+    if (!isUnityAdsAvailable()) return;
+    let active = true;
+    void showUnityBanner().catch(() => undefined);
     return () => {
-      document.body.style.overflow = previousOverflow;
-      if (appRoot) appRoot.inert = previousInert;
+      active = false;
+      if (active) void hideUnityBanner().catch(() => undefined);
+      else void hideUnityBanner().catch(() => undefined);
     };
-  }, [open]);
+  }, [placement]);
 
-  useEffect(() => {
-    if (!open || seconds <= 0 || completed) return;
-    const timer = window.setTimeout(() => setSeconds((value) => Math.max(0, value - 1)), 1000);
-    return () => window.clearTimeout(timer);
-  }, [open, completed, seconds]);
+  if (!isUnityAdsAvailable()) return null;
+  return <div className={"unity-banner-slot unity-banner-" + placement} aria-label="Advertisement" />;
+}
 
-  useEffect(() => {
-    if (!open || seconds !== 0 || completed) return;
-    setCompleted(true);
-    onComplete();
-    // The spotlight ends with its timer. It does not leave a success panel or
-    // Store controls exposed beneath it; the Store returns only after dismissal.
-    setOpen(false);
-  }, [open, seconds, completed, onComplete]);
+/** Store offer: the coin reward is granted only after Unity confirms a completed rewarded video. */
+export function HouseRewardedAd({ available, onComplete }: { available: boolean; onComplete: () => void }) {
+  const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState("");
 
-  if (!open) {
-    return (
-      <article className="house-reward-card">
-        <div className="house-reward-icon" aria-hidden="true">◉</div>
-        <div className="house-reward-copy">
-          <span className="house-ad-label">OPTIONAL REWARD</span>
-          <strong>Earn 500 bonus coins</strong>
-          <small>{available ? "View a short Word Connect spotlight to collect coins." : "You've reached this week's spotlight reward limit."}</small>
-        </div>
-        <button type="button" disabled={!available} onClick={() => { setSeconds(10); setCompleted(false); setOpen(true); }}>VIEW</button>
-      </article>
-    );
-  }
+  if (!isUnityAdsAvailable()) return null;
+
+  const watch = async () => {
+    if (loading || !available) return;
+    setLoading(true);
+    setNotice("");
+    try {
+      const completed = await showUnityRewarded();
+      if (completed) onComplete();
+      else setNotice("No completed ad. You have not received a reward.");
+    } catch {
+      setNotice("Ad unavailable right now. Please try again later.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <article className="house-reward-card">
+      <div className="house-reward-icon" aria-hidden="true">◉</div>
+      <div className="house-reward-copy">
+        <span className="house-ad-label">OPTIONAL REWARDED AD</span>
+        <strong>Earn 500 bonus coins</strong>
+        <small>{available ? "Watch a video to completion and collect coins." : "You have reached this week's reward limit."}</small>
+        {notice && <small role="status">{notice}</small>}
+      </div>
+      <button type="button" disabled={!available || loading} onClick={() => void watch()}>
+        {loading ? "LOADING…" : "WATCH"}
+      </button>
+    </article>
+  );
+}
+
+/** Full-screen opt-in rewarded flow used for recovery and one-use gameplay actions. */
+export function HouseRecoveryAd({ onComplete, onCancel }: { onComplete: () => void; onCancel: () => void }) {
+  const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  const watch = async () => {
+    if (loading) return;
+    setLoading(true);
+    setNotice("");
+    try {
+      const completed = await showUnityRewarded();
+      if (completed) onComplete();
+      else setNotice("The ad was not completed. No reward was granted.");
+    } catch {
+      setNotice("Ad unavailable right now. Please try again later.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return createPortal(
     <div className="house-ad-backdrop house-ad-fullscreen" role="presentation">
-      <section className="house-reward-modal" role="dialog" aria-modal="true" aria-labelledby="house-reward-title">
-        <span className="house-ad-label">WORD CONNECT SPOTLIGHT</span>
+      <section className="house-reward-modal" role="dialog" aria-modal="true" aria-labelledby="unity-reward-title">
+        <span className="house-ad-label">OPTIONAL UNITY REWARDED AD</span>
         <div className="house-reward-art" aria-hidden="true"><span>CONNECT</span><i>✦</i></div>
-        <p className="house-ad-eyebrow">A LITTLE MORE COSMOS</p>
-        <h2 id="house-reward-title">Keep your word streak shining.</h2>
-        <p>Explore a new puzzle every day, discover words and collect rewards as you play.</p>
-        <div className="house-reward-progress" role="status" aria-live="off">
-          <span style={{ width: ((10 - seconds) * 10) + "%" }} />
-          <small>Spotlight ends in {seconds}s</small>
-        </div>
+        <p className="house-ad-eyebrow">YOUR CHOICE</p>
+        <h2 id="unity-reward-title">Watch an ad to continue?</h2>
+        <p>Your reward is granted only after Unity confirms that the video was completed.</p>
+        {notice && <p role="status">{notice}</p>}
+        <button type="button" className="house-ad-primary" disabled={loading} onClick={() => void watch()}>
+          {loading ? "LOADING AD…" : "WATCH REWARDED AD"}
+        </button>
+        <button type="button" className="house-ad-skip" disabled={loading} onClick={onCancel}>CANCEL</button>
       </section>
     </div>,
     document.body,
-  );
-}
-
-/** Temporary local rewarded-ad preview used by the Game Over recovery flow. */
-export function HouseRecoveryAd({ onComplete, onCancel }: { onComplete: () => void; onCancel: () => void }) {
-  const [seconds, setSeconds] = useState(10);
-  const [completed, setCompleted] = useState(false);
-
-  useEffect(() => {
-    if (seconds <= 0 || completed) return;
-    const timer = window.setTimeout(() => setSeconds((value) => Math.max(0, value - 1)), 1000);
-    return () => window.clearTimeout(timer);
-  }, [seconds, completed]);
-
-  useEffect(() => {
-    if (seconds !== 0 || completed) return;
-    setCompleted(true);
-    onComplete();
-  }, [seconds, completed, onComplete]);
-
-  return (
-    <div className="house-ad-backdrop" role="presentation">
-      <section className="house-reward-modal" role="dialog" aria-modal="true" aria-labelledby="house-recovery-title">
-        <span className="house-ad-label">WORD CONNECT · TEST REWARDED AD</span>
-        <button type="button" className="house-ad-close" aria-label="Close promotion" onClick={onCancel}>×</button>
-        <div className="house-reward-art" aria-hidden="true"><span>CONNECT</span><i>✦</i></div>
-        <p className="house-ad-eyebrow">OPTIONAL RECOVERY</p>
-        <h2 id="house-recovery-title">Keep your progress.</h2>
-        <p>Complete this short test spotlight to recover without spending coins.</p>
-        <div className="house-reward-progress" role="status">
-          <span style={{ width: ((10 - seconds) * 10) + "%" }} />
-          <small>{seconds > 0 ? "Recovery unlocks in " + seconds + "s" : "Completing…"}</small>
-        </div>
-        <button type="button" className="house-ad-skip" onClick={onCancel}>CLOSE · NO RECOVERY</button>
-      </section>
-    </div>
   );
 }
