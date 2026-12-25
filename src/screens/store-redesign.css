@@ -23,9 +23,9 @@
 .cosmic-store-header h2{margin:0;font-size:30px;font-weight:900;letter-spacing:.02em;text-shadow:0 3px 0 #2a1150}
 .cosmic-store-back{width:42px;height:42px;flex:none;padding:0;display:grid;place-items:center;border:2px solid #ffb3c9;border-radius:50%;background:radial-gradient(circle at 50% 30%,#ff6a8a,#c71f5c);box-shadow:0 3px 0 #6b0f33;color:#fff}
 .cosmic-wallet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;justify-items:stretch;gap:8px;width:100%;max-width:100%;margin-inline:auto;flex:none;flex-wrap:nowrap}
-.cosmic-wallet-pill{display:flex;flex:0 0 auto;align-items:center;justify-content:center;gap:6px;width:100%;min-width:0;height:42px;padding:0 5px;box-sizing:border-box;white-space:nowrap;border-radius:999px;background:linear-gradient(180deg,#7a3fc4,#4d2294);border:1px solid #ffffff40;font-weight:900;font-size:16px;box-shadow:0 3px 0 #2a1150}
-.cosmic-wallet-pill svg{flex:none}
-.cosmic-wallet-pill strong{font-variant-numeric:tabular-nums}
+.cosmic-wallet-pill{display:flex;flex:0 0 auto;align-items:center;justify-content:center;gap:6px;width:100%;min-width:0;height:42px;padding:0 5px;box-sizing:border-box;white-space:nowrap;border-radius:999px;background:linear-gradient(180deg,#7a3fc4,#4d2294);border:1px solid #ffffff40;font-weight:900;font-size:16px;line-height:1;box-shadow:0 3px 0 #2a1150}
+.cosmic-wallet-pill svg{display:block;flex:none;align-self:center;vertical-align:middle}
+.cosmic-wallet-pill strong{display:flex;align-items:center;justify-content:center;margin:0;padding:0;line-height:1;font-variant-numeric:tabular-nums}
 .cosmic-store-card{position:relative;min-width:0;border-radius:20px;padding:14px;box-sizing:border-box;background:linear-gradient(180deg,#6a34ae,#43207f);border:2px solid #f7c96a;box-shadow:0 6px 0 #22103f,0 10px 20px #00000059}
 .cosmic-store-card.alt{background:linear-gradient(180deg,#3d2f94,#2a2072);border-color:#8f7bff}
 .daily-card{margin-top:2px}
@@ -99,3 +99,7 @@
  .cosmic-store .house-reward-card button{padding:0 11px;font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){.cosmic-progress i{transition:none}}
+
+/* Rewarded spotlight is a blocking, full-screen layer until the timer completes. */
+.cosmic-store .house-ad-backdrop{z-index:9999;position:fixed;inset:0;width:100vw;height:100dvh;min-height:100%;padding:20px;box-sizing:border-box;background:#050817;overscroll-behavior:contain;touch-action:none}
+.cosmic-store .house-reward-modal{max-height:calc(100dvh - 40px);overflow-y:auto;}
