@@ -406,24 +406,8 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   };
   const leaveGame = () => { if (!game.completed && (config.mode === "campaign" || config.mode === "daily" || config.mode === "timer")) onAbandon(); goHome(); };
 
-  useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
-    let listener: PluginListenerHandle | undefined;
-    let disposed = false;
-    void CapacitorApp.addListener("backButton", () => {
-      if (creditAdOpen) { setCreditAdOpen(false); setPendingCreditAction(null); return; }
-      if (pendingCreditAction) { setPendingCreditAction(null); return; }
-      if (recoveryAdOpen) { setRecoveryAdOpen(false); return; }
-      if (meaningOpen) { setMeaningOpen(false); return; }
-      if (bonusOpen) { setBonusOpen(false); return; }
-      if (settingsOpen) { setSettingsOpen(false); return; }
-      leaveGame();
-    }).then((handle) => {
-      if (disposed) void handle.remove();
-      else listener = handle;
-    });
-    return () => { disposed = true; void listener?.remove(); };
-  }, [creditAdOpen, pendingCreditAction, recoveryAdOpen, meaningOpen, bonusOpen, settingsOpen, leaveGame]);
+  const leaveGameRef = useRef(leaveGame);
+  leaveGameRef.current = leaveGame;
   // Timer mode: 15 seconds per required word, and the clock stops when the puzzle is complete or lost.
   const timerTotal = config.mode === "timer" ? (initialTimerSeconds ?? timeBudget(puzzle.requiredWords.length)) : 0;
   const [timeLeft, setTimeLeft] = useState(timerTotal);
@@ -706,6 +690,27 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [meaningOpen, setMeaningOpen] = useState(false);
   const [bonusOpen, setBonusOpen] = useState(false);
+  const androidBackStateRef = useRef({ creditAdOpen, pendingCreditAction, recoveryAdOpen, meaningOpen, bonusOpen, settingsOpen });
+  androidBackStateRef.current = { creditAdOpen, pendingCreditAction, recoveryAdOpen, meaningOpen, bonusOpen, settingsOpen };
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let listener: PluginListenerHandle | undefined;
+    let disposed = false;
+    void CapacitorApp.addListener("backButton", () => {
+      const state = androidBackStateRef.current;
+      if (state.creditAdOpen) { setCreditAdOpen(false); setPendingCreditAction(null); return; }
+      if (state.pendingCreditAction) { setPendingCreditAction(null); return; }
+      if (state.recoveryAdOpen) { setRecoveryAdOpen(false); return; }
+      if (state.meaningOpen) { setMeaningOpen(false); return; }
+      if (state.bonusOpen) { setBonusOpen(false); return; }
+      if (state.settingsOpen) { setSettingsOpen(false); return; }
+      leaveGameRef.current();
+    }).then((handle) => {
+      if (disposed) void handle.remove();
+      else listener = handle;
+    });
+    return () => { disposed = true; void listener?.remove(); };
+  }, []);
   const wheelRef = useRef<HTMLDivElement>(null);
   const [computerPath, setComputerPath] = useState<string[]>([]);
   const activePointerId = useRef<number | null>(null);
