@@ -69,7 +69,7 @@ for (const permission of requiredPermissions) {
 }
 const microphoneFeature = '<uses-feature android:name="android.hardware.microphone" android:required="false" />';
 if (!manifest.includes('android:name="android.hardware.microphone"')) {
-  manifest = manifest.replace(/(<application\\b)/, microphoneFeature + "\\n    $1");
+  manifest = manifest.replace(/(<application\b)/, microphoneFeature + "\n    $1");
 }
 await writeFile(manifestPath, manifest);
 
