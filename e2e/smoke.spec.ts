@@ -917,10 +917,12 @@ test("Friend Link host creates named invitations with all match settings", async
   await page.getByRole("button", { name: "CREATE INVITATION" }).click();
   await page.getByLabel("Invitation entry name").fill("Family");
   await page.getByLabel("Your player name").fill("Host");
-  const hostTimer = page.getByRole("radiogroup", { name: "Your turn length" });
-  await hostTimer.getByRole("radio", { name: /15 seconds/ }).click();
-  const guestTimer = page.getByRole("radiogroup", { name: "Guest turn length" });
-  await guestTimer.getByRole("radio", { name: /10 seconds/ }).click();
+  const sharedTimer = page.getByRole("radiogroup", { name: "Turn length" });
+  await expect(sharedTimer.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
+  await sharedTimer.getByRole("radio", { name: /15 seconds/ }).click();
+  await expect(sharedTimer.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("radiogroup", { name: "Your turn length" })).toHaveCount(0);
+  await expect(page.getByRole("radiogroup", { name: "Guest turn length" })).toHaveCount(0);
   await expect(page.getByRole("radiogroup", { name: "Required words" })).toBeVisible();
   await expect(page.getByRole("button", { name: "CREATE INVITATION" })).toBeEnabled();
 });
@@ -1002,8 +1004,11 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await host.getByRole("button", { name: "CREATE INVITATION" }).click();
     await host.getByLabel("Invitation entry name").fill("Family");
     await host.getByLabel("Your player name").fill("Host");
-    await host.getByRole("radiogroup", { name: "Your turn length" }).getByRole("radio", { name: /15 seconds/ }).click();
-    await host.getByRole("radiogroup", { name: "Guest turn length" }).getByRole("radio", { name: /15 seconds/ }).click();
+    const sharedTimer = host.getByRole("radiogroup", { name: "Turn length" });
+    await sharedTimer.getByRole("radio", { name: /15 seconds/ }).click();
+    await expect(sharedTimer.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
+    await expect(host.getByRole("radiogroup", { name: "Your turn length" })).toHaveCount(0);
+    await expect(host.getByRole("radiogroup", { name: "Guest turn length" })).toHaveCount(0);
     await host.getByRole("button", { name: "CREATE INVITATION" }).click();
 
     const invitationRow = host.locator(".link-invitation").filter({ hasText: "Family" });
@@ -1031,6 +1036,7 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await expect(guest.locator(".game-layout")).toBeVisible({ timeout: 45000 });
     await expect(host.locator(".battle-turn")).toContainText(/HOST · 15s/);
     await expect(guest.locator(".battle-turn")).toContainText(/HOST · 15s/);
+    await expect(host.locator(".battle-turn")).toHaveText(await guest.locator(".battle-turn").innerText());
     await completeMatch();
 
     const firstPuzzle = await host.locator(".game-layout").getAttribute("data-puzzle-id");
