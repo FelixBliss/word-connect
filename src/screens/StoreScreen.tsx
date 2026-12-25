@@ -83,10 +83,16 @@ export function StoreScreen({
         <h2 id="store-title">Store</h2>
       </header>
 
-      <section className="cosmic-wallet store-wallet" aria-label={`${economy.coins} coins, ${economy.unclaimedStars} stars and ${credits} credits`}>
+      <section className="cosmic-wallet store-wallet" aria-label={`${credits} credits, ${economy.coins} coins and ${economy.unclaimedStars} stars`}>
+        <div className="cosmic-wallet-pill"><GemMark/><strong>{credits.toLocaleString()}</strong></div>
         <div className="cosmic-wallet-pill"><CoinMark/><strong>{economy.coins.toLocaleString()}</strong></div>
         <div className="cosmic-wallet-pill"><StarMark/><strong>{economy.unclaimedStars.toLocaleString()}</strong></div>
-        <div className="cosmic-wallet-pill"><GemMark/><strong>{credits.toLocaleString()}</strong></div>
+      </section>
+
+      <section className="cosmic-store-card ad-reward-wrap">
+        <div className="ad-reward-symbol"><CoinMark size={38}/></div>
+        <div className="ad-reward-copy"><strong>Earn 500 coins</strong><small>Watch a short spotlight.</small></div>
+        <HouseRewardedAd available={rewardedAdsAvailable} onComplete={onClaimRewardedAd}/>
       </section>
 
       <section className="cosmic-store-card daily-card">
@@ -104,12 +110,6 @@ export function StoreScreen({
         <button type="button" className="cosmic-green full" aria-label={dailyClaimed ? "COLLECTED" : "COLLECT"} disabled={dailyClaimed} onClick={() => resultMessage(onClaimDailyLogin(), `+${dailyAmount} coins collected`)}>
           {dailyClaimed ? "Collected" : `Collect ${dailyAmount}`} <CoinMark size={20}/>
         </button>
-      </section>
-
-      <section className="cosmic-store-card ad-reward-wrap">
-        <div className="ad-reward-symbol"><CoinMark size={38}/></div>
-        <div className="ad-reward-copy"><strong>Earn 500 coins</strong><small>Watch a short spotlight.</small></div>
-        <HouseRewardedAd available={rewardedAdsAvailable} onComplete={onClaimRewardedAd}/>
       </section>
 
       <div className="cosmic-section-title"><h3>Boosters</h3></div>
