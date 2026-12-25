@@ -456,15 +456,15 @@ test("alternates one answer per turn in computer battle while friend mode stays 
   await expect(computer).toBeEnabled();
   await computer.click();
 
-  await expect(page.getByRole("heading", { name: "Choose your opponent" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Choose settings" })).toBeVisible();
   const difficultyChoices = page.getByRole("radio", { name: /^(easy|medium|hard)/i });
   await expect(difficultyChoices).toHaveCount(3);
   await expect(page.getByRole("radio", { name: /^easy/i })).toHaveAttribute("aria-checked", "true");
   const computerTimers = page.getByRole("radiogroup", { name: "Turn length" }).getByRole("radio");
   await expect(computerTimers).toHaveCount(2);
-  await expect(computerTimers.nth(0)).toContainText("10 seconds");
+  await expect(computerTimers.nth(0)).toContainText("10s");
   await expect(computerTimers.nth(0)).toHaveAttribute("aria-checked", "true");
-  await expect(computerTimers.nth(1)).toContainText("15 seconds");
+  await expect(computerTimers.nth(1)).toContainText("15s");
 
   await page.getByRole("button", { name: "START MATCH" }).click();
 
@@ -540,7 +540,7 @@ test("Mercury level 20 uses the same four-tile, four-answer puzzle in Solo and T
   await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", "Time left 1:00");
 });
 
-test("campaign Game Over charges 250 coins once and supports completed ad recovery on replay", async ({ page }) => {
+test("campaign Game Over charges coin recovery once and keeps rewarded ads Android-only", async ({ page }) => {
   test.setTimeout(90000);
   await page.addInitScript(() => {
     localStorage.setItem("word-connect-economy-v1", JSON.stringify({
@@ -598,10 +598,11 @@ test("campaign Game Over charges 250 coins once and supports completed ad recove
   await expect(gameOver).toContainText("all 2 mistakes");
   await expect(gameOver.getByRole("button", { name: "RECOVER · 250 COINS" })).toBeEnabled();
   await gameOver.getByRole("button", { name: "WATCH REWARD AD" }).click();
-  const recoveryAd = page.getByRole("dialog", { name: "Keep your progress." });
+  const recoveryAd = page.getByRole("dialog", { name: "Watch an ad to continue?" });
   await expect(recoveryAd).toBeVisible();
-  await expect.poll(() => page.locator(".house-ad-backdrop").evaluate((element) => getComputedStyle(element).zIndex)).toBe("1300");
-  await recoveryAd.getByRole("button", { name: "CLOSE · NO RECOVERY" }).click();
+  await expect(recoveryAd).toContainText("Rewarded ads are available in the Android app.");
+  await expect(recoveryAd.getByRole("button", { name: "ANDROID APP ONLY" })).toBeDisabled();
+  await recoveryAd.getByRole("button", { name: "CANCEL" }).click();
   await expect(recoveryAd).toHaveCount(0);
   await expect(gameOver).toBeVisible();
   const before = await page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins);
@@ -624,8 +625,10 @@ test("campaign Game Over charges 250 coins once and supports completed ad recove
   await repeatUntilGameOver();
   const beforeAd = await page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins);
   await gameOver.getByRole("button", { name: "WATCH REWARD AD" }).click();
-  await expect(page.getByRole("dialog", { name: "Keep your progress." })).toBeVisible();
-  await expect(gameOver).toHaveCount(0, { timeout: 15000 });
+  const replayAd = page.getByRole("dialog", { name: "Watch an ad to continue?" });
+  await expect(replayAd).toBeVisible();
+  await replayAd.getByRole("button", { name: "CANCEL" }).click();
+  await expect(gameOver).toBeVisible();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins)).toBe(beforeAd);
 });
 
@@ -726,7 +729,7 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
   await openModes(page);
   await page.getByRole("button", { name: /^Play with Friend/ }).click();
   await page.getByRole("radiogroup", { name: "Turn length" })
-    .getByRole("radio", { name: /15 seconds/ }).click();
+    .getByRole("radio", { name: "15s" }).click();
   await page.getByRole("button", { name: "START MATCH" }).click();
   await expect(page.locator(".arena-title")).toHaveText("PASS & PLAY");
   await expect(handoff).toBeVisible();
@@ -1121,6 +1124,9 @@ test("requested campaign levels keep readable crossword grids and separate only 
   test.setTimeout(360000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  // Unlock the full campaign only in this isolated test browser so the layout
+  // test can inspect levels 27–80 without changing production progression.
+  await seedCampaignLevel(page, 80);
   const levels = Array.from({ length: 54 }, (_, index) => index + 27);
   let levelsWithIntersections = 0;
   let levelsUsingSeparateRows = 0;
@@ -1132,7 +1138,7 @@ test("requested campaign levels keep readable crossword grids and separate only 
       // requested level there instead of reopening the home/mode flow each time.
       await page.getByRole("button", { name: /back to home/i }).click();
       await expect(page.getByRole("heading", { name: "Choose your planet" })).toBeVisible();
-      await page.getByRole("button", { name: new RegExp("^Level " + level + ", unlocked for testing$", "i") }).click();
+      await page.getByRole("button", { name: new RegExp("^Level " + level + ",", "i") }).click();
     }
     const stage = page.locator(".crossword-stage");
     await expect(page.locator(".game-layout")).toHaveAttribute("data-campaign-level", String(level));
