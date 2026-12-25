@@ -3,7 +3,7 @@
 ## Native build baseline
 
 - Application ID: `com.blissinnovation.wordconnect` (must remain unchanged after publication).
-- Capacitor 9; Android minimum SDK 26; compile/target SDK 36.
+- Capacitor 9; Android minimum SDK 26; compile/target SDK 37.
 - Release-only R8 code shrinking and obfuscation: `minifyEnabled true`.
 - Release-only resource shrinking: `shrinkResources true`.
 - Optimized R8 resource shrinking: `android.r8.optimizedResourceShrinking=true`.
@@ -24,7 +24,7 @@ These items require Play Console or a published privacy-policy endpoint and cann
 3. Confirm the declared target audience and age rating match the actual game and ad content.
 4. Provide accurate store listing screenshots, icon, title, developer identity and support contact.
 5. Upload a signed AAB with Play App Signing configured; retain the signing key securely.
-6. Complete Play pre-launch report and test on physical devices, including Android 16 edge-to-edge and predictive-back behavior.
+6. Complete Play pre-launch report and test on physical devices, including Android 17 edge-to-edge and predictive-back behavior.
 
 ## Feature-specific Android tests
 
