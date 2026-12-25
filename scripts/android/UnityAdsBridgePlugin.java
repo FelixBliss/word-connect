@@ -17,6 +17,7 @@ import com.unity3d.ads.IUnityAdsLoadListener;
 import com.unity3d.ads.IUnityAdsShowListener;
 import com.unity3d.ads.UnityAds;
 import com.unity3d.ads.UnityAdsShowOptions;
+import com.unity3d.ads.UnityAdsLoadOptions;
 import com.unity3d.services.banners.BannerErrorInfo;
 import com.unity3d.services.banners.BannerView;
 import com.unity3d.services.banners.UnityBannerSize;
@@ -90,7 +91,7 @@ public class UnityAdsBridgePlugin extends Plugin {
             return;
         }
         adInProgress = true;
-        UnityAds.load(INTERSTITIAL_ID, new IUnityAdsLoadListener() {
+        UnityAds.load(INTERSTITIAL_ID, new UnityAdsLoadOptions(), new IUnityAdsLoadListener() {
             @Override
             public void onUnityAdsAdLoaded(String placementId) {
                 Activity activity = getActivity();
@@ -133,7 +134,7 @@ public class UnityAdsBridgePlugin extends Plugin {
             return;
         }
         adInProgress = true;
-        UnityAds.load(REWARDED_ID, new IUnityAdsLoadListener() {
+        UnityAds.load(REWARDED_ID, new UnityAdsLoadOptions(), new IUnityAdsLoadListener() {
             @Override
             public void onUnityAdsAdLoaded(String placementId) {
                 Activity activity = getActivity();
@@ -204,6 +205,7 @@ public class UnityAdsBridgePlugin extends Plugin {
                 bannerView.setBackgroundColor(Color.TRANSPARENT);
                 bannerView.setListener(new BannerView.IListener() {
                     @Override public void onBannerLoaded(BannerView view) { }
+                    @Override public void onBannerShown(BannerView view) { }
                     @Override public void onBannerClick(BannerView view) { }
                     @Override public void onBannerLeftApplication(BannerView view) { }
                     @Override public void onBannerFailedToLoad(BannerView view, BannerErrorInfo errorInfo) {
