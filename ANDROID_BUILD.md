@@ -41,7 +41,7 @@ Do not commit a keystore or passwords. Configure the release keystore and creden
 - Game ID: 6257390.
 - Ad units: Interstitial_Android, Rewarded_Android, Banner_android.
 - The Android generation script installs the native SDK and registers the Capacitor bridge before Gradle builds.
-- Debug APKs use Unity test mode (BuildConfig.DEBUG); release builds use the live Unity Ads environment.
+- Debug APKs use Unity test mode based on Android's debuggable application flag; release builds use the live Unity Ads environment.
 - Interstitials are shown only after completed rounds, at the existing frequency/cooldown threshold, and never during an active round or Friend/Link match.
 - Rewarded ads require an explicit tap. The app grants coins, a recovery, or an action only after Unity reports COMPLETED; skipped, failed, or unavailable ads grant nothing.
 - The banner appears on the home screen and in the game-arena footer. The Android bridge reserves 50dp at the bottom of the WebView so it does not cover game controls.
