@@ -182,7 +182,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
               const names: [string, string] = state
                 ? [state.players[0].name, state.players[1].name]
                 : [cleanName(entry.hostName, "Host"), cleanName(hello.name, "Friend")];
-              const turns: FriendTurnSettings = state?.turnSeconds ?? [entry.turnSeconds, entry.turnSeconds];
+              const turns: FriendTurnSettings = [entry.turnSeconds, entry.turnSeconds];
               if (!link.send({ t: "match", puzzle, turnSeconds: turns, names, requiredCount: entry.requiredCount, ...(state ? { state } : {}) })) {
                 throw new Error("The guest connection closed before the match could start.");
               }
@@ -261,7 +261,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
             const names: [string, string] = state
               ? [state.players[0].name, state.players[1].name]
               : [entry.hostName, cleanName(hello.name, "Friend")];
-            const turns: FriendTurnSettings = state?.turnSeconds ?? [entry.turnSeconds, entry.turnSeconds];
+            const turns: FriendTurnSettings = [entry.turnSeconds, entry.turnSeconds];
             if (!link.send({ t: "match", puzzle, turnSeconds: turns, names, requiredCount: entry.requiredCount, ...(state ? { state } : {}) })) {
               throw new Error("The guest connection closed before the match could start.");
             }
