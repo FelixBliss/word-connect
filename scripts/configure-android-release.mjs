@@ -67,6 +67,10 @@ for (const permission of requiredPermissions) {
     manifest = manifest.replace(/(<manifest\b[^>]*>)/, '$1\n    <uses-permission android:name="' + permission + '" />');
   }
 }
+const microphoneFeature = '<uses-feature android:name="android.hardware.microphone" android:required="false" />';
+if (!manifest.includes('android:name="android.hardware.microphone"')) {
+  manifest = manifest.replace(/(<application\\b)/, microphoneFeature + "\\n    $1");
+}
 await writeFile(manifestPath, manifest);
 
 console.log("Configured compileSdk 37, targetSdk 36, microphone/haptics permissions, and R8 code/resource shrinking.");
