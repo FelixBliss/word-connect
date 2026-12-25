@@ -16,6 +16,7 @@ export function FriendAudioCall({ link }: { link: FriendLink }) {
     answer: (stream: MediaStream) => void;
     close: () => void;
     onStream: (handler: (stream: MediaStream) => void) => void;
+    onClose: (handler: () => void) => void;
   } | null>(null);
 
   const stopLocalTracks = () => {
@@ -76,6 +77,12 @@ export function FriendAudioCall({ link }: { link: FriendLink }) {
   useEffect(() => {
     const removeIncoming = link.onIncomingAudioCall((call) => {
       incoming.current = call;
+      call.onClose(() => {
+        if (incoming.current === call) incoming.current = null;
+        clearCallMedia();
+        setError("");
+        setStatus("idle");
+      });
       setStatus("incoming");
     });
     const removeClose = link.onClose(() => {
@@ -102,7 +109,11 @@ export function FriendAudioCall({ link }: { link: FriendLink }) {
       const stream = await microphoneStream();
       if (action === "start") {
         setStatus("calling");
-        link.startAudioCall(stream, attachRemoteStream);
+        link.startAudioCall(stream, attachRemoteStream, () => {
+          clearCallMedia();
+          setError("Voice call ended.");
+          setStatus("idle");
+        });
         return;
       }
       const call = incoming.current;
