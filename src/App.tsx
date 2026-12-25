@@ -593,9 +593,6 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     linkConfig?.onSnapshot?.(next);
   };
   const friendPhase = friend?.phase;
-  useEffect(() => {
-    if (linkConfig && friend) linkConfig.onSnapshot?.(friend);
-  }, [linkConfig?.onSnapshot, friend]);
   const friendInputOpen = () => {
     const current = friendRef.current;
     return !!current && current.phase === "turn" && !linkLost && (!linkConfig || current.active === linkConfig.role)
