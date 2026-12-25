@@ -178,14 +178,18 @@ test("opens representative levels from all three early chapters for testing", as
   await expect(page.locator(".letter-tile")).toHaveCount(5);
 });
 
-test("arena header opens the same sound settings as home and the board has no info icon", async ({ page }) => {
+test("arena settings keep sound effects and show developer and Play Store information without music", async ({ page }) => {
   await page.goto("/");
   await openCampaign(page);
   await expect(page.getByRole("button", { name: "Game information" })).toHaveCount(0);
   await page.getByRole("button", { name: "Settings" }).click();
   await expect(page.locator(".home-modal")).toBeVisible();
   await expect(page.getByText("Sound effects")).toBeVisible();
-  await expect(page.getByText("Music")).toBeVisible();
+  await expect(page.getByText("Music")).toHaveCount(0);
+  await expect(page.getByText("About the developer")).toBeVisible();
+  await expect(page.getByText(/BLISS INNOVATION/)).toBeVisible();
+  await expect(page.getByText("Rate this app")).toBeVisible();
+  await expect(page.getByText("COMING SOON")).toBeVisible();
   await page.getByRole("button", { name: "Close" }).click();
   await expect(page.locator(".home-modal")).toHaveCount(0);
 });
@@ -324,15 +328,34 @@ test("supports touch-pointer drags across adjacent wheel tiles", async ({ page }
 });
 
 
-test("shuffle changes wheel order without losing or duplicating letter tiles", async ({ page }) => {
+test("shuffle gathers letters at the wheel centre before scattering them to new positions", async ({ page }) => {
   await page.goto("/");
   await openCampaign(page);
   const tiles = page.locator(".wheel-wrap .letter-tile");
   const before = await tiles.evaluateAll((items) => items.map((item) => item.getAttribute("data-tile-id")));
   await page.getByRole("button", { name: "Shuffle letters" }).click();
+  await expect(page.locator(".wheel-wrap.gather")).toBeVisible();
+  await expect(page.locator(".wheel-wrap.scatter")).toBeVisible();
   await expect.poll(() => tiles.evaluateAll((items) => items.map((item) => item.getAttribute("data-tile-id")))).not.toEqual(before);
   const after = await tiles.evaluateAll((items) => items.map((item) => item.getAttribute("data-tile-id")));
   expect([...after].sort()).toEqual([...before].sort());
+  await expect(page.locator(".wheel-wrap.is-shuffling")).toHaveCount(0);
+});
+
+test("hint reveals one answer-board letter instead of displaying a clue", async ({ page }) => {
+  await page.goto("/");
+  await openCampaign(page);
+  await page.getByRole("button", { name: "Hint" }).click();
+  await expect(page.locator(".crossword-cell.hint-revealed")).toHaveCount(1);
+  await expect(page.locator(".hint-message")).toHaveCount(0);
+});
+
+test("bonus counter opens the list of bonus words found in this game", async ({ page }) => {
+  await page.goto("/");
+  await openCampaign(page);
+  await page.getByRole("button", { name: /Show 0 bonus words found/ }).click();
+  await expect(page.getByRole("dialog", { name: "Bonus words found" })).toBeVisible();
+  await expect(page.getByText("No bonus words discovered yet.")).toBeVisible();
 });
 
 test("ignores a second finger while the first finger controls the letter wheel", async ({ page }) => {

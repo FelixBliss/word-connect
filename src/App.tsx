@@ -43,14 +43,12 @@ import { buildCrosswordLayout } from "./features/board/crossword";
 import { vocabulary } from "./features/vocabulary/catalog";
 import { buildVocabularyIndex } from "./features/vocabulary/normalize";
 import { getWordDefinitions } from "./features/vocabulary/definitions";
-import { hintClue } from "./features/hints/clue";
 import type { Difficulty, PuzzleDefinition, VocabularyRegister } from "./features/vocabulary/types";
 import { BackIcon, DefinitionIcon, HintIcon, RestartIcon, ShuffleIcon } from "./components/GameIcons";
 import { Confetti } from "./components/Confetti";
 import { VictoryScreen } from "./components/VictoryScreen";
 import { CosmosStars } from "./components/CosmosStars";
 import { playSfx, setSfxEnabled, sfxEnabled, sharedContext } from "./audio/sfx";
-import { musicEnabled, setMusicEnabled, startMusic } from "./audio/music";
 import { currentStreak, recordFoundWords, parseSave, recordDailyCompletion, campaignLevelAfterZeroStarUnlock, recordLevelCompletion, rateLevelPerformance, SAVE_KEY, serializeSave, type SaveData } from "./features/progression/save";
 
 type PlayMode = "campaign" | "daily" | "computer" | "friend" | "link" | "timer";
@@ -184,7 +182,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
   };
   const heroLine = heroSelection.map((index) => nodes[index]).filter(Boolean);
   const closePanel = () => setPanel(null);
-  const start = (config: GameConfig) => { playSfx("start"); startMusic(); closePanel(); onPlay(config); };
+  const start = (config: GameConfig) => { playSfx("start"); closePanel(); onPlay(config); };
 
   return (
     <main className="home-shell" data-cosmetic={economy.equippedCosmetic}>
@@ -259,7 +257,8 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
           </>}
           {panel === "settings" && <>
             <div className="setting-line"><span><b>Sound effects</b><small>Tones for connecting, finding words and completing puzzles.</small></span><SoundToggle /></div>
-            <div className="setting-line"><span><b>Music</b><small>A soft loop that plays during games.</small></span><MusicToggle /></div>
+            <div className="setting-line about-developer"><span><b>About the developer</b><small>Word Connect Letter Puzzle · Developed by BLISS INNOVATION · felixbliss1@gmail.com</small></span></div>
+            <div className="setting-line rate-app"><span><b>Rate this app</b><small>Play Store rating will be available with the Android release.</small></span><span className="setting-status">COMING SOON</span></div>
           </>}
         </section>
       </div>}
@@ -288,9 +287,11 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const [selected, setSelected] = useState<string[]>([]);
   const [message, setMessage] = useState("Drag through the letters to discover a word.");
   const [rematchRequested, setRematchRequested] = useState(false);
-  const [hint, setHint] = useState("");
   const [lastFound, setLastFound] = useState("");
-  const [hintCount, setHintCount] = useState(0);
+  const [hintReveals, setHintReveals] = useState<Record<string, string>>({});
+  const [shufflePhase, setShufflePhase] = useState<"gather" | "scatter" | null>(null);
+  const shuffleTimers = useRef<number[]>([]);
+  useEffect(() => () => shuffleTimers.current.forEach((timer) => window.clearTimeout(timer)), []);
   const freeActions = useRef({ hint: false, shuffle: false, meaning: false });
   const [creditAdOpen, setCreditAdOpen] = useState(false);
   const [pendingCreditAction, setPendingCreditAction] = useState<"hint" | "shuffle" | "meaning" | null>(null);
@@ -643,6 +644,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     : 0;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [meaningOpen, setMeaningOpen] = useState(false);
+  const [bonusOpen, setBonusOpen] = useState(false);
   const wheelRef = useRef<HTMLDivElement>(null);
   const [computerPath, setComputerPath] = useState<string[]>([]);
   const activePointerId = useRef<number | null>(null);
@@ -883,18 +885,39 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     };
   }, []);
   const performShuffle = () => {
-    setGame((current) => ({ ...current, tiles: shuffleTiles(current.tiles) }));
+    if (shufflePhase) return;
+    shuffleTimers.current.forEach((timer) => window.clearTimeout(timer));
+    setShufflePhase("gather");
     playSfx("shuffle");
-    setMessage("Wheel shuffled. Find another connection.");
+    setMessage("Shuffling letters…");
+    shuffleTimers.current = [window.setTimeout(() => {
+      setGame((current) => ({ ...current, tiles: shuffleTiles(current.tiles) }));
+      setShufflePhase("scatter");
+      setMessage("Wheel shuffled. Find another connection.");
+      const finish = window.setTimeout(() => setShufflePhase(null), 380);
+      shuffleTimers.current = [finish];
+    }, 260)];
   };
   const shuffle = () => { if (consumeActionCredit("shuffle")) performShuffle(); };
   const performHint = () => {
-    const unfound = game.puzzle.requiredWords.filter((word) => !game.foundRequired.includes(word));
-    const next = unfound[Math.min(hintCount, unfound.length - 1)];
-    if (!next) return;
-    setHintCount((count) => count + 1);
-    playSfx("hint");
-    setHint(hintClue(next, wordIndex.get(next)));
+    const unfound = game.puzzle.requiredWords.filter((word) => !shownProgress.foundRequired.includes(word));
+    for (const word of unfound) {
+      const row = game.puzzle.requiredWords.indexOf(word);
+      const cells = crossword
+        ? crossword.cells.filter((cell) => cell.wordIds.includes(word))
+        : [...word].map((letter, x) => ({ x, y: row, letter, wordIds: [word] }));
+      const candidates = cells.filter((cell) =>
+        !hintReveals[`${cell.x}-${cell.y}`]
+        && !cell.wordIds.some((wordId) => shownProgress.foundRequired.includes(wordId)),
+      ).sort((a, b) => Number(b.wordIds.length > 1) - Number(a.wordIds.length > 1));
+      const target = candidates[0];
+      if (!target) continue;
+      setHintReveals((current) => ({ ...current, [`${target.x}-${target.y}`]: target.letter }));
+      playSfx("hint");
+      setMessage("Hint revealed one letter on the answer board.");
+      return;
+    }
+    setMessage("No unrevealed hint letters remain.");
   };
   const revealHint = () => { if (consumeActionCredit("hint")) performHint(); };
   const reset = () => {
@@ -903,9 +926,8 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     pathRef.current = [];
     setGame(createGame(puzzle));
     setSelected([]);
-    setHint("");
+    setHintReveals({});
     setLastFound("");
-    setHintCount(0);
     setWrongSubmissions(0);
     setWrongRun(0);
     setRecoveryAdOpen(false);
@@ -982,7 +1004,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           {battle?.phase === "computer-turn" && <div className="battle-thinking" role="status"><i /><i /><i />Computer is thinking</div>}
         </section>
         <section className="word-panel crossword-panel">
-          <div className="section-heading">{config.mode === "timer" && <span className={"timer-chip" + (timeLeft <= 10 ? " low" : "")} aria-label={`Time left ${formatTime(timeLeft)}`}>{formatTime(timeLeft)}</span>}<span className="board-count">{shownProgress.foundRequired.length}/{game.puzzle.requiredWords.length} words</span><span className="bonus-chip" aria-label={"Bonus words found: " + shownProgress.foundBonus.length}>Bonus {shownProgress.foundBonus.length}</span></div>
+          <div className="section-heading">{config.mode === "timer" && <span className={"timer-chip" + (timeLeft <= 10 ? " low" : "")} aria-label={`Time left ${formatTime(timeLeft)}`}>{formatTime(timeLeft)}</span>}<span className="board-count">{shownProgress.foundRequired.length}/{game.puzzle.requiredWords.length} words</span><button type="button" className="bonus-chip" onClick={() => setBonusOpen(true)} aria-label={"Show " + shownProgress.foundBonus.length + " bonus words found"} aria-haspopup="dialog" aria-expanded={bonusOpen}>Bonus {shownProgress.foundBonus.length}</button></div>
           <div className="crossword-stage" aria-label="Crossword answer board with horizontal and vertical words.">
             <div
               className="crossword-board"
@@ -1001,27 +1023,27 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
               {crossword ? crossword.cells.map((cell) => {
                 const revealed = cell.wordIds.some((word) => shownProgress.foundRequired.includes(word));
                 return <div
-                  className={"crossword-cell " + (revealed ? "revealed" : "hidden-letter")}
+                  className={"crossword-cell " + (revealed ? "revealed" : hintReveals[`${cell.x}-${cell.y}`] ? "hint-revealed" : "hidden-letter")}
                   key={cell.x + "-" + cell.y}
                   data-cell-x={cell.x}
                   data-cell-y={cell.y}
                   data-letter={cell.letter}
                   data-word-ids={cell.wordIds.join("|")}
-                  aria-label={revealed ? cell.letter : "Unrevealed letter tile"}
+                  aria-label={revealed || hintReveals[`${cell.x}-${cell.y}`] ? cell.letter : "Unrevealed letter tile"}
                   style={{ gridColumnStart: cell.x + 1, gridRowStart: cell.y + 1 }}
-                >{revealed ? cell.letter : <span aria-hidden="true">·</span>}</div>;
+                >{revealed ? cell.letter : hintReveals[`${cell.x}-${cell.y}`] ?? <span aria-hidden="true">·</span>}</div>;
               }) : game.puzzle.requiredWords.flatMap((word, row) => [...word].map((letter, index) => {
                 const revealed = shownProgress.foundRequired.includes(word);
                 return <div
-                  className={"crossword-cell " + (revealed ? "revealed" : "hidden-letter")}
+                  className={"crossword-cell " + (revealed ? "revealed" : hintReveals[`${index}-${row}`] ? "hint-revealed" : "hidden-letter")}
                   key={word + "-" + index}
                   data-word={word}
                   data-letter={letter}
                   data-cell-x={index}
                   data-cell-y={row}
-                  aria-label={revealed ? letter : "Unrevealed letter tile"}
+                  aria-label={revealed || hintReveals[`${index}-${row}`] ? letter : "Unrevealed letter tile"}
                   style={{ gridColumnStart: index + 1, gridRowStart: row + 1 }}
-                >{revealed ? letter : <span aria-hidden="true">·</span>}</div>;
+                >{revealed ? letter : hintReveals[`${index}-${row}`] ?? <span aria-hidden="true">·</span>}</div>;
               }))}
             </div>
           </div>
@@ -1048,9 +1070,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           <div className="wheel-row">
             <div className="side-dock side-left" role="group" aria-label="Hint and shuffle">
               <button className="dock-btn dock-hint" onClick={revealHint} disabled={boardLocked || !!friend} aria-label="Hint"><HintIcon /><span className="dock-label">Hint</span></button>
-              <button className="dock-btn dock-shuffle" onClick={shuffle} disabled={boardLocked} aria-label="Shuffle letters"><ShuffleIcon /><span className="dock-label">Shuffle</span></button>
+              <button className="dock-btn dock-shuffle" onClick={shuffle} disabled={boardLocked || !!shufflePhase} aria-label="Shuffle letters"><ShuffleIcon /><span className="dock-label">Shuffle</span></button>
             </div>
-          <div className="wheel-wrap" ref={wheelRef}>
+          <div className={"wheel-wrap" + (shufflePhase ? ` is-shuffling ${shufflePhase}` : "")} ref={wheelRef}>
             <svg className="wheel-gutter" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" className="gutter-glow" /><circle cx="50" cy="50" r="40" className="gutter-track" /></svg>
             <div className="wheel-ring" aria-hidden="true" />
             <svg className="wheel-connect-path" viewBox="0 0 100 100" aria-hidden="true"><polyline points={selectedPath} fill="none" stroke="#ffd477" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -1075,7 +1097,17 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
             </div>
           </div>
           <div className={"feedback " + (game.completed ? "success" : "")} role="status">{message}</div>
-          {hint && <div className="hint-message">💡 {hint}</div>}
+          {bonusOpen && createPortal(
+            <div className="meaning-overlay" role="presentation" onClick={() => setBonusOpen(false)}>
+              <section className="meaning-card bonus-list-card" role="dialog" aria-modal="true" aria-label="Bonus words found" onClick={(event) => event.stopPropagation()}>
+                <button type="button" className="meaning-close" aria-label="Close bonus words" onClick={() => setBonusOpen(false)}>×</button>
+                <strong className="meaning-word">BONUS WORDS</strong>
+                <p className="bonus-list-summary">{shownProgress.foundBonus.length} unique bonus {shownProgress.foundBonus.length === 1 ? "word" : "words"} found this game</p>
+                {shownProgress.foundBonus.length ? <ul className="bonus-found-list">{shownProgress.foundBonus.map((word) => <li key={word}><span>✦</span>{word}</li>)}</ul> : <p className="bonus-list-empty">No bonus words discovered yet. Find extra words using the wheel.</p>}
+              </section>
+            </div>,
+            document.body,
+          )}
           {foundEntry && meaningOpen && createPortal(
             <div className="meaning-overlay" role="presentation" onClick={() => setMeaningOpen(false)}>
               <div className="meaning-card" role="dialog" aria-modal="true" aria-label={"Meaning of " + foundEntry.spelling} onClick={(event) => event.stopPropagation()}>
@@ -1165,7 +1197,8 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           <span className="modal-spark">✦</span>
           <h2 id="arena-settings-title">Game settings</h2>
           <div className="setting-line"><span><b>Sound effects</b><small>Tones for connecting, finding words and completing puzzles.</small></span><SoundToggle /></div>
-          <div className="setting-line"><span><b>Music</b><small>A soft loop that plays during games.</small></span><MusicToggle /></div>
+          <div className="setting-line about-developer"><span><b>About the developer</b><small>Word Connect Letter Puzzle · Developed by BLISS INNOVATION · felixbliss1@gmail.com</small></span></div>
+          <div className="setting-line rate-app"><span><b>Rate this app</b><small>Play Store rating will be available with the Android release.</small></span><span className="setting-status">COMING SOON</span></div>
         </section>
       </div>}
     </main>
@@ -1185,19 +1218,13 @@ function SoundToggle() {
   return <Switch on={on} label="Sound effects" onToggle={(next) => { setSfxEnabled(next); setOn(next); if (next) playSfx("hint"); }} />;
 }
 
-function MusicToggle() {
-  const [on, setOn] = useState(musicEnabled);
-  return <Switch on={on} label="Music" onToggle={(next) => { setMusicEnabled(next); setOn(next); }} />;
-}
-
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
   const welcomeCuePlayed = useRef(false);
-  // Keep audio unlocking alive across the splash-to-home transition. Mobile browsers
-  // block audio until a real gesture; the first tap unlocks the welcome cue and music.
+  // Keep sound-effect audio unlocking alive across the splash-to-home transition.
   useEffect(() => {
     const playWelcomeAndHomeAudio = () => {
-      if (!sfxEnabled() && !musicEnabled()) return;
+      if (!sfxEnabled()) return;
       const audio = sharedContext();
       if (!audio) return;
       void audio.resume().then(() => {
@@ -1205,16 +1232,14 @@ export default function App() {
           welcomeCuePlayed.current = true;
           playSfx("start");
         }
-        if (!showSplash && musicEnabled()) startMusic();
       }).catch(() => undefined);
     };
-    const audio = sfxEnabled() || musicEnabled() ? sharedContext() : null;
+    const audio = sfxEnabled() ? sharedContext() : null;
     if (audio?.state === "running") {
       if (sfxEnabled() && !welcomeCuePlayed.current) {
         welcomeCuePlayed.current = true;
         playSfx("start");
       }
-      if (!showSplash && musicEnabled()) startMusic();
       return;
     }
     window.addEventListener("pointerdown", playWelcomeAndHomeAudio);
