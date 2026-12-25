@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { CosmosStars } from "./CosmosStars";
-import pointerHand from "../assets/pointer-hand.png";
 import { pointAtFraction, revealedCount, SPLASH_MS, SPLASH_WORD, splashFrame, vertexFractions } from "../features/splash/timeline";
 
 /** Letter positions on the wheel, in CONNECT order, as percentages of the wheel. */
@@ -84,9 +83,7 @@ export function ConnectSplash({ onComplete }: { onComplete: () => void }) {
             {item.letter}
           </span>
         ))}
-        <span className="splash-hand splash-hand-image" style={{ left: hand.x + "%", top: hand.y + "%", opacity: 1 - frame.reveal }}>
-          <img src={pointerHand} alt="" draggable={false} />
-        </span>
+        <span className="splash-hand splash-hand-image" aria-hidden="true" style={{ left: hand.x + "%", top: hand.y + "%", opacity: 1 - frame.reveal }}>👆</span>
       </div>
     </main>
   );
