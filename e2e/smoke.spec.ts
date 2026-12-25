@@ -656,10 +656,11 @@ test("Play with Friend uses one shared timer choice for both players on a narrow
   await expect(friend).toBeVisible();
   await expect(friend).toBeEnabled();
   await friend.click();
-  await expect(page.locator("#friend-setup-title")).toHaveText("Pass and play");
+  await expect(page.locator("#friend-setup-title")).toHaveText("Pass & Play");
+  await expect(page.getByRole("radiogroup", { name: "Required words" })).toHaveCount(0);
   const turnLength = page.getByRole("radiogroup", { name: "Turn length" });
-  await expect(turnLength.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
-  await turnLength.getByRole("radio", { name: /15 seconds/ }).click();
+  await expect(turnLength.getByRole("radio", { name: "10s" })).toHaveAttribute("aria-checked", "true");
+  await turnLength.getByRole("radio", { name: "15s" }).click();
   await expect(turnLength.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
   const dimensions = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, viewportWidth: window.innerWidth }));
   expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewportWidth);
@@ -696,7 +697,6 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
   await page.goto("/");
   await openModes(page);
   await page.getByRole("button", { name: /^Play with Friend/ }).click();
-  await page.getByRole("radio", { name: /2 words/ }).click();
   await page.getByRole("radiogroup", { name: "Turn length" })
     .getByRole("radio", { name: /15 seconds/ }).click();
   await page.getByRole("button", { name: "START MATCH" }).click();
@@ -713,9 +713,9 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
   // Friend mode reuses the exact approved Solo campaign question.
   const requiredWords = await page.evaluate(async ({ level }) => {
     const { createCampaignPuzzle } = await import("/src/features/puzzle/generator.ts");
-    return createCampaignPuzzle(level).requiredWords.slice(0, 2);
+    return createCampaignPuzzle(level).requiredWords.slice(0, 4);
   }, { level: campaignLevel });
-  expect(requiredWords).toHaveLength(2);
+  expect(requiredWords).toHaveLength(4);
 
   await readyButton.click();
   await expect(handoff).toBeHidden();
@@ -727,18 +727,18 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
       await expect(handoff).toBeHidden();
     }
     await submitWord(word);
-    await expect(progress).toHaveText(`${index + 1}/2`);
+    await expect(progress).toHaveText(`${index + 1}/4`);
   }
 
-  await expect(progress).toHaveText("2/2");
+  await expect(progress).toHaveText("4/4");
   await expect(result).toBeVisible();
   await expect(result.locator(".battle-side")).toHaveCount(2);
-  // Seed 42 is covered by the Friend generator unit test and guarantees a valid two-answer rematch.
+  // Seed 42 is covered by the Friend generator unit test and guarantees a valid four-answer rematch.
   await page.evaluate(() => { Math.random = () => 42.25 / 0x7fffffff; });
   await result.getByRole("button", { name: /^(REMATCH|PLAY AGAIN)$/ }).click();
   await expect(handoff).toBeVisible();
   await expect(page.locator(".game-layout")).not.toHaveAttribute("data-puzzle-id", previousPuzzle ?? "");
-  await expect(progress).toHaveText("0/2");
+  await expect(progress).toHaveText("0/4");
 });
 
 

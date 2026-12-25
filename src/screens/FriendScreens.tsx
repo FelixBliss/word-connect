@@ -1,6 +1,6 @@
 import { useState } from "react";
 import "./battle.css";
-import { FRIEND_REQUIRED_OPTIONS, FRIEND_TURN_OPTIONS, DEFAULT_FRIEND_REQUIRED_COUNT, DEFAULT_FRIEND_TURN_SECONDS, type FriendRequiredCount, type FriendTurnSettings } from "../features/friend/friendMatch";
+import { FRIEND_TURN_OPTIONS, DEFAULT_FRIEND_REQUIRED_COUNT, DEFAULT_FRIEND_TURN_SECONDS, type FriendRequiredCount, type FriendTurnSeconds, type FriendTurnSettings } from "../features/friend/friendMatch";
 
 export type FriendSettings = { turnSeconds: FriendTurnSettings; requiredCount: FriendRequiredCount; names: [string, string] };
 
@@ -11,50 +11,31 @@ function cleanName(value: string, fallback: string): string {
 
 export function FriendSetupScreen({ onStart, onBack, error }: { onStart: (settings: FriendSettings) => void; onBack: () => void; error?: string | null }) {
   const [names, setNames] = useState<[string, string]>(["", ""]);
-  const [turnSeconds, setTurnSeconds] = useState<FriendTurnSettings>([DEFAULT_FRIEND_TURN_SECONDS, DEFAULT_FRIEND_TURN_SECONDS]);
-  const [requiredCount, setRequiredCount] = useState<FriendRequiredCount>(DEFAULT_FRIEND_REQUIRED_COUNT);
+  const [turnSeconds, setTurnSeconds] = useState<FriendTurnSeconds>(DEFAULT_FRIEND_TURN_SECONDS);
 
   return (
     <section className="battle-setup" aria-labelledby="friend-setup-title">
       <header className="battle-setup-header">
         <button type="button" className="modes-back" aria-label="Back to modes" onClick={onBack}>‹</button>
-        <div><span className="modes-kicker">PLAY WITH FRIEND</span><h2 id="friend-setup-title">Pass and play</h2></div>
+        <div><span className="modes-kicker">PLAY WITH FRIEND</span><h2 id="friend-setup-title">Pass &amp; Play</h2></div>
       </header>
 
       <fieldset className="battle-group">
         <legend>Players</legend>
         <div className="friend-names">
-          <label>Player 1 name<input value={names[0]} maxLength={12} placeholder="Enter name" onChange={(event) => setNames([event.target.value, names[1]])} /></label>
-          <label>Player 2 name<input value={names[1]} maxLength={12} placeholder="Enter name" onChange={(event) => setNames([names[0], event.target.value])} /></label>
+          <label>Player 1<input value={names[0]} maxLength={12} placeholder="Enter name" onChange={(event) => setNames([event.target.value, names[1]])} /></label>
+          <label>Player 2<input value={names[1]} maxLength={12} placeholder="Enter name" onChange={(event) => setNames([names[0], event.target.value])} /></label>
         </div>
       </fieldset>
 
-      {([0, 1] as const).map((playerIndex) => (
-        <fieldset className="battle-group" key={playerIndex}>
-          <legend>Player {playerIndex + 1} time</legend>
-          <div className="battle-options" role="radiogroup" aria-label={`Player ${playerIndex + 1} turn length`}>
-            {FRIEND_TURN_OPTIONS.map((seconds) => (
-              <button key={seconds} type="button" role="radio" aria-checked={turnSeconds[playerIndex] === seconds}
-                className={"battle-option" + (turnSeconds[playerIndex] === seconds ? " selected" : "")}
-                onClick={() => setTurnSeconds((current) => {
-                  const next: FriendTurnSettings = [...current];
-                  next[playerIndex] = seconds;
-                  return next;
-                })}>
-                <strong>{seconds} seconds</strong>
-              </button>
-            ))}
-          </div>
-        </fieldset>
-      ))}
-
       <fieldset className="battle-group">
-        <legend>Required words</legend>
-        <div className="battle-options" role="radiogroup" aria-label="Required words">
-          {FRIEND_REQUIRED_OPTIONS.map((count) => (
-            <button key={count} type="button" role="radio" aria-checked={requiredCount === count}
-              className={"battle-option" + (requiredCount === count ? " selected" : "")} onClick={() => setRequiredCount(count)}>
-              <strong>{count} words</strong>
+        <legend>Turn length</legend>
+        <div className="battle-options battle-options-compact battle-time-options" role="radiogroup" aria-label="Turn length">
+          {FRIEND_TURN_OPTIONS.map((seconds) => (
+            <button key={seconds} type="button" role="radio" aria-checked={turnSeconds === seconds}
+              className={"battle-option" + (turnSeconds === seconds ? " selected" : "")}
+              onClick={() => setTurnSeconds(seconds)}>
+              <strong>{seconds}s</strong>
             </button>
           ))}
         </div>
@@ -62,8 +43,8 @@ export function FriendSetupScreen({ onStart, onBack, error }: { onStart: (settin
 
       {error && <p className="battle-error" role="alert">{error}</p>}
       <button type="button" className="battle-start" onClick={() => onStart({
-        turnSeconds,
-        requiredCount,
+        turnSeconds: [turnSeconds, turnSeconds],
+        requiredCount: DEFAULT_FRIEND_REQUIRED_COUNT,
         names: [cleanName(names[0], "Player 1"), cleanName(names[1], "Player 2")],
       })}>START MATCH</button>
     </section>
