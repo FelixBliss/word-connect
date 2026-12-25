@@ -76,6 +76,9 @@ jobs:
       - name: Build debug APK
         working-directory: android
         run: ./gradlew assembleDebug assembleRelease
+      - name: Report debug and optimized release APK sizes
+        run: |
+          find android/app/build/outputs/apk -type f -name '*.apk' -print -exec du -h {} \\\;
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
