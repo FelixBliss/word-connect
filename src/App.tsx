@@ -641,6 +641,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         linkConfig.link.close();
         linkConfig.room?.release();
         if (linkConfig.role === 1) linkConfig.endSession?.();
+        else linkConfig.onPeerEnd?.();
         const url = new URL(window.location.href);
         url.searchParams.delete("friend");
         url.searchParams.delete("entry");
