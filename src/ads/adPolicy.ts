@@ -1,6 +1,5 @@
 /**
- * Product-level ad placement rules. This module is deliberately SDK-agnostic:
- * placement rules are shared by temporary first-party house promotions and any future provider.
+ * Product-level ad placement rules for the direct Unity Ads Android integration.
  */
 
 export type AdMode = "campaign" | "daily" | "timer" | "computer" | "friend" | "link";
