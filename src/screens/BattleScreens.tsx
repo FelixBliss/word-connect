@@ -3,17 +3,6 @@ import "./battle.css";
 import { BATTLE_TURN_OPTIONS, type BattleOutcome, type BattleTurnSeconds } from "../features/battle/battle";
 import { COMPUTER_PROFILES, type ComputerDifficulty } from "../features/battle/computer";
 
-const DIFFICULTY_NOTES: Record<ComputerDifficulty, string> = {
-  easy: "Slower search · usually spots shorter answers first.",
-  medium: "Balanced search · handles a wider mix of answers.",
-  hard: "Faster search · prioritises longer and trickier answers.",
-};
-
-const TURN_NOTES: Record<BattleTurnSeconds, string> = {
-  15: "Standard turns",
-  10: "Quick match",
-};
-
 export function BattleSetupScreen({ onStart, onBack }: { onStart: (difficulty: ComputerDifficulty, turnSeconds: BattleTurnSeconds) => void; onBack: () => void }) {
   const [difficulty, setDifficulty] = useState<ComputerDifficulty>("medium");
   const [turnSeconds, setTurnSeconds] = useState<BattleTurnSeconds>(15);
@@ -23,36 +12,33 @@ export function BattleSetupScreen({ onStart, onBack }: { onStart: (difficulty: C
     <section className="battle-setup" aria-labelledby="battle-setup-title">
       <header className="battle-setup-header">
         <button type="button" className="modes-back" aria-label="Back to modes" onClick={onBack}>‹</button>
-        <div><span className="modes-kicker">PLAY WITH COMPUTER</span><h2 id="battle-setup-title">Choose your opponent</h2></div>
+        <div><span className="modes-kicker">PLAY WITH COMPUTER</span><h2 id="battle-setup-title">Choose settings</h2></div>
       </header>
 
       <fieldset className="battle-group">
-        <legend>Computer level</legend>
-        <div className="battle-options" role="radiogroup" aria-label="Computer level">
+        <legend>Difficulty</legend>
+        <div className="battle-options battle-options-compact" role="radiogroup" aria-label="Difficulty">
           {difficulties.map((level) => (
             <button key={level} type="button" role="radio" aria-checked={difficulty === level}
               className={"battle-option" + (difficulty === level ? " selected" : "")} onClick={() => setDifficulty(level)}>
-              <strong>{COMPUTER_PROFILES[level].label}</strong>
-              <small>{DIFFICULTY_NOTES[level]}</small>
+              <strong>{level === "easy" ? "Easy" : level === "medium" ? "Medium" : "Hard"}</strong>
             </button>
           ))}
         </div>
       </fieldset>
 
       <fieldset className="battle-group">
-        <legend>Turn length</legend>
-        <div className="battle-options" role="radiogroup" aria-label="Turn length">
+        <legend>Time</legend>
+        <div className="battle-options battle-options-compact battle-time-options" role="radiogroup" aria-label="Turn length">
           {BATTLE_TURN_OPTIONS.map((seconds) => (
             <button key={seconds} type="button" role="radio" aria-checked={turnSeconds === seconds}
               className={"battle-option" + (turnSeconds === seconds ? " selected" : "")} onClick={() => setTurnSeconds(seconds)}>
-              <strong>{seconds} seconds</strong>
-              <small>{TURN_NOTES[seconds]}</small>
+              <strong>{seconds}s</strong>
             </button>
           ))}
         </div>
       </fieldset>
 
-      <p className="battle-note">You go first. Both sides get the same puzzle and the same clock.</p>
       <button type="button" className="battle-start" onClick={() => onStart(difficulty, turnSeconds)}>START MATCH</button>
     </section>
   );
