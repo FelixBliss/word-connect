@@ -98,3 +98,60 @@
 .link-invitation-url { box-sizing: border-box; width: 100%; min-width: 0; padding: 8px 9px; border: 1px solid #3b3f72; border-radius: 8px; background: #10152f; color: #d9d6f1; font: 10px/1.35 ui-monospace, SFMono-Regular, Consolas, monospace; }
 .link-invitation-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .link-invitation-actions .link-secondary { flex: 1 1 125px; padding: 10px; font-size: 10px; }
+
+
+/* Compact, touch-friendly selection buttons for Computer and Pass & Play. */
+.battle-setup {
+  gap: 15px;
+  padding: clamp(16px, 3vh, 24px) 18px;
+  background: radial-gradient(ellipse at 50% 0%, #37306d55, transparent 55%);
+}
+.battle-setup-header h2 { font-size: clamp(21px, 5.5vw, 25px); }
+.battle-group legend {
+  margin-bottom: 9px;
+  color: #e2d8ff;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+}
+.battle-options-compact {
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 9px;
+}
+.battle-options-compact .battle-option {
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 9px;
+  border: 1px solid #7770ad66;
+  border-radius: 13px;
+  background: linear-gradient(150deg, #302c68, #171b40);
+  text-align: center;
+  box-shadow: 0 4px 10px #02061755, inset 0 1px 0 #ffffff12;
+  transition: border-color .15s, background .15s, transform .15s, box-shadow .15s;
+}
+.battle-options-compact .battle-option strong {
+  color: #f8f4ff;
+  font-size: 14px;
+  font-weight: 950;
+  letter-spacing: .2px;
+}
+.battle-options-compact .battle-option.selected {
+  border-color: #ffe3a0;
+  background: linear-gradient(145deg, #5b4775, #30254e);
+  box-shadow: 0 0 0 1px #ffc75e inset, 0 0 17px #ffc75e30;
+}
+.battle-options-compact .battle-option:active { transform: scale(.96); }
+.battle-time-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.friend-names label { gap: 7px; color: #d8d1f4; font-size: 10px; letter-spacing: 1px; }
+.friend-names input { min-width: 0; width: 100%; min-height: 46px; border-radius: 12px; }
+.battle-start {
+  min-height: 52px;
+  border-radius: 14px;
+  box-shadow: 0 4px 0 #a76c2b, 0 9px 18px #02061766;
+}
+.battle-start:active { transform: translateY(3px); box-shadow: 0 1px 0 #a76c2b; }
+@media (max-width: 360px) {
+  .battle-setup { padding-left: 14px; padding-right: 14px; gap: 12px; }
+  .battle-options-compact { gap: 7px; }
+  .battle-options-compact .battle-option { min-height: 48px; padding: 9px 6px; }
+}

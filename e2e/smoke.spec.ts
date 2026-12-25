@@ -436,8 +436,13 @@ test("alternates one answer per turn in computer battle while friend mode stays 
   await expect(page.getByRole("heading", { name: "Choose your opponent" })).toBeVisible();
   const difficultyChoices = page.getByRole("radio", { name: /^(easy|medium|hard)/i });
   await expect(difficultyChoices).toHaveCount(3);
-  await page.getByRole("radio", { name: /^easy/i }).click();
-  await page.getByRole("radio", { name: /^10 seconds/i }).click();
+  await expect(page.getByRole("radio", { name: /^easy/i })).toHaveAttribute("aria-checked", "true");
+  const computerTimers = page.getByRole("radiogroup", { name: "Turn length" }).getByRole("radio");
+  await expect(computerTimers).toHaveCount(2);
+  await expect(computerTimers.nth(0)).toContainText("10 seconds");
+  await expect(computerTimers.nth(0)).toHaveAttribute("aria-checked", "true");
+  await expect(computerTimers.nth(1)).toContainText("15 seconds");
+
   await page.getByRole("button", { name: "START MATCH" }).click();
 
   await expect(page.locator(".arena-title")).toContainText("VS COMPUTER");
@@ -656,11 +661,12 @@ test("Play with Friend uses one shared timer choice for both players on a narrow
   await expect(friend).toBeVisible();
   await expect(friend).toBeEnabled();
   await friend.click();
-  await expect(page.locator("#friend-setup-title")).toHaveText("Pass and play");
+  await expect(page.locator("#friend-setup-title")).toHaveText("Pass & Play");
+  await expect(page.getByRole("radiogroup", { name: "Required words" })).toHaveCount(0);
   const turnLength = page.getByRole("radiogroup", { name: "Turn length" });
-  await expect(turnLength.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
-  await turnLength.getByRole("radio", { name: /15 seconds/ }).click();
-  await expect(turnLength.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
+  await expect(turnLength.getByRole("radio", { name: "10s" })).toHaveAttribute("aria-checked", "true");
+  await turnLength.getByRole("radio", { name: "15s" }).click();
+  await expect(turnLength.getByRole("radio", { name: "15s" })).toHaveAttribute("aria-checked", "true");
   const dimensions = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, viewportWidth: window.innerWidth }));
   expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewportWidth);
 });
@@ -696,7 +702,6 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
   await page.goto("/");
   await openModes(page);
   await page.getByRole("button", { name: /^Play with Friend/ }).click();
-  await page.getByRole("radio", { name: /2 words/ }).click();
   await page.getByRole("radiogroup", { name: "Turn length" })
     .getByRole("radio", { name: /15 seconds/ }).click();
   await page.getByRole("button", { name: "START MATCH" }).click();
@@ -713,9 +718,9 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
   // Friend mode reuses the exact approved Solo campaign question.
   const requiredWords = await page.evaluate(async ({ level }) => {
     const { createCampaignPuzzle } = await import("/src/features/puzzle/generator.ts");
-    return createCampaignPuzzle(level).requiredWords.slice(0, 2);
+    return createCampaignPuzzle(level).requiredWords.slice(0, 4);
   }, { level: campaignLevel });
-  expect(requiredWords).toHaveLength(2);
+  expect(requiredWords).toHaveLength(4);
 
   await readyButton.click();
   await expect(handoff).toBeHidden();
@@ -727,18 +732,18 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
       await expect(handoff).toBeHidden();
     }
     await submitWord(word);
-    await expect(progress).toHaveText(`${index + 1}/2`);
+    await expect(progress).toHaveText(`${index + 1}/4`);
   }
 
-  await expect(progress).toHaveText("2/2");
+  await expect(progress).toHaveText("4/4");
   await expect(result).toBeVisible();
   await expect(result.locator(".battle-side")).toHaveCount(2);
-  // Seed 42 is covered by the Friend generator unit test and guarantees a valid two-answer rematch.
+  // Seed 42 is covered by the Friend generator unit test and guarantees a valid four-answer rematch.
   await page.evaluate(() => { Math.random = () => 42.25 / 0x7fffffff; });
   await result.getByRole("button", { name: /^(REMATCH|PLAY AGAIN)$/ }).click();
   await expect(handoff).toBeVisible();
   await expect(page.locator(".game-layout")).not.toHaveAttribute("data-puzzle-id", previousPuzzle ?? "");
-  await expect(progress).toHaveText("0/2");
+  await expect(progress).toHaveText("0/4");
 });
 
 
@@ -909,7 +914,7 @@ test("campaign level page groups all 80 levels into the four planetary chapters"
 
 
 
-test("Friend Link host creates named invitations with all match settings", async ({ page }) => {
+test("Friend Link host creates named invitations without a required-word selector", async ({ page }) => {
   await page.goto("/");
   await openModes(page);
   await page.getByRole("button", { name: /^Friend Link/i }).click();
@@ -917,11 +922,13 @@ test("Friend Link host creates named invitations with all match settings", async
   await page.getByRole("button", { name: "CREATE INVITATION" }).click();
   await page.getByLabel("Invitation entry name").fill("Family");
   await page.getByLabel("Your player name").fill("Host");
-  const hostTimer = page.getByRole("radiogroup", { name: "Your turn length" });
-  await hostTimer.getByRole("radio", { name: /15 seconds/ }).click();
-  const guestTimer = page.getByRole("radiogroup", { name: "Guest turn length" });
-  await guestTimer.getByRole("radio", { name: /10 seconds/ }).click();
-  await expect(page.getByRole("radiogroup", { name: "Required words" })).toBeVisible();
+  const sharedTimer = page.getByRole("radiogroup", { name: "Turn length" });
+  await expect(sharedTimer.getByRole("radio", { name: /10 seconds/ })).toHaveAttribute("aria-checked", "true");
+  await sharedTimer.getByRole("radio", { name: /15 seconds/ }).click();
+  await expect(sharedTimer.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("radiogroup", { name: "Your turn length" })).toHaveCount(0);
+  await expect(page.getByRole("radiogroup", { name: "Guest turn length" })).toHaveCount(0);
+  await expect(page.getByRole("radiogroup", { name: "Required words" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "CREATE INVITATION" })).toBeEnabled();
 });
 
@@ -1002,8 +1009,12 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await host.getByRole("button", { name: "CREATE INVITATION" }).click();
     await host.getByLabel("Invitation entry name").fill("Family");
     await host.getByLabel("Your player name").fill("Host");
-    await host.getByRole("radiogroup", { name: "Your turn length" }).getByRole("radio", { name: /15 seconds/ }).click();
-    await host.getByRole("radiogroup", { name: "Guest turn length" }).getByRole("radio", { name: /15 seconds/ }).click();
+    const sharedTimer = host.getByRole("radiogroup", { name: "Turn length" });
+    await sharedTimer.getByRole("radio", { name: /15 seconds/ }).click();
+    await expect(sharedTimer.getByRole("radio", { name: /15 seconds/ })).toHaveAttribute("aria-checked", "true");
+    await expect(host.getByRole("radiogroup", { name: "Your turn length" })).toHaveCount(0);
+    await expect(host.getByRole("radiogroup", { name: "Guest turn length" })).toHaveCount(0);
+    await expect(host.getByRole("radiogroup", { name: "Required words" })).toHaveCount(0);
     await host.getByRole("button", { name: "CREATE INVITATION" }).click();
 
     const invitationRow = host.locator(".link-invitation").filter({ hasText: "Family" });
@@ -1031,6 +1042,7 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await expect(guest.locator(".game-layout")).toBeVisible({ timeout: 45000 });
     await expect(host.locator(".battle-turn")).toContainText(/HOST · 15s/);
     await expect(guest.locator(".battle-turn")).toContainText(/HOST · 15s/);
+    await expect(host.locator(".battle-turn")).toHaveText(await guest.locator(".battle-turn").innerText());
     await completeMatch();
 
     const firstPuzzle = await host.locator(".game-layout").getAttribute("data-puzzle-id");

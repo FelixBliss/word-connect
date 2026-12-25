@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "./battle.css";
 import type { PuzzleDefinition } from "../features/vocabulary/types";
-import { DEFAULT_FRIEND_REQUIRED_COUNT, FRIEND_REQUIRED_OPTIONS, FRIEND_TURN_OPTIONS, type FriendMatch, type FriendRequiredCount, type FriendTurnSeconds, type FriendTurnSettings } from "../features/friend/friendMatch";
+import { DEFAULT_FRIEND_REQUIRED_COUNT, FRIEND_TURN_OPTIONS, type FriendMatch, type FriendRequiredCount, type FriendTurnSeconds, type FriendTurnSettings } from "../features/friend/friendMatch";
 import { FriendLink, FriendRoom } from "../features/friend/link/friendLink";
 
 export type LinkConfig = {
@@ -25,7 +25,6 @@ type SavedInvitation = {
   entryName: string;
   hostName: string;
   turnSeconds: FriendTurnSeconds;
-  guestTurnSeconds: FriendTurnSeconds;
   requiredCount: FriendRequiredCount;
   createdAt: number;
   snapshot?: FriendMatch;
@@ -62,7 +61,6 @@ function readInvitations(): SavedInvitation[] {
     return parsed.filter((item): item is SavedInvitation =>
       !!item && typeof item.peerId === "string" && typeof item.entryName === "string"
       && typeof item.hostName === "string" && (item.turnSeconds === 10 || item.turnSeconds === 15)
-      && (item.guestTurnSeconds === 10 || item.guestTurnSeconds === 15)
       && [2, 4, 6].includes(item.requiredCount));
   } catch {
     return [];
@@ -143,8 +141,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
   const [hostName, setHostName] = useState("");
   const [guestName, setGuestName] = useState(() => readGuestSession(initialPeerId)?.guestName ?? "");
   const [turnSeconds, setTurnSeconds] = useState<FriendTurnSeconds>(10);
-  const [guestTurnSeconds, setGuestTurnSeconds] = useState<FriendTurnSeconds>(10);
-  const [requiredCount, setRequiredCount] = useState<FriendRequiredCount>(DEFAULT_FRIEND_REQUIRED_COUNT);
+  const requiredCount = DEFAULT_FRIEND_REQUIRED_COUNT;
   const [invitations, setInvitations] = useState<SavedInvitation[]>(() => initialPeerId ? [] : readInvitations());
   const [roomStatus, setRoomStatus] = useState<Record<string, string>>({});
   const [copiedPeerId, setCopiedPeerId] = useState<string | null>(null);
@@ -185,7 +182,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
               const names: [string, string] = state
                 ? [state.players[0].name, state.players[1].name]
                 : [cleanName(entry.hostName, "Host"), cleanName(hello.name, "Friend")];
-              const turns: FriendTurnSettings = state?.turnSeconds ?? [entry.turnSeconds, entry.guestTurnSeconds];
+              const turns: FriendTurnSettings = [entry.turnSeconds, entry.turnSeconds];
               if (!link.send({ t: "match", puzzle, turnSeconds: turns, names, requiredCount: entry.requiredCount, ...(state ? { state } : {}) })) {
                 throw new Error("The guest connection closed before the match could start.");
               }
@@ -239,7 +236,6 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
         entryName: label,
         hostName: cleanName(hostName, "Host"),
         turnSeconds,
-        guestTurnSeconds,
         requiredCount,
         createdAt: Date.now(),
       };
@@ -265,7 +261,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
             const names: [string, string] = state
               ? [state.players[0].name, state.players[1].name]
               : [entry.hostName, cleanName(hello.name, "Friend")];
-            const turns: FriendTurnSettings = state?.turnSeconds ?? [entry.turnSeconds, entry.guestTurnSeconds];
+            const turns: FriendTurnSettings = [entry.turnSeconds, entry.turnSeconds];
             if (!link.send({ t: "match", puzzle, turnSeconds: turns, names, requiredCount: entry.requiredCount, ...(state ? { state } : {}) })) {
               throw new Error("The guest connection closed before the match could start.");
             }
@@ -401,34 +397,12 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
             <input className="link-name" aria-label="Your player name" value={hostName} maxLength={12} placeholder="Host" onChange={(event) => setHostName(event.target.value)} />
           </fieldset>
           <fieldset className="battle-group">
-            <legend>Your turn length</legend>
-            <div className="battle-options" role="radiogroup" aria-label="Your turn length">
+            <legend>Turn length (both players)</legend>
+            <div className="battle-options" role="radiogroup" aria-label="Turn length">
               {FRIEND_TURN_OPTIONS.map((seconds) => (
                 <button key={seconds} type="button" role="radio" aria-checked={turnSeconds === seconds}
                   className={"battle-option" + (turnSeconds === seconds ? " selected" : "")} onClick={() => setTurnSeconds(seconds)}>
                   <strong>{seconds} seconds</strong>
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          <fieldset className="battle-group">
-            <legend>Guest turn length</legend>
-            <div className="battle-options" role="radiogroup" aria-label="Guest turn length">
-              {FRIEND_TURN_OPTIONS.map((seconds) => (
-                <button key={seconds} type="button" role="radio" aria-checked={guestTurnSeconds === seconds}
-                  className={"battle-option" + (guestTurnSeconds === seconds ? " selected" : "")} onClick={() => setGuestTurnSeconds(seconds)}>
-                  <strong>{seconds} seconds</strong>
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          <fieldset className="battle-group">
-            <legend>Required words</legend>
-            <div className="battle-options" role="radiogroup" aria-label="Required words">
-              {FRIEND_REQUIRED_OPTIONS.map((count) => (
-                <button key={count} type="button" role="radio" aria-checked={requiredCount === count}
-                  className={"battle-option" + (requiredCount === count ? " selected" : "")} onClick={() => setRequiredCount(count)}>
-                  <strong>{count} words</strong>
                 </button>
               ))}
             </div>

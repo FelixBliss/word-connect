@@ -103,7 +103,13 @@ export function LevelsScreen({ current, starsByLevel, availableStars, onBack, on
                           disabled={state === "locked"}
                           onClick={() => { if (state !== "locked") onPlay(level); }}
                         >
-                          <strong>{level}</strong>
+                          {state === "locked" ? (
+                            <svg className="level-lock-icon" viewBox="0 0 24 24" aria-hidden="true">
+                              <rect x="5" y="10" width="14" height="11" rx="2.5" />
+                              <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                              <path d="M12 14v3" />
+                            </svg>
+                          ) : <strong>{level}</strong>}
                         </button>
                         {stars > 0 && <span className="level-stars" aria-label={stars + " stars earned"}>{"★".repeat(Math.min(3, stars))}</span>}
                       </div>
