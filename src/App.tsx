@@ -309,7 +309,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
             <div className="setting-line"><span><b>Sound effects</b><small>Tones for connecting, finding words and completing puzzles.</small></span><SoundToggle /></div>
             <div className="setting-line about-developer"><span><b>About the developer</b><small>Word Connect Letter Puzzle · Developed by BLISS INNOVATION · felixbliss1@gmail.com</small></span></div>
             <div className="setting-line rate-app"><span><b>Rate this app</b><small>Enjoying the game? Rate Word Connect on Google Play.</small></span><a className="setting-status" href={PLAY_STORE_URL} onClick={(event) => { event.preventDefault(); void openPlayStoreRating(); }}>RATE NOW ↗</a></div>
-            <div className="setting-line privacy-app"><span><b>Privacy policy</b><small>How Word Connect handles your data.</small></span><a className="setting-status" href="https://word-connect-c7j.pages.dev/privacy.html" onClick={(event) => { event.preventDefault(); void openExternalUrl("https://word-connect-c7j.pages.dev/privacy.html"); }}>VIEW ↗</a></div>
+            <div className="setting-line privacy-app"><span><b>Privacy policy</b><small>How Word Connect handles your data.</small></span><a className="setting-status" href="https://raw.githubusercontent.com/FelixBliss/word-connect/main/public/privacy.html" target="_blank" rel="noopener noreferrer" onClick={(event) => { event.preventDefault(); void openExternalUrl("https://raw.githubusercontent.com/FelixBliss/word-connect/main/public/privacy.html"); }}>VIEW ↗</a></div>
           </>}
         </section>
       </div>}
@@ -1324,7 +1324,7 @@ export default function App() {
   const [showHouseInterstitial, setShowHouseInterstitial] = useState(false);
   const [openStoreOnHome, setOpenStoreOnHome] = useState(false);
   useEffect(() => { if (openStoreOnHome) setOpenStoreOnHome(false); }, [openStoreOnHome]);
-  const recordHouseAdRound = () => {
+  const recordHouseAdRound = async () => {
     try {
       const key = "word-connect-house-ad-state-v1";
       const previous = JSON.parse(localStorage.getItem(key) ?? "{}") as { completed?: number; lastShownAt?: number };
@@ -1332,8 +1332,11 @@ export default function App() {
       const lastShownAt = Math.max(0, Number(previous.lastShownAt) || 0);
       const now = Date.now();
       const eligible = completed >= AD_POLICY.interstitialEveryCompletedRounds && now >= lastShownAt && now - lastShownAt >= AD_POLICY.interstitialCooldownMs;
-      localStorage.setItem(key, JSON.stringify({ completed: eligible ? 0 : completed, lastShownAt: eligible ? now : lastShownAt }));
-      if (eligible) setShowHouseInterstitial(true);
+      if (!eligible) { localStorage.setItem(key, JSON.stringify({ completed, lastShownAt })); return; }
+      // Request the interstitial at the completed-round transition, not after the
+      // player has returned home. If Unity has no fill, retry after the next round.
+      const shown = await showUnityInterstitial().catch(() => false);
+      localStorage.setItem(key, JSON.stringify({ completed: shown ? 0 : AD_POLICY.interstitialEveryCompletedRounds - 1, lastShownAt: shown ? Date.now() : lastShownAt }));
     } catch { /* Ads must never block game completion when storage is unavailable. */ }
   };
   const [config, setConfig] = useState<GameConfig | null>(null);
@@ -1377,11 +1380,11 @@ export default function App() {
     setTimerRemaining(undefined);
     setConfig(next);
   };
-  const completeTimer = (_remainingSeconds: number, score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => {
+  const completeTimer = async (_remainingSeconds: number, score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => {
     const playedLevel = config?.level ?? save.campaignLevel;
     const replay = save.levelStars[String(playedLevel)] !== undefined;
     const performance = calculateRequiredPerformance(required, found, mistakes);
-    if (performance.stars > 0) recordHouseAdRound();
+    if (performance.stars > 0) await recordHouseAdRound();
     let nextEconomy = recordLevelStars(economy, String(playedLevel), performance.stars);
     nextEconomy = awardReplayCoins(nextEconomy, earnedCoins, replay);
     setEconomy(nextEconomy);
@@ -1419,8 +1422,19 @@ export default function App() {
       setConfig(null);
     }
   };
-  const completeDaily = (score: number, missionComplete: boolean, _earnedCoins: number) => {
-    recordHouseAdRound();
+  const unlockZeroStarLevelWithAd = () => {
+    if (config?.mode !== "campaign" && config?.mode !== "timer") return;
+    const playedLevel = config.level ?? save.campaignLevel;
+    const recorded = recordLevelCompletion(save, "campaign", 0, 1, playedLevel, 1, 0);
+    const next = { ...recorded, campaignLevel: campaignLevelAfterZeroStarUnlock(save, playedLevel) };
+    persistSave(next);
+    setSave(next);
+    setTimerRemaining(undefined);
+    if (playedLevel < 80) setConfig({ mode: config.mode, level: playedLevel + 1 });
+    else { setReturnToLevels(true); setReturnToLevelsMode(config.mode); setConfig(null); }
+  };
+  const completeDaily = async (score: number, missionComplete: boolean, _earnedCoins: number) => {
+    await recordHouseAdRound();
     const today = todayUtc();
     let nextEconomy = claimDailyChallenge(economy, today).state;
     const result = recordDailyCompletion(save, score, today, missionComplete);
@@ -1433,12 +1447,12 @@ export default function App() {
     setSave(result.save);
     setConfig(null);
   };
-  const completeLevel = (score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => {
+  const completeLevel = async (score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => {
     if (config?.mode === "computer") { setConfig(null); return; }
     const playedLevel = config?.level ?? save.campaignLevel;
     const replay = save.levelStars[String(playedLevel)] !== undefined;
     const performance = calculateRequiredPerformance(required, found, mistakes);
-    if (performance.stars > 0) recordHouseAdRound();
+    if (performance.stars > 0) await recordHouseAdRound();
     let nextEconomy = recordLevelStars(economy, String(playedLevel), performance.stars);
     nextEconomy = awardReplayCoins(nextEconomy, earnedCoins, replay);
     setEconomy(nextEconomy);
@@ -1458,6 +1472,18 @@ export default function App() {
       setConfig(null);
     }
   };
+  useEffect(() => {
+    const persistCurrentProgress = () => { persistSave(save); persistEconomy(economy); };
+    const handleVisibility = () => { if (document.visibilityState === "hidden") persistCurrentProgress(); };
+    document.addEventListener("visibilitychange", handleVisibility);
+    const listener = CapacitorApp.addListener("appStateChange", ({ isActive }) => { if (!isActive) persistCurrentProgress(); });
+    window.addEventListener("pagehide", persistCurrentProgress);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("pagehide", persistCurrentProgress);
+      void listener.then((handle) => handle.remove());
+    };
+  }, [save, economy]);
   useEffect(() => { persistSave(save); }, [save]);
   useEffect(() => { persistEconomy(economy); }, [economy]);
   // Badges unlock automatically during play. Newly earned ones show a short banner.
