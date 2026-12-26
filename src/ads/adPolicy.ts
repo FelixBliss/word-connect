@@ -14,7 +14,7 @@ export type InterstitialContext = {
 
 export const AD_POLICY = {
   interstitialEveryCompletedRounds: 5,
-  interstitialCooldownMs: 60 * 1_000,
+  interstitialCooldownMs: 0,
   rewardedCoinAmount: 500,
   rewardedCoinsWeeklyLimit: 3,
 } as const;
