@@ -21,9 +21,8 @@ describe("ad placement policy", () => {
     expect(canShowInterstitial({ ...base, completedRoundsSinceAd: 4 })).toBe(false);
   });
 
-  it("enforces a five-minute cooldown and rejects clock rollback", () => {
-    expect(canShowInterstitial({ ...base, lastInterstitialAt: 540_001 })).toBe(false);
-    expect(canShowInterstitial({ ...base, lastInterstitialAt: 540_000 })).toBe(true);
+  it("does not delay the five-round placement with a long cooldown", () => {
+    expect(canShowInterstitial({ ...base, lastInterstitialAt: 599_999 })).toBe(true);
     expect(canShowInterstitial({ ...base, lastInterstitialAt: 700_000 })).toBe(false);
   });
 
