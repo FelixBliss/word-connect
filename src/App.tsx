@@ -1282,7 +1282,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
             requiredTotal={game.puzzle.requiredWords.length}
             primaryLabel={continueLabel}
             onPrimary={continueGame}
-            zeroStarUnlock={starsEarned === 0 ? { cost: ECONOMY_RULES.zeroStarProgressionCost, affordable: coins >= ECONOMY_RULES.zeroStarProgressionCost, onUnlock: () => onZeroStarUnlock(game.score, baseScore), onWatchAd: () => setUnlockAdOpen(true) } : undefined}
+            zeroStarUnlock={starsEarned === 0 && (config.mode === "campaign" || config.mode === "timer") ? { cost: ECONOMY_RULES.zeroStarProgressionCost, affordable: coins >= ECONOMY_RULES.zeroStarProgressionCost, onUnlock: () => onZeroStarUnlock(game.score, baseScore), onWatchAd: () => setUnlockAdOpen(true) } : undefined}
           />;
         })()}
       </section>
