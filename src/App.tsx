@@ -329,9 +329,11 @@ const positions = (count: number) => Array.from({ length: count }, (_, index) =>
   return { left: (50 + Math.cos(angle) * 40) + "%", top: (50 + Math.sin(angle) * 40) + "%" };
 });
 
-function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initialTimerSeconds, credits, onCredits, onLevelComplete, onDailyComplete, onWordFound, onRematch, onRemoteRematch, onEconomyWord, boosterCount, onActivateBooster, cosmetic, coins, isReplay, claimedRewardIds, onZeroStarUnlock, onRecoverGameOver, onOpenStore }: { onOpenStore: () => void; onRematch: () => void; onRemoteRematch: (puzzle: PuzzleDefinition) => void; credits: number; onCredits: (delta: number) => void; onAbandon: () => void; onTimerComplete: (remainingSeconds: number, score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => void; initialTimerSeconds?: number; onWordFound: (word: string) => void; config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => void; onDailyComplete: (score: number, missionComplete: boolean, earnedCoins: number) => void; onEconomyWord: (kind: "required" | "bonus", rewardId: string) => void; boosterCount: number; onActivateBooster: () => boolean; cosmetic: string; coins: number; isReplay: boolean; claimedRewardIds: string[]; onZeroStarUnlock: (score: number, baseScore: number) => void; onRecoverGameOver: (method: "coins" | "ad") => boolean }) {
+function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initialTimerSeconds, credits, onCredits, onLevelComplete, onDailyComplete, onWordFound, onRematch, onRemoteRematch, onEconomyWord, boosterCount, onActivateBooster, cosmetic, coins, isReplay, claimedRewardIds, onZeroStarUnlock, onRewardedUnlock, onRecoverGameOver, onOpenStore }: { onOpenStore: () => void; onRematch: () => void; onRemoteRematch: (puzzle: PuzzleDefinition) => void; credits: number; onCredits: (delta: number) => void; onAbandon: () => void; onTimerComplete: (remainingSeconds: number, score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => void; initialTimerSeconds?: number; onWordFound: (word: string) => void; config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => void; onDailyComplete: (score: number, missionComplete: boolean, earnedCoins: number) => void; onEconomyWord: (kind: "required" | "bonus", rewardId: string) => void; boosterCount: number; onActivateBooster: () => boolean; cosmetic: string; coins: number; isReplay: boolean; claimedRewardIds: string[]; onZeroStarUnlock: (score: number, baseScore: number) => void; onRewardedUnlock: () => void; onRecoverGameOver: (method: "coins" | "ad") => boolean }) {
   const [puzzle] = useState(() => puzzleFor(config, level));
   const [game, setGame] = useState<GameState>(() => createGame(puzzle));
+  const [appActive, setAppActive] = useState(() => document.visibilityState !== "hidden");
+  const appPausedAtRef = useRef<number | null>(null);
   const gameRef = useRef(game);
   gameRef.current = game;
   const [selected, setSelected] = useState<string[]>([]);
@@ -344,6 +346,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   useEffect(() => () => shuffleTimers.current.forEach((timer) => window.clearTimeout(timer)), []);
   const freeActions = useRef({ hint: false, shuffle: false, meaning: false });
   const [creditAdOpen, setCreditAdOpen] = useState(false);
+  const [unlockAdOpen, setUnlockAdOpen] = useState(false);
   const [pendingCreditAction, setPendingCreditAction] = useState<"hint" | "shuffle" | "meaning" | null>(null);
   const consumeActionCredit = (action: "hint" | "shuffle" | "meaning") => {
     if (!freeActions.current[action]) { freeActions.current[action] = true; return true; }
@@ -425,7 +428,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   timerLostRef.current = timerLost;
   const timerDeadlineRef = useRef(window.performance.now() + timerTotal * 1000);
   useEffect(() => {
-    if (config.mode !== "timer" || game.completed || timerLost) return;
+    if (config.mode !== "timer" || game.completed || timerLost || !appActive) return;
     const updateRemaining = () => {
       const remaining = Math.max(0, Math.ceil((timerDeadlineRef.current - window.performance.now()) / 1000));
       setTimeLeft(remaining);
@@ -434,7 +437,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     updateRemaining();
     const id = window.setInterval(updateRemaining, 100);
     return () => window.clearInterval(id);
-  }, [config.mode, game.completed, timerLost]);
+  }, [config.mode, game.completed, timerLost, appActive]);
   // Word Battle (Play with Computer). The player's words stay in `game`; `battle` owns turns and the computer's side.
   const battleConfig = config.mode === "computer" ? config.battle ?? null : null;
   const battleTurnMs = battleConfig ? turnMilliseconds(battleConfig.turnSeconds) : 0;
@@ -491,7 +494,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     }));
   };
   useEffect(() => {
-    if (!battleConfig || !opponentReady || battlePhase === "finished") return;
+    if (!battleConfig || !opponentReady || battlePhase === "finished" || !appActive) return;
     const id = window.setInterval(() => {
       const now = window.performance.now();
       setClock(now);
@@ -585,6 +588,33 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const friendTurnMs = friend ? friendTurnMilliseconds(friend.turnSeconds[friend.active]) : 0;
   const friendRef = useRef(friend);
   const friendTurnStartRef = useRef(friend?.phase === "turn" ? window.performance.now() : 0);
+  useEffect(() => {
+    const pause = () => {
+      if (appPausedAtRef.current === null) appPausedAtRef.current = window.performance.now();
+      setAppActive(false);
+    };
+    const resume = () => {
+      const now = window.performance.now();
+      const pausedAt = appPausedAtRef.current;
+      if (pausedAt !== null) {
+        const pausedFor = Math.max(0, now - pausedAt);
+        timerDeadlineRef.current += pausedFor;
+        playerTurnStartRef.current += pausedFor;
+        computerTurnStartRef.current += pausedFor;
+        friendTurnStartRef.current += pausedFor;
+        appPausedAtRef.current = null;
+      }
+      setAppActive(true);
+    };
+    const visibility = () => { if (document.visibilityState === "hidden") pause(); else resume(); };
+    document.addEventListener("visibilitychange", visibility);
+    const listener = CapacitorApp.addListener("appStateChange", ({ isActive }) => { if (isActive) resume(); else pause(); });
+    return () => {
+      document.removeEventListener("visibilitychange", visibility);
+      void listener.then((handle) => handle.remove());
+    };
+  }, []);
+
   const commitFriend = (next: FriendMatch) => {
     const previous = friendRef.current;
     if (previous && previous.phase !== "turn" && next.phase === "turn") friendTurnStartRef.current = window.performance.now();
@@ -599,7 +629,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       && window.performance.now() - friendTurnStartRef.current < friendTurnMilliseconds(current.turnSeconds[current.active]);
   };
   useEffect(() => {
-    if (!friendConfig || friendPhase === "finished") return;
+    if (!friendConfig || friendPhase === "finished" || !appActive) return;
     const id = window.setInterval(() => {
       const now = window.performance.now();
       setClock(now);
@@ -620,7 +650,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     return () => window.clearInterval(id);
     // commitFriend only touches refs and stable setters, so the interval is keyed by phase and turn length.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [friendPhase, friendTurnMs, !!friendConfig]);
+  }, [friendPhase, friendTurnMs, !!friendConfig, appActive]);
   const friendSeconds = friend && friend.phase === "turn" ? Math.ceil(Math.max(0, friendTurnStartRef.current + friendTurnMs - clock) / 1000) : 0;
   useEffect(() => {
     if (!linkConfig || friendPhase !== "handoff") return;
@@ -696,14 +726,15 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [meaningOpen, setMeaningOpen] = useState(false);
   const [bonusOpen, setBonusOpen] = useState(false);
-  const androidBackStateRef = useRef({ creditAdOpen, pendingCreditAction, recoveryAdOpen, meaningOpen, bonusOpen, settingsOpen });
-  androidBackStateRef.current = { creditAdOpen, pendingCreditAction, recoveryAdOpen, meaningOpen, bonusOpen, settingsOpen };
+  const androidBackStateRef = useRef({ creditAdOpen, unlockAdOpen, pendingCreditAction, recoveryAdOpen, meaningOpen, bonusOpen, settingsOpen });
+  androidBackStateRef.current = { creditAdOpen, unlockAdOpen, pendingCreditAction, recoveryAdOpen, meaningOpen, bonusOpen, settingsOpen };
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     let listener: PluginListenerHandle | undefined;
     let disposed = false;
     void CapacitorApp.addListener("backButton", () => {
       const state = androidBackStateRef.current;
+      if (state.unlockAdOpen) { setUnlockAdOpen(false); return; }
       if (state.creditAdOpen) { setCreditAdOpen(false); setPendingCreditAction(null); return; }
       if (state.pendingCreditAction) { setPendingCreditAction(null); return; }
       if (state.recoveryAdOpen) { setRecoveryAdOpen(false); return; }
@@ -1251,11 +1282,12 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
             requiredTotal={game.puzzle.requiredWords.length}
             primaryLabel={continueLabel}
             onPrimary={continueGame}
-            zeroStarUnlock={starsEarned === 0 ? { cost: ECONOMY_RULES.zeroStarProgressionCost, affordable: coins >= ECONOMY_RULES.zeroStarProgressionCost, onUnlock: () => onZeroStarUnlock(game.score, baseScore) } : undefined}
+            zeroStarUnlock={starsEarned === 0 ? { cost: ECONOMY_RULES.zeroStarProgressionCost, affordable: coins >= ECONOMY_RULES.zeroStarProgressionCost, onUnlock: () => onZeroStarUnlock(game.score, baseScore), onWatchAd: () => setUnlockAdOpen(true) } : undefined}
           />;
         })()}
       </section>
       {pendingCreditAction && <div className="home-modal-backdrop credit-needed-backdrop" role="presentation" onClick={() => setPendingCreditAction(null)}><section className="home-modal credit-needed-card" role="dialog" aria-modal="true" aria-labelledby="credit-needed-title" onClick={(event) => event.stopPropagation()}><button type="button" className="modal-close" aria-label="Close" onClick={() => setPendingCreditAction(null)}>×</button><span className="credit-needed-icon" aria-hidden="true">✦</span><span className="credit-needed-kicker">ACTION LOCKED</span><h2 id="credit-needed-title">You need 1 credit</h2><p>You’ve used the free {pendingCreditAction} action for this game. Choose how you want to continue.</p><button type="button" className="credit-choice credit-choice-ad" onClick={() => setCreditAdOpen(true)}><span className="credit-choice-icon">▶</span><span><b>Watch an ad</b><small>Get one free use without spending credits</small></span><span className="credit-choice-arrow">›</span></button><button type="button" className="credit-choice credit-choice-store" onClick={() => { setPendingCreditAction(null); onOpenStore(); }}><span className="credit-choice-icon">✦</span><span><b>Go to Store</b><small>Buy credits with coins or check available offers</small></span><span className="credit-choice-arrow">›</span></button><button type="button" className="credit-choice-cancel" onClick={() => setPendingCreditAction(null)}>CANCEL</button></section></div>}
+      {unlockAdOpen && <HouseRecoveryAd onComplete={() => { setUnlockAdOpen(false); onRewardedUnlock(); }} onCancel={() => setUnlockAdOpen(false)} />}
       {creditAdOpen && pendingCreditAction && <HouseRecoveryAd onComplete={() => {
         const action = pendingCreditAction;
         setCreditAdOpen(false); setPendingCreditAction(null);
