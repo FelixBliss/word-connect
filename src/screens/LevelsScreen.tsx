@@ -2,6 +2,7 @@ import "./modes.css";
 import { CAMPAIGN_LEVELS, levelState, type CampaignPlanet } from "../features/modes/levels";
 import { ModeIcon } from "../components/ModeIcon";
 import { CosmosStars } from "../components/CosmosStars";
+import { HouseBanner } from "../components/TemporaryAds";
 
 export type LevelsScreenProps = {
   /** Current genuine campaign progression; QA access does not change this value. */
@@ -121,6 +122,7 @@ export function LevelsScreen({ current, starsByLevel, availableStars, onBack, on
           );
         })}
       </div>
+      <HouseBanner placement="levels" />
     </section>
   );
 }

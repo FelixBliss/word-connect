@@ -48,6 +48,8 @@ public class UnityAdsBridgePlugin extends Plugin {
     private FrameLayout bannerContainer;
     private ViewGroup webViewParent;
     private ViewGroup.LayoutParams originalWebViewParams;
+    private View bannerWebView;
+    private int webViewIndex = -1;
 
     @PluginMethod
     public void initialize(PluginCall call) {
@@ -205,21 +207,26 @@ public class UnityAdsBridgePlugin extends Plugin {
                     return;
                 }
                 View webView = getBridge().getWebView();
-                ViewParentHolder holder = findBannerContainer(webView, activity);
-                bannerContainer = holder.container;
-                webViewParent = holder.parent;
-                originalWebViewParams = holder.originalParams;
-
-                int bannerHeight = dp(50);
-                ViewGroup.LayoutParams params = webView.getLayoutParams();
-                FrameLayout.LayoutParams webParams;
-                if (params instanceof FrameLayout.LayoutParams) {
-                    webParams = new FrameLayout.LayoutParams((FrameLayout.LayoutParams) params);
-                } else {
-                    webParams = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+                android.view.ViewParent rawParent = webView.getParent();
+                if (!(rawParent instanceof ViewGroup)) {
+                    throw new IllegalStateException("The Capacitor WebView has no compatible parent container.");
                 }
+                webViewParent = (ViewGroup) rawParent;
+                webViewIndex = webViewParent.indexOfChild(webView);
+                originalWebViewParams = webView.getLayoutParams();
+                bannerWebView = webView;
+
+                // Wrap the WebView in a FrameLayout so banner placement works even
+                // when Capacitor's host parent is not itself a FrameLayout.
+                int bannerHeight = dp(50);
+                FrameLayout wrapper = new FrameLayout(activity);
+                webViewParent.removeView(webView);
+                webViewParent.addView(wrapper, webViewIndex, originalWebViewParams);
+                bannerContainer = wrapper;
+                FrameLayout.LayoutParams webParams = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
                 webParams.bottomMargin = bannerHeight;
-                webView.setLayoutParams(webParams);
+                wrapper.addView(webView, webParams);
 
                 bannerView = new BannerView(activity, BANNER_ID, new UnityBannerSize(320, 50));
                 bannerView.setBackgroundColor(Color.TRANSPARENT);
@@ -244,27 +251,6 @@ public class UnityAdsBridgePlugin extends Plugin {
         });
     }
 
-    private static class ViewParentHolder {
-        final FrameLayout container;
-        final ViewGroup parent;
-        final ViewGroup.LayoutParams originalParams;
-        ViewParentHolder(FrameLayout container, ViewGroup parent, ViewGroup.LayoutParams params) {
-            this.container = container;
-            this.parent = parent;
-            this.originalParams = params;
-        }
-    }
-
-    private ViewParentHolder findBannerContainer(View webView, Activity activity) {
-        android.view.ViewParent parent = webView.getParent();
-        if (parent instanceof FrameLayout) {
-            return new ViewParentHolder((FrameLayout) parent, (ViewGroup) parent, webView.getLayoutParams());
-        }
-        // Do not assign FrameLayout.LayoutParams to a WebView owned by another
-        // ViewGroup. A mismatched LayoutParams subclass can crash during measure/layout.
-        throw new IllegalStateException("The Capacitor WebView host does not support a safe banner overlay.");
-    }
-
     @PluginMethod
     public void hideBanner(PluginCall call) {
         Activity activity = getActivity();
@@ -285,18 +271,25 @@ public class UnityAdsBridgePlugin extends Plugin {
             try { bannerView.destroy(); } catch (Exception ignored) { }
             bannerView = null;
         }
-        if (webViewParent != null) {
-            try {
-                View webView = getBridge() != null ? getBridge().getWebView() : null;
-                if (webView != null && originalWebViewParams != null) {
-                    webView.setLayoutParams(originalWebViewParams);
+        try {
+            if (bannerWebView != null) {
+                android.view.ViewParent currentParent = bannerWebView.getParent();
+                if (currentParent instanceof ViewGroup) ((ViewGroup) currentParent).removeView(bannerWebView);
+                if (webViewParent != null && originalWebViewParams != null) {
+                    if (bannerContainer != null && bannerContainer.getParent() == webViewParent) {
+                        webViewParent.removeView(bannerContainer);
+                    }
+                    int restoreIndex = Math.max(0, Math.min(webViewIndex, webViewParent.getChildCount()));
+                    webViewParent.addView(bannerWebView, restoreIndex, originalWebViewParams);
                 }
-            } catch (Exception ignored) {
-                // Activity/bridge teardown may already have detached the WebView.
             }
-            webViewParent = null;
-            originalWebViewParams = null;
+        } catch (Exception ignored) {
+            // Activity/bridge teardown may already have detached the WebView.
         }
+        bannerWebView = null;
+        webViewParent = null;
+        originalWebViewParams = null;
+        webViewIndex = -1;
         bannerContainer = null;
     }
 
