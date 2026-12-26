@@ -1416,7 +1416,7 @@ export default function App() {
     const playedLevel = config?.level ?? save.campaignLevel;
     const replay = save.levelStars[String(playedLevel)] !== undefined;
     const performance = calculateRequiredPerformance(required, found, mistakes);
-    if (performance.stars > 0) await recordHouseAdRound();
+    await recordHouseAdRound();
     let nextEconomy = recordLevelStars(economy, String(playedLevel), performance.stars);
     nextEconomy = awardReplayCoins(nextEconomy, earnedCoins, replay);
     setEconomy(nextEconomy);
@@ -1480,7 +1480,7 @@ export default function App() {
     setConfig(null);
   };
   const completeLevel = async (score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => {
-    if (config?.mode === "computer") { setConfig(null); return; }
+    if (config?.mode === "computer") { await recordHouseAdRound(); setConfig(null); return; }
     const playedLevel = config?.level ?? save.campaignLevel;
     const replay = save.levelStars[String(playedLevel)] !== undefined;
     const performance = calculateRequiredPerformance(required, found, mistakes);
@@ -1553,6 +1553,7 @@ export default function App() {
     claimedRewardIds={economy.claimedRewardIds}
     onEconomyWord={(kind, rewardId) => setEconomy((current) => awardWordCoinsOnce(current, rewardId, kind))}
     onZeroStarUnlock={unlockZeroStarLevel}
+    onRewardedUnlock={unlockZeroStarLevelWithAd}
     onRecoverGameOver={(method) => { if (method === "ad") return true; const payment = payGameOverRecovery(economy); if (!payment.ok) return false; setEconomy(payment.state); return true; }}
     coins={economy.coins}
     boosterCount={economy.boosterInventory["automatic-required-answer"] ?? 0}
