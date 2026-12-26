@@ -68,7 +68,7 @@ export function HouseRewardedAd({ available, onComplete }: { available: boolean;
         {notice && <small role="status">{notice}</small>}
       </div>
       <button type="button" disabled={!available || loading} onClick={() => void watch()}>
-        {loading ? "LOADING…" : "WATCH"}
+        {loading ? "LOADING AD…" : "WATCH ADS FOR 500 COINS"}
       </button>
     </article>
   );
