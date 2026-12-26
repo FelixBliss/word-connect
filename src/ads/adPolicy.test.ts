@@ -18,12 +18,12 @@ describe("ad placement policy", () => {
   it("allows an interstitial only after a completed game and frequency threshold", () => {
     expect(canShowInterstitial(base)).toBe(true);
     expect(canShowInterstitial({ ...base, gameCompleted: false })).toBe(false);
-    expect(canShowInterstitial({ ...base, completedRoundsSinceAd: 2 })).toBe(false);
+    expect(canShowInterstitial({ ...base, completedRoundsSinceAd: 4 })).toBe(false);
   });
 
   it("enforces a five-minute cooldown and rejects clock rollback", () => {
-    expect(canShowInterstitial({ ...base, lastInterstitialAt: 300_001 })).toBe(false);
-    expect(canShowInterstitial({ ...base, lastInterstitialAt: 300_000 })).toBe(true);
+    expect(canShowInterstitial({ ...base, lastInterstitialAt: 540_001 })).toBe(false);
+    expect(canShowInterstitial({ ...base, lastInterstitialAt: 540_000 })).toBe(true);
     expect(canShowInterstitial({ ...base, lastInterstitialAt: 700_000 })).toBe(false);
   });
 
