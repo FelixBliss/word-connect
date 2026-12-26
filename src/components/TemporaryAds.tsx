@@ -4,7 +4,7 @@ import { hideUnityBanner, isUnityAdsAvailable, showUnityBanner, showUnityRewarde
 import "./temporary-ads.css";
 
 /** Native Unity banner. The Android bridge reserves its 50dp footer so it never covers game controls. */
-export function HouseBanner({ placement }: { placement: "home" | "arena" }) {
+export function HouseBanner({ placement }: { placement: "home" | "levels" | "store" | "arena" }) {
   useEffect(() => {
     if (!isUnityAdsAvailable()) return;
 
