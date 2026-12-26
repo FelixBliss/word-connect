@@ -18,8 +18,6 @@ export function HouseBanner({ placement }: { placement: "home" | "arena" }) {
     }, 1200);
     return () => {
       cancelled = true;
-      window.removeEventListener("pointerdown", requestBanner);
-      window.removeEventListener("keydown", requestBanner);
       window.clearTimeout(timer);
       void hideUnityBanner().catch(() => undefined);
     };
