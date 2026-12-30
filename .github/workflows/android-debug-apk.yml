@@ -54,7 +54,7 @@ jobs:
       - name: Install icon generation tool
         run: python -m pip install --disable-pip-version-check --no-cache-dir Pillow
       - name: Install JavaScript dependencies
-        run: npm install
+        run: npm ci
       - name: Run web build and unit tests
         run: |
           npm run build
