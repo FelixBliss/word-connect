@@ -1430,7 +1430,6 @@ export default function App() {
       setSave(next);
       setEconomy(nextEconomy);
       setTimerRemaining(undefined);
-      await recordHouseAdRound();
       if (performance.stars === 0) {
         setReturnToLevels(true);
         setReturnToLevelsMode("timer");
@@ -1442,6 +1441,7 @@ export default function App() {
         setReturnToLevelsMode("timer");
         setConfig(null);
       }
+      await recordHouseAdRound();
     } finally {
       completionInProgressRef.current = false;
     }
