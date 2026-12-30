@@ -11,6 +11,7 @@ export function FriendAudioCall({ link }: { link: FriendLink }) {
   const [error, setError] = useState("");
   const [audioNeedsGesture, setAudioNeedsGesture] = useState(false);
   const local = useRef<MediaStream | null>(null);
+  const disposed = useRef(false);
   const remote = useRef<HTMLAudioElement>(null);
   const incoming = useRef<{
     answer: (stream: MediaStream) => void;
@@ -66,15 +67,22 @@ export function FriendAudioCall({ link }: { link: FriendLink }) {
       throw new Error("Voice calling requires a secure connection and microphone support.");
     }
     if (!local.current) {
-      local.current = await navigator.mediaDevices.getUserMedia({
+      const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         video: false,
       });
+      // Permission may resolve after the call screen has already unmounted.
+      if (disposed.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        throw new Error("The voice call was closed before microphone access completed.");
+      }
+      local.current = stream;
     }
     return local.current;
   };
 
   useEffect(() => {
+    disposed.current = false;
     const removeIncoming = link.onIncomingAudioCall((call) => {
       incoming.current = call;
       call.onClose(() => {
@@ -92,6 +100,7 @@ export function FriendAudioCall({ link }: { link: FriendLink }) {
       setStatus("idle");
     });
     return () => {
+      disposed.current = true;
       removeIncoming();
       removeClose();
       incoming.current?.close();
