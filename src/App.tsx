@@ -1529,7 +1529,7 @@ export default function App() {
         setReturnToLevelsMode("campaign");
         setConfig(null);
       }
-      if (performance.stars > 0) await recordHouseAdRound();
+      await recordHouseAdRound();
     } finally {
       completionInProgressRef.current = false;
     }
