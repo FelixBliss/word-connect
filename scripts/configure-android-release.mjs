@@ -111,6 +111,19 @@ const microphoneFeature = '<uses-feature android:name="android.hardware.micropho
 if (!manifest.includes('android:name="android.hardware.microphone"')) {
   manifest = manifest.replace(/(<application\b)/, microphoneFeature + "\n    $1");
 }
+// Register the explicit custom scheme used by Android Friend Link invitations.
+const friendLinkIntent = `
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="wordconnect" android:host="friend" />
+        </intent-filter>`;
+if (!manifest.includes('android:scheme="wordconnect"')) {
+  const activityClose = manifest.indexOf("</activity>");
+  if (activityClose < 0) throw new Error("Generated Android manifest has no MainActivity declaration.");
+  manifest = manifest.slice(0, activityClose) + friendLinkIntent + "\\n        " + manifest.slice(activityClose);
+}
 await writeFile(manifestPath, manifest);
 
 console.log("Configured compileSdk 37, targetSdk 36, R8 shrinking, and direct Unity Ads Android SDK 4.22.0 bridge.");
