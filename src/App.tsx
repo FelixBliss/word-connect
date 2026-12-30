@@ -64,6 +64,7 @@ import { chooseComputerWord, COMPUTER_PROFILES, getComputerCampaignLevel, type C
 import { BattleResult, BattleSetupScreen, MatchResult } from "./screens/BattleScreens";
 import { FriendSetupScreen, PassDeviceOverlay, type FriendSettings } from "./screens/FriendScreens";
 import { FriendLinkScreen, type LinkConfig } from "./screens/FriendLinkScreens";
+import { parseFriendInvitation } from "./features/friend/link/invitation";
 import { FriendAudioCall } from "./screens/FriendAudioCall";
 import { beginFriendTurn, closeFriendTurn, createFriendMatch, friendTurnMilliseconds, sharedFound, submitFriendWord, type FriendMatch, type FriendRequiredCount } from "./features/friend/friendMatch";
 import { normalizeWord } from "./features/vocabulary/normalize";
@@ -1351,6 +1352,24 @@ export default function App() {
   }, [showSplash]);
   const [friendPeerId, setFriendPeerId] = useState<string | null>(() => new URLSearchParams(window.location.search).get("friend"));
   const [friendEntryName, setFriendEntryName] = useState<string>(() => new URLSearchParams(window.location.search).get("entry") ?? "");
+  // Capacitor forwards Android intent-filter URLs through appUrlOpen. Parse
+  // the invitation before routing so custom-scheme and HTTPS links share one path.
+  useEffect(() => {
+    let disposed = false;
+    const handleInvitationUrl = (url: string) => {
+      const invitation = parseFriendInvitation(url);
+      if (!invitation) return;
+      setFriendPeerId(invitation.peerId);
+      setFriendEntryName(invitation.entryName);
+      setConfig(null);
+      setShowSplash(false);
+    };
+    const pending = CapacitorApp.addListener("appUrlOpen", ({ url }) => handleInvitationUrl(url));
+    return () => {
+      disposed = true;
+      void pending.then((handle) => { if (!disposed) void handle.remove(); else void handle.remove(); });
+    };
+  }, []);
   const [save, setSave] = useState<SaveData>(loadSave);
   const [economy, setEconomy] = useState<EconomyState>(() => beginEconomySession(loadEconomy(), "home-" + Date.now()));
   const [showHouseInterstitial, setShowHouseInterstitial] = useState(false);
