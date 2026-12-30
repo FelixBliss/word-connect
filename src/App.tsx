@@ -309,7 +309,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
             <div className="setting-line"><span><b>Sound effects</b><small>Tones for connecting, finding words and completing puzzles.</small></span><SoundToggle /></div>
             <div className="setting-line about-developer"><span><b>About the developer</b><small>Word Connect Letter Puzzle · Developed by BLISS INNOVATION · felixbliss1@gmail.com</small></span></div>
             <div className="setting-line rate-app"><span><b>Rate this app</b><small>Enjoying the game? Rate Word Connect on Google Play.</small></span><a className="setting-status" href={PLAY_STORE_URL} onClick={(event) => { event.preventDefault(); void openPlayStoreRating(); }}>RATE NOW ↗</a></div>
-            <div className="setting-line privacy-app"><span><b>Privacy policy</b><small>How Word Connect handles your data.</small></span><a className="setting-status" href="https://raw.githubusercontent.com/FelixBliss/word-connect/feat/android-apk-capacitor/public/privacy.html" target="_blank" rel="noopener noreferrer" onClick={(event) => { event.preventDefault(); void openExternalUrl("https://word-connect-c7j.pages.dev/privacy.html"); }}>VIEW ↗</a></div>
+            <div className="setting-line privacy-app"><span><b>Privacy policy</b><small>How Word Connect handles your data.</small></span><a className="setting-status" href="https://word-connect-c7j.pages.dev/privacy.html" target="_blank" rel="noopener noreferrer" onClick={(event) => { event.preventDefault(); void openExternalUrl("https://word-connect-c7j.pages.dev/privacy.html"); }}>VIEW ↗</a></div>
           </>}
         </section>
       </div>}
