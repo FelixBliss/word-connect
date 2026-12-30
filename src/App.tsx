@@ -1430,6 +1430,7 @@ export default function App() {
       setSave(next);
       setEconomy(nextEconomy);
       setTimerRemaining(undefined);
+      await recordHouseAdRound();
       if (performance.stars === 0) {
         setReturnToLevels(true);
         setReturnToLevelsMode("timer");
@@ -1441,7 +1442,6 @@ export default function App() {
         setReturnToLevelsMode("timer");
         setConfig(null);
       }
-      await recordHouseAdRound();
     } finally {
       completionInProgressRef.current = false;
     }
@@ -1517,6 +1517,8 @@ export default function App() {
       persistEconomy(nextEconomy);
       setSave(next);
       setEconomy(nextEconomy);
+      // Save before the ad, but do not start the next timed puzzle behind it.
+      await recordHouseAdRound();
       // A zero-star result is recorded, but does not unlock the next campaign level.
       if (performance.stars === 0) {
         setReturnToLevels(true);
@@ -1529,7 +1531,6 @@ export default function App() {
         setReturnToLevelsMode("campaign");
         setConfig(null);
       }
-      await recordHouseAdRound();
     } finally {
       completionInProgressRef.current = false;
     }
