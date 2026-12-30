@@ -172,6 +172,8 @@ test("Play Game opens mode selection and Found Words opens the word collection",
 
 
 test("opens representative levels from all three early chapters for testing", async ({ page }) => {
+  // This scenario intentionally reloads the app twice to seed different campaign frontiers.
+  test.setTimeout(60000);
   await page.goto("/");
   await seedCampaignLevel(page, 20);
   await openModes(page);
