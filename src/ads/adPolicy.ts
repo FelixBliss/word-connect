@@ -3,7 +3,7 @@
  */
 
 export type AdMode = "campaign" | "daily" | "timer" | "computer" | "friend" | "link";
-export type BannerPlacement = "home" | "levels" | "store" | "arena";
+export type BannerPlacement = "home" | "levels" | "store";
 export type InterstitialContext = {
   completedRoundsSinceAd: number;
   lastInterstitialAt: number | null;
@@ -31,9 +31,9 @@ export function canShowInterstitial(context: InterstitialContext): boolean {
   return true;
 }
 
-/** Arena banners are native bottom-footer ads; Android reserves space so controls remain unobstructed. */
+/** Banners are limited to non-gameplay screens; active puzzle and battle turns remain ad-free. */
 export function isBannerPlacementAllowed(placement: BannerPlacement): boolean {
-  return placement === "home" || placement === "levels" || placement === "store" || placement === "arena";
+  return placement === "home" || placement === "levels" || placement === "store";
 }
 
 /** Rewarded ads are optional and always require an explicit user action. */
