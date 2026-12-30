@@ -1506,6 +1506,12 @@ export default function App() {
         await recordHouseAdRound();
         return;
       }
+      // Local and online friend matches do not advance campaign progression or
+      // contribute to the interstitial counter.
+      if (config?.mode === "friend" || config?.mode === "link") {
+        setConfig(null);
+        return;
+      }
       const playedLevel = config?.level ?? save.campaignLevel;
       const replay = save.levelStars[String(playedLevel)] !== undefined;
       const performance = calculateRequiredPerformance(required, found, mistakes);
