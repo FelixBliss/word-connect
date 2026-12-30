@@ -1,4 +1,5 @@
 import { parseLinkMessage, parseLinkPayload, type LinkMessage } from "./protocol";
+import { FRIEND_SAFETY_KEY, isPeerBlocked, parseFriendSafety } from "../safety";
 
 /**
  * PeerJS supplies lightweight signalling for named invitations. Once connected, match and
@@ -191,7 +192,13 @@ export class FriendRoom {
     this.peer = peer;
     this.id = id;
     peer.on("connection", (connection) => {
-      if (this.closed || this.busy || !this.handler) {
+      // Blocked PeerJS identities are rejected before a match is created.
+      // This deny-list is device-local; it is not a substitute for server enforcement.
+      let blocked = false;
+      try {
+        blocked = isPeerBlocked(parseFriendSafety(window.localStorage.getItem(FRIEND_SAFETY_KEY)), connection.peer);
+      } catch { /* unavailable storage must not prevent ordinary invitations */ }
+      if (blocked || this.closed || this.busy || !this.handler) {
         connection.close();
         return;
       }
