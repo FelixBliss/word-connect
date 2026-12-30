@@ -3,6 +3,7 @@ import "./battle.css";
 import type { PuzzleDefinition } from "../features/vocabulary/types";
 import { DEFAULT_FRIEND_REQUIRED_COUNT, FRIEND_TURN_OPTIONS, type FriendMatch, type FriendRequiredCount, type FriendTurnSeconds, type FriendTurnSettings } from "../features/friend/friendMatch";
 import { FriendLink, FriendRoom } from "../features/friend/link/friendLink";
+import { FRIEND_SAFETY_KEY, isPeerBlocked, parseFriendSafety } from "../features/friend/safety";
 
 export type LinkConfig = {
   link: FriendLink;
@@ -335,6 +336,12 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
   const guestJoin = async () => {
     if (!initialPeerId) {
       setError("This invitation link is missing its room address. Ask the host to share the link again.");
+      return;
+    }
+    let safety = { blockedPeerIds: [], reports: [] } as ReturnType<typeof parseFriendSafety>;
+    try { safety = parseFriendSafety(window.localStorage.getItem(FRIEND_SAFETY_KEY)); } catch { /* local storage may be unavailable */ }
+    if (isPeerBlocked(safety, initialPeerId)) {
+      setError("This invitation belongs to a player you have blocked. Unblock them in Friend Link safety settings before joining.");
       return;
     }
     setBusy(true);
