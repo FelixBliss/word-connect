@@ -25,16 +25,24 @@ async function openCampaign(page: import("@playwright/test").Page) {
 }
 
 async function seedCampaignLevel(page: import("@playwright/test").Page, level: number) {
-  // Wait for the app's initial save effect before seeding, otherwise a late
-  // initial render can overwrite this test-only progression with level 1.
+  // Seed before React initializes. Writing after the app has mounted can race
+  // with its initial save effect and leave the in-memory campaign frontier at 1.
   await waitForHome(page);
-  await page.evaluate((targetLevel) => {
+  await page.addInitScript((targetLevel) => {
     const key = "word-connect-save-v1";
     const saved = JSON.parse(localStorage.getItem(key) ?? "{}");
-    localStorage.setItem(key, JSON.stringify({ ...saved, campaignLevel: Math.max(Number(saved.campaignLevel) || 1, targetLevel) }));
+    localStorage.setItem(key, JSON.stringify({
+      ...saved,
+      campaignLevel: Math.max(Number(saved.campaignLevel) || 1, targetLevel),
+    }));
   }, level);
   await page.reload();
   await waitForHome(page);
+  const seededLevel = await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem("word-connect-save-v1") ?? "{}");
+    return Number(saved.campaignLevel) || 1;
+  });
+  expect(seededLevel).toBeGreaterThanOrEqual(level);
 }
 
 async function openSpecificLevel(page: import("@playwright/test").Page, level: number) {
