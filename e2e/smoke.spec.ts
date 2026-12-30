@@ -25,8 +25,9 @@ async function openCampaign(page: import("@playwright/test").Page) {
 }
 
 async function seedCampaignLevel(page: import("@playwright/test").Page, level: number) {
-  // Seed only the test browser save; production progression remains locked until completed.
-  await page.evaluate((targetLevel) => {
+  // Seed before React mounts. A pagehide handler persists the old in-memory
+  // save during reload, so writing immediately before reload can be overwritten.
+  await page.addInitScript((targetLevel) => {
     const key = "word-connect-save-v1";
     const saved = JSON.parse(localStorage.getItem(key) ?? "{}");
     localStorage.setItem(key, JSON.stringify({ ...saved, campaignLevel: Math.max(Number(saved.campaignLevel) || 1, targetLevel) }));
