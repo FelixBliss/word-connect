@@ -505,9 +505,10 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [battlePhase, battleTurnMs, !!battleConfig, opponentReady]);
   useEffect(() => {
-    if (!battleConfig || battlePhase !== "computer-turn") return;
+    if (!battleConfig || battlePhase !== "computer-turn" || !appActive) return;
     const profile = COMPUTER_PROFILES[battleConfig.difficulty];
     const turnMs = turnMilliseconds(battleConfig.turnSeconds);
+    const remainingMs = Math.max(0, turnMs - (window.performance.now() - computerTurnStartRef.current));
     const timers: number[] = [];
     let cancelled = false;
     setMessage(profile.label + " computer is thinking…");
@@ -518,13 +519,13 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         commitBattle(closeBattleTurn(current));
         setMessage("Computer's time is up. Your turn.");
       }
-    }, turnMs);
+    }, remainingMs);
     timers.push(closeAtDeadline);
 
     // The word is chosen when the computer is ready to play, from the words still unclaimed at that moment,
     // so it never replays an answer the player has already claimed and never waits on a stale plan.
     const [openMin, openMax] = profile.openingMs;
-    const delay = Math.round(openMin + Math.random() * (openMax - openMin));
+    const delay = Math.min(Math.round(openMin + Math.random() * (openMax - openMin)), Math.max(0, remainingMs - 400));
     timers.push(window.setTimeout(() => {
       if (cancelled) return;
       const current = battleRef.current;
@@ -578,7 +579,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     };
     // The effect runs once per computer turn; commitBattle only touches refs and setState.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [battlePhase]);
+  }, [battlePhase, appActive]);
   // Play with Friend: two people share one device. `friend` owns turns and the shared word pools.
   const linkConfig = config.mode === "link" ? config.link ?? null : null;
   const friendConfig: FriendConfig | null = config.mode === "friend" ? config.friend ?? null : linkConfig ? { turnSeconds: linkConfig.turnSeconds, requiredCount: linkConfig.requiredCount, names: linkConfig.names, puzzle: linkConfig.puzzle } : null;
@@ -601,7 +602,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         timerDeadlineRef.current += pausedFor;
         playerTurnStartRef.current += pausedFor;
         computerTurnStartRef.current += pausedFor;
-        friendTurnStartRef.current += pausedFor;
+        if (!linkConfig) friendTurnStartRef.current += pausedFor;
         appPausedAtRef.current = null;
       }
       setAppActive(true);
@@ -629,7 +630,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       && window.performance.now() - friendTurnStartRef.current < friendTurnMilliseconds(current.turnSeconds[current.active]);
   };
   useEffect(() => {
-    if (!friendConfig || friendPhase === "finished" || !appActive) return;
+    if (!friendConfig || friendPhase === "finished" || (!appActive && !linkConfig)) return;
     const id = window.setInterval(() => {
       const now = window.performance.now();
       setClock(now);
