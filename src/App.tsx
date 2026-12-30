@@ -309,7 +309,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
             <div className="setting-line"><span><b>Sound effects</b><small>Tones for connecting, finding words and completing puzzles.</small></span><SoundToggle /></div>
             <div className="setting-line about-developer"><span><b>About the developer</b><small>Word Connect Letter Puzzle · Developed by BLISS INNOVATION · felixbliss1@gmail.com</small></span></div>
             <div className="setting-line rate-app"><span><b>Rate this app</b><small>Enjoying the game? Rate Word Connect on Google Play.</small></span><a className="setting-status" href={PLAY_STORE_URL} onClick={(event) => { event.preventDefault(); void openPlayStoreRating(); }}>RATE NOW ↗</a></div>
-            <div className="setting-line privacy-app"><span><b>Privacy policy</b><small>How Word Connect handles your data.</small></span><a className="setting-status" href="https://raw.githubusercontent.com/FelixBliss/word-connect/feat/android-apk-capacitor/public/privacy.html" target="_blank" rel="noopener noreferrer" onClick={(event) => { event.preventDefault(); void openExternalUrl("https://raw.githubusercontent.com/FelixBliss/word-connect/main/public/privacy.html"); }}>VIEW ↗</a></div>
+            <div className="setting-line privacy-app"><span><b>Privacy policy</b><small>How Word Connect handles your data.</small></span><a className="setting-status" href="https://raw.githubusercontent.com/FelixBliss/word-connect/feat/android-apk-capacitor/public/privacy.html" target="_blank" rel="noopener noreferrer" onClick={(event) => { event.preventDefault(); void openExternalUrl("https://word-connect-c7j.pages.dev/privacy.html"); }}>VIEW ↗</a></div>
           </>}
         </section>
       </div>}
@@ -1305,7 +1305,6 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           <div className="setting-line rate-app"><span><b>Rate this app</b><small>Play Store rating will be available with the Android release.</small></span><span className="setting-status">COMING SOON</span></div>
         </section>
       </div>}
-      <HouseBanner placement="arena" />
     </main>
   );
 }
@@ -1355,6 +1354,7 @@ export default function App() {
   const [economy, setEconomy] = useState<EconomyState>(() => beginEconomySession(loadEconomy(), "home-" + Date.now()));
   const [showHouseInterstitial, setShowHouseInterstitial] = useState(false);
   const [openStoreOnHome, setOpenStoreOnHome] = useState(false);
+  const completionInProgressRef = useRef(false);
   useEffect(() => { if (openStoreOnHome) setOpenStoreOnHome(false); }, [openStoreOnHome]);
   const recordHouseAdRound = async () => {
     try {
@@ -1410,30 +1410,39 @@ export default function App() {
     setReturnToLevels(false);
     setReturnToLevelsMode("campaign");
     setTimerRemaining(undefined);
+    completionInProgressRef.current = false;
     setConfig(next);
   };
   const completeTimer = async (_remainingSeconds: number, score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => {
-    const playedLevel = config?.level ?? save.campaignLevel;
-    const replay = save.levelStars[String(playedLevel)] !== undefined;
-    const performance = calculateRequiredPerformance(required, found, mistakes);
-    await recordHouseAdRound();
-    let nextEconomy = recordLevelStars(economy, String(playedLevel), performance.stars);
-    nextEconomy = awardReplayCoins(nextEconomy, earnedCoins, replay);
-    setEconomy(nextEconomy);
-    const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore, performance.stars), winRun: save.winRun + 1 };
-    persistSave(next);
-    setSave(next);
-    setTimerRemaining(undefined);
-    if (performance.stars === 0) {
-      setReturnToLevels(true);
-      setReturnToLevelsMode("timer");
-      setConfig(null);
-    } else if (playedLevel < 80) {
-      setConfig({ mode: "timer", level: playedLevel + 1 });
-    } else {
-      setReturnToLevels(true);
-      setReturnToLevelsMode("timer");
-      setConfig(null);
+    if (completionInProgressRef.current) return;
+    completionInProgressRef.current = true;
+    try {
+      const playedLevel = config?.level ?? save.campaignLevel;
+      const replay = save.levelStars[String(playedLevel)] !== undefined;
+      const performance = calculateRequiredPerformance(required, found, mistakes);
+      let nextEconomy = recordLevelStars(economy, String(playedLevel), performance.stars);
+      nextEconomy = awardReplayCoins(nextEconomy, earnedCoins, replay);
+      const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore, performance.stars), winRun: save.winRun + 1 };
+      // Commit both parts of the completed round before any optional ad request.
+      persistSave(next);
+      persistEconomy(nextEconomy);
+      setSave(next);
+      setEconomy(nextEconomy);
+      setTimerRemaining(undefined);
+      await recordHouseAdRound();
+      if (performance.stars === 0) {
+        setReturnToLevels(true);
+        setReturnToLevelsMode("timer");
+        setConfig(null);
+      } else if (playedLevel < 80) {
+        setConfig({ mode: "timer", level: playedLevel + 1 });
+      } else {
+        setReturnToLevels(true);
+        setReturnToLevelsMode("timer");
+        setConfig(null);
+      }
+    } finally {
+      completionInProgressRef.current = false;
     }
   };
   const unlockZeroStarLevel = (score: number, baseScore: number) => {
@@ -1466,42 +1475,62 @@ export default function App() {
     else { setReturnToLevels(true); setReturnToLevelsMode(config.mode); setConfig(null); }
   };
   const completeDaily = async (score: number, missionComplete: boolean, _earnedCoins: number) => {
-    await recordHouseAdRound();
-    const today = todayUtc();
-    let nextEconomy = claimDailyChallenge(economy, today).state;
-    const result = recordDailyCompletion(save, score, today, missionComplete);
-    const dailyStarsEarned = Math.max(0, result.save.stars - save.stars);
-    nextEconomy = { ...nextEconomy, unclaimedStars: nextEconomy.unclaimedStars + dailyStarsEarned };
-    setEconomy(nextEconomy);
-    result.save = { ...result.save, winRun: save.winRun + 1 };
-    if ((result.awarded && result.bonus > 0) || result.missionAwarded) playSfx("bonus");
-    persistSave(result.save);
-    setSave(result.save);
-    setConfig(null);
+    if (completionInProgressRef.current) return;
+    completionInProgressRef.current = true;
+    try {
+      const today = todayUtc();
+      let nextEconomy = claimDailyChallenge(economy, today).state;
+      const result = recordDailyCompletion(save, score, today, missionComplete);
+      const dailyStarsEarned = Math.max(0, result.save.stars - save.stars);
+      nextEconomy = { ...nextEconomy, unclaimedStars: nextEconomy.unclaimedStars + dailyStarsEarned };
+      result.save = { ...result.save, winRun: save.winRun + 1 };
+      // Persist completion and wallet before displaying an interstitial.
+      persistSave(result.save);
+      persistEconomy(nextEconomy);
+      setSave(result.save);
+      setEconomy(nextEconomy);
+      if ((result.awarded && result.bonus > 0) || result.missionAwarded) playSfx("bonus");
+      setConfig(null);
+      await recordHouseAdRound();
+    } finally {
+      completionInProgressRef.current = false;
+    }
   };
   const completeLevel = async (score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => {
-    if (config?.mode === "computer") { await recordHouseAdRound(); setConfig(null); return; }
-    const playedLevel = config?.level ?? save.campaignLevel;
-    const replay = save.levelStars[String(playedLevel)] !== undefined;
-    const performance = calculateRequiredPerformance(required, found, mistakes);
-    if (performance.stars > 0) await recordHouseAdRound();
-    let nextEconomy = recordLevelStars(economy, String(playedLevel), performance.stars);
-    nextEconomy = awardReplayCoins(nextEconomy, earnedCoins, replay);
-    setEconomy(nextEconomy);
-    const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore, performance.stars), winRun: save.winRun + 1 };
-    persistSave(next);
-    setSave(next);
-    // A zero-star result is recorded, but does not unlock the next campaign level.
-    if (performance.stars === 0) {
-      setReturnToLevels(true);
-      setReturnToLevelsMode("campaign");
-      setConfig(null);
-    } else if (config?.mode === "campaign" && playedLevel < 80) {
-      setConfig({ mode: "campaign", level: playedLevel + 1 });
-    } else {
-      setReturnToLevels(true);
-      setReturnToLevelsMode("campaign");
-      setConfig(null);
+    if (completionInProgressRef.current) return;
+    completionInProgressRef.current = true;
+    try {
+      if (config?.mode === "computer") {
+        setConfig(null);
+        await recordHouseAdRound();
+        return;
+      }
+      const playedLevel = config?.level ?? save.campaignLevel;
+      const replay = save.levelStars[String(playedLevel)] !== undefined;
+      const performance = calculateRequiredPerformance(required, found, mistakes);
+      let nextEconomy = recordLevelStars(economy, String(playedLevel), performance.stars);
+      nextEconomy = awardReplayCoins(nextEconomy, earnedCoins, replay);
+      const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore, performance.stars), winRun: save.winRun + 1 };
+      // Commit progression and rewards exactly once before an optional ad.
+      persistSave(next);
+      persistEconomy(nextEconomy);
+      setSave(next);
+      setEconomy(nextEconomy);
+      // A zero-star result is recorded, but does not unlock the next campaign level.
+      if (performance.stars === 0) {
+        setReturnToLevels(true);
+        setReturnToLevelsMode("campaign");
+        setConfig(null);
+      } else if (config?.mode === "campaign" && playedLevel < 80) {
+        setConfig({ mode: "campaign", level: playedLevel + 1 });
+      } else {
+        setReturnToLevels(true);
+        setReturnToLevelsMode("campaign");
+        setConfig(null);
+      }
+      if (performance.stars > 0) await recordHouseAdRound();
+    } finally {
+      completionInProgressRef.current = false;
     }
   };
   useEffect(() => {
