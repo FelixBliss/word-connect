@@ -65,7 +65,7 @@ import { BattleResult, BattleSetupScreen, MatchResult } from "./screens/BattleSc
 import { FriendSetupScreen, PassDeviceOverlay, type FriendSettings } from "./screens/FriendScreens";
 import { FriendLinkScreen, type LinkConfig } from "./screens/FriendLinkScreens";
 import { parseFriendInvitation } from "./features/friend/link/invitation";
-import { clearInterruptedGame, createInterruptedGame, INTERRUPTED_GAME_KEY, parseInterruptedGame, readInterruptedGame, writeInterruptedGame, type InterruptedGame } from "./features/progression/interruptedGame";
+import { clearInterruptedGame, createInterruptedGame, readInterruptedGame, writeInterruptedGame } from "./features/progression/interruptedGame";
 import { FriendAudioCall } from "./screens/FriendAudioCall";
 import { beginFriendTurn, closeFriendTurn, createFriendMatch, friendTurnMilliseconds, sharedFound, submitFriendWord, type FriendMatch, type FriendRequiredCount } from "./features/friend/friendMatch";
 import { normalizeWord } from "./features/vocabulary/normalize";
@@ -1439,13 +1439,15 @@ export default function App() {
     try { return readInterruptedGame<CampaignRecoveryPayload>(window.localStorage); }
     catch { return null; }
   });
+  const recoveryLaunched = useRef(false);
   useEffect(() => {
-    if (showSplash || config || !launchRecovery || launchRecovery.payload.game?.completed) return;
+    if (recoveryLaunched.current || showSplash || config || !launchRecovery || !launchRecovery.payload || !launchRecovery.payload.game || launchRecovery.payload.game.completed) return;
     if (!["campaign", "daily", "timer"].includes(launchRecovery.mode)) return;
     if (launchRecovery.mode === "daily" && launchRecovery.payload.dailyDate !== todayUtc()) {
       clearInterruptedGame(window.localStorage);
       return;
     }
+    recoveryLaunched.current = true;
     setConfig({ mode: launchRecovery.mode, level: launchRecovery.level });
   }, [showSplash, config, launchRecovery]);
   const [returnToLevels, setReturnToLevels] = useState(false);
