@@ -109,7 +109,15 @@ function invitationUrl(entry: SavedInvitation): string {
   url.hash = "";
   url.searchParams.set("friend", entry.peerId);
   url.searchParams.set("entry", entry.entryName);
-  return url.toString();
+  const webFallback = url.toString();
+  // Android browsers first attempt to launch the installed app; the public
+  // HTTPS invitation remains the fallback when Word Connect is not installed.
+  if (/Android/i.test(navigator.userAgent)) {
+    const path = "friend/" + encodeURIComponent(entry.peerId);
+    const query = new URLSearchParams({ entry: entry.entryName }).toString();
+    return `intent://${path}?${query}#Intent;scheme=wordconnect;package=com.blissinnovation.wordconnect;S.browser_fallback_url=${encodeURIComponent(webFallback)};end`;
+  }
+  return webFallback;
 }
 
 async function restoreRoom(peerId: string): Promise<FriendRoom> {
