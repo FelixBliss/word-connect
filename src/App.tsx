@@ -65,6 +65,7 @@ import { BattleResult, BattleSetupScreen, MatchResult } from "./screens/BattleSc
 import { FriendSetupScreen, PassDeviceOverlay, type FriendSettings } from "./screens/FriendScreens";
 import { FriendLinkScreen, type LinkConfig } from "./screens/FriendLinkScreens";
 import { parseFriendInvitation } from "./features/friend/link/invitation";
+import { clearInterruptedGame, createInterruptedGame, INTERRUPTED_GAME_KEY, parseInterruptedGame, readInterruptedGame, writeInterruptedGame, type InterruptedGame } from "./features/progression/interruptedGame";
 import { FriendAudioCall } from "./screens/FriendAudioCall";
 import { beginFriendTurn, closeFriendTurn, createFriendMatch, friendTurnMilliseconds, sharedFound, submitFriendWord, type FriendMatch, type FriendRequiredCount } from "./features/friend/friendMatch";
 import { normalizeWord } from "./features/vocabulary/normalize";
@@ -85,6 +86,31 @@ type FriendConfig = FriendSettings & { puzzle?: PuzzleDefinition };
 type BattleConfig = { difficulty: ComputerDifficulty; turnSeconds: BattleTurnSeconds };
 type GameConfig = { mode: PlayMode; battle?: BattleConfig; friend?: FriendConfig; link?: LinkConfig; level?: number; register?: VocabularyRegister; difficulty?: Difficulty; length?: 3 | 4 | 5 | 6; requiredCount?: 3 | 4 | 5 | 6 | 7 };
 type HomePanel = "modes" | "battle" | "friend" | "link" | "levels" | "words" | "daily" | "rewards" | "store" | "settings" | null;
+type CampaignRecoveryPayload = {
+  puzzle: PuzzleDefinition;
+  game: GameState;
+  selected: string[];
+  economyCoinsEarned: number;
+  wrongSubmissions: number;
+  wrongRun: number;
+  timeLeft: number;
+  timerLost: boolean;
+  dailyDate: string;
+};
+
+function readCampaignRecovery(config: GameConfig, level: number): CampaignRecoveryPayload | null {
+  if (!["campaign", "daily", "timer"].includes(config.mode)) return null;
+  try {
+    const saved = readInterruptedGame<CampaignRecoveryPayload>(window.localStorage);
+    if (!saved || saved.mode !== config.mode || saved.level !== level || !saved.payload
+      || !saved.payload.puzzle || !saved.payload.game
+      || saved.payload.game.puzzle?.id !== saved.payload.puzzle.id
+      || saved.payload.game.completed) return null;
+    if (config.mode === "daily" && saved.payload.dailyDate !== todayUtc()) return null;
+    return saved.payload;
+  } catch { return null; }
+}
+
 const wordIndex = buildVocabularyIndex(vocabulary);
 
 function loadSave(): SaveData {
@@ -331,13 +357,14 @@ const positions = (count: number) => Array.from({ length: count }, (_, index) =>
 });
 
 function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initialTimerSeconds, credits, onCredits, onLevelComplete, onDailyComplete, onWordFound, onRematch, onRemoteRematch, onEconomyWord, boosterCount, onActivateBooster, cosmetic, coins, isReplay, claimedRewardIds, onZeroStarUnlock, onRewardedUnlock, onRecoverGameOver, onOpenStore }: { onOpenStore: () => void; onRematch: () => void; onRemoteRematch: (puzzle: PuzzleDefinition) => void; credits: number; onCredits: (delta: number) => void; onAbandon: () => void; onTimerComplete: (remainingSeconds: number, score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => void; initialTimerSeconds?: number; onWordFound: (word: string) => void; config: GameConfig; level: number; onHome: () => void; onLevelComplete: (score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => void; onDailyComplete: (score: number, missionComplete: boolean, earnedCoins: number) => void; onEconomyWord: (kind: "required" | "bonus", rewardId: string) => void; boosterCount: number; onActivateBooster: () => boolean; cosmetic: string; coins: number; isReplay: boolean; claimedRewardIds: string[]; onZeroStarUnlock: (score: number, baseScore: number) => void; onRewardedUnlock: () => void; onRecoverGameOver: (method: "coins" | "ad") => boolean }) {
-  const [puzzle] = useState(() => puzzleFor(config, level));
-  const [game, setGame] = useState<GameState>(() => createGame(puzzle));
+  const restoredGame = useRef(readCampaignRecovery(config, level));
+  const [puzzle] = useState(() => restoredGame.current?.puzzle ?? puzzleFor(config, level));
+  const [game, setGame] = useState<GameState>(() => restoredGame.current?.game ?? createGame(puzzle));
   const [appActive, setAppActive] = useState(() => document.visibilityState !== "hidden");
   const appPausedAtRef = useRef<number | null>(null);
   const gameRef = useRef(game);
   gameRef.current = game;
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[]>(() => restoredGame.current?.selected ?? []);
   const [message, setMessage] = useState("Drag through the letters to discover a word.");
   const [rematchRequested, setRematchRequested] = useState(false);
   const [lastFound, setLastFound] = useState("");
@@ -355,7 +382,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     setPendingCreditAction(action);
     return false;
   };
-  const [economyCoinsEarned, setEconomyCoinsEarned] = useState(0);
+  const [economyCoinsEarned, setEconomyCoinsEarned] = useState(() => restoredGame.current?.economyCoinsEarned ?? 0);
   const rewardedWordsRef = useRef<Set<string>>(new Set());
   const rewardAcceptedWord = (word: string, kind: "required" | "bonus") => {
     const rewardId = `${config.mode}:${config.mode === "daily" ? todayUtc() : puzzle.id}:${word}`;
@@ -369,9 +396,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     onEconomyWord(kind, rewardId);
     setEconomyCoinsEarned((total) => total + (kind === "required" ? ECONOMY_RULES.requiredWordCoins : ECONOMY_RULES.bonusWordCoins));
   };
-  const [wrongSubmissions, setWrongSubmissions] = useState(0);
+  const [wrongSubmissions, setWrongSubmissions] = useState(() => restoredGame.current?.wrongSubmissions ?? 0);
   const [displayCoins, setDisplayCoins] = useState(0);
-  const [wrongRun, setWrongRun] = useState(0);
+  const [wrongRun, setWrongRun] = useState(() => restoredGame.current?.wrongRun ?? 0);
   const [recoveryAdOpen, setRecoveryAdOpen] = useState(false);
   const mistakeLimit = config.mode === "campaign" ? wrongAnswerLimitForLevel(level) : Number.POSITIVE_INFINITY;
   const campaignGameOver = config.mode === "campaign" && wrongSubmissions >= mistakeLimit;
@@ -422,12 +449,12 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   leaveGameRef.current = leaveGame;
   // Timer mode: 15 seconds per required word, and the clock stops when the puzzle is complete or lost.
   const timerTotal = config.mode === "timer" ? (initialTimerSeconds ?? timeBudget(puzzle.requiredWords.length)) : 0;
-  const [timeLeft, setTimeLeft] = useState(timerTotal);
-  const [timerLost, setTimerLost] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(() => restoredGame.current?.timeLeft ?? timerTotal);
+  const [timerLost, setTimerLost] = useState(() => restoredGame.current?.timerLost ?? false);
   const [recoveryUsed, setRecoveryUsed] = useState(false);
   const timerLostRef = useRef(false);
   timerLostRef.current = timerLost;
-  const timerDeadlineRef = useRef(window.performance.now() + timerTotal * 1000);
+  const timerDeadlineRef = useRef(window.performance.now() + (restoredGame.current?.timeLeft ?? timerTotal) * 1000);
   useEffect(() => {
     if (config.mode !== "timer" || game.completed || timerLost || !appActive) return;
     const updateRemaining = () => {
@@ -623,6 +650,23 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     setFriend(next);
     linkConfig?.onSnapshot?.(next);
   };
+  // Persist the live campaign/daily/timer snapshot as gameplay changes, not only
+  // when Android sends the app to the background. This survives process death.
+  useEffect(() => {
+    if (!["campaign", "daily", "timer"].includes(config.mode) || game.completed) {
+      if (game.completed) clearInterruptedGame(window.localStorage);
+      return;
+    }
+    const payload: CampaignRecoveryPayload = {
+      puzzle, game, selected, economyCoinsEarned, wrongSubmissions, wrongRun,
+      timeLeft: config.mode === "timer" ? timeLeft : 0,
+      timerLost,
+      dailyDate: config.mode === "daily" ? todayUtc() : "",
+    };
+    const snapshot = createInterruptedGame(config.mode as "campaign" | "daily" | "timer", level, payload);
+    writeInterruptedGame(window.localStorage, snapshot);
+  }, [config.mode, level, puzzle, game, selected, economyCoinsEarned, wrongSubmissions, wrongRun, timeLeft, timerLost]);
+
   const friendPhase = friend?.phase;
   const friendInputOpen = () => {
     const current = friendRef.current;
@@ -1391,6 +1435,19 @@ export default function App() {
     } catch { /* Ads must never block game completion when storage is unavailable. */ }
   };
   const [config, setConfig] = useState<GameConfig | null>(null);
+  const [launchRecovery] = useState(() => {
+    try { return readInterruptedGame<CampaignRecoveryPayload>(window.localStorage); }
+    catch { return null; }
+  });
+  useEffect(() => {
+    if (showSplash || config || !launchRecovery || launchRecovery.payload.game?.completed) return;
+    if (!["campaign", "daily", "timer"].includes(launchRecovery.mode)) return;
+    if (launchRecovery.mode === "daily" && launchRecovery.payload.dailyDate !== todayUtc()) {
+      clearInterruptedGame(window.localStorage);
+      return;
+    }
+    setConfig({ mode: launchRecovery.mode, level: launchRecovery.level });
+  }, [showSplash, config, launchRecovery]);
   const [returnToLevels, setReturnToLevels] = useState(false);
   const [returnToLevelsMode, setReturnToLevelsMode] = useState<"campaign" | "timer">("campaign");
   const [timerRemaining, setTimerRemaining] = useState<number | undefined>(undefined);
