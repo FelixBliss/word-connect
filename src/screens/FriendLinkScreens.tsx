@@ -102,8 +102,9 @@ async function copyText(value: string): Promise<boolean> {
 function invitationUrl(entry: SavedInvitation): string {
   // A native Android WebView must share the public web entry point, not its
   // app-local origin (for example capacitor://localhost).
-  const publicWebUrl = import.meta.env.VITE_PUBLIC_WEB_APP_URL?.trim();
-  const url = new URL(publicWebUrl || window.location.href);
+  const publicWebUrl = import.meta.env.VITE_PUBLIC_WEB_APP_URL?.trim() || "https://word-connect-c7j.pages.dev";
+  const url = new URL(publicWebUrl);
+  if (url.protocol !== "https:") throw new Error("Friend invitations require a public HTTPS web address.");
   url.search = "";
   url.hash = "";
   url.searchParams.set("friend", entry.peerId);
