@@ -3,7 +3,7 @@ import "./battle.css";
 import type { PuzzleDefinition } from "../features/vocabulary/types";
 import { DEFAULT_FRIEND_REQUIRED_COUNT, FRIEND_TURN_OPTIONS, type FriendMatch, type FriendRequiredCount, type FriendTurnSeconds, type FriendTurnSettings } from "../features/friend/friendMatch";
 import { FriendLink, FriendRoom } from "../features/friend/link/friendLink";
-import { FRIEND_SAFETY_KEY, isPeerBlocked, parseFriendSafety } from "../features/friend/safety";
+import { blockPeer, FRIEND_SAFETY_KEY, isPeerBlocked, parseFriendSafety, reportPeer, unblockPeer, type FriendReportReason } from "../features/friend/safety";
 
 export type LinkConfig = {
   link: FriendLink;
@@ -162,6 +162,16 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
   const [copiedPeerId, setCopiedPeerId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [safetyRecord, setSafetyRecord] = useState(() => {
+    try { return parseFriendSafety(window.localStorage.getItem(FRIEND_SAFETY_KEY)); }
+    catch { return { blockedPeerIds: [], reports: [] }; }
+  });
+  const [reportReason, setReportReason] = useState<FriendReportReason>("harassment");
+  const persistSafety = (next: ReturnType<typeof parseFriendSafety>) => {
+    setSafetyRecord(next);
+    try { window.localStorage.setItem(FRIEND_SAFETY_KEY, JSON.stringify(next)); } catch { /* local storage may be unavailable */ }
+  };
+  const hostBlocked = !!initialPeerId && isPeerBlocked(safetyRecord, initialPeerId);
   const makePuzzleRef = useRef(makePuzzle);
   const onReadyRef = useRef(onReady);
   makePuzzleRef.current = makePuzzle;
@@ -462,8 +472,27 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
             <legend>Your player name</legend>
             <input className="link-name" aria-label="Your player name" value={guestName} maxLength={12} placeholder="Your name" onChange={(event) => setGuestName(event.target.value)} />
           </fieldset>
+          {initialPeerId && (
+            <section className="battle-group" aria-label="Player safety controls">
+              <legend>Player safety</legend>
+              <button type="button" className="battle-secondary" onClick={() => persistSafety(hostBlocked ? unblockPeer(safetyRecord, initialPeerId) : blockPeer(safetyRecord, initialPeerId))}>
+                {hostBlocked ? "UNBLOCK HOST" : "BLOCK HOST"}
+              </button>
+              <label className="battle-label">Report reason
+                <select className="link-name" value={reportReason} onChange={(event) => setReportReason(event.target.value as FriendReportReason)}>
+                  <option value="harassment">Harassment</option>
+                  <option value="inappropriate-name">Inappropriate player name</option>
+                  <option value="spam">Spam or repeated invitations</option>
+                  <option value="cheating">Cheating</option>
+                  <option value="other">Other</option>
+                </select>
+              </label>
+              <button type="button" className="battle-secondary" onClick={() => persistSafety(reportPeer(safetyRecord, initialPeerId, reportReason))}>REPORT HOST</button>
+              <small>Reports are stored on this device only and are not sent to a moderation team.</small>
+            </section>
+          )}
           {error && <p className="battle-error" role="alert">{error}</p>}
-          <button type="button" className="battle-start" disabled={busy || !initialPeerId} onClick={guestJoin}>{busy ? "JOINING…" : "JOIN MATCH"}</button>
+          <button type="button" className="battle-start" disabled={busy || !initialPeerId || hostBlocked} onClick={guestJoin}>{busy ? "JOINING…" : hostBlocked ? "HOST BLOCKED" : "JOIN MATCH"}</button>
         </>
       )}
     </section>
