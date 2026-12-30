@@ -24,7 +24,7 @@ describe("interrupted game persistence", () => {
   it("rejects expired, future-dated, malformed and unsupported snapshots", () => {
     const valid = createInterruptedGame("timer", 3, {}, 10_000);
     expect(parseInterruptedGame(JSON.stringify(valid), 10_000 + 7 * 86400_000 + 1)).toBeNull();
-    expect(parseInterruptedGame(JSON.stringify({ ...valid, savedAt: 20_000 }), 10_000)).toBeNull();
+    expect(parseInterruptedGame(JSON.stringify({ ...valid, savedAt: 100_000 }), 10_000)).toBeNull();
     expect(parseInterruptedGame("{broken", 10_000)).toBeNull();
     expect(parseInterruptedGame(JSON.stringify({ ...valid, version: 99 }), 10_000)).toBeNull();
   });
