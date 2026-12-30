@@ -44,7 +44,7 @@ export function unblockPeer(record: FriendSafetyRecord, peerId: string): FriendS
 }
 export function reportPeer(record: FriendSafetyRecord, peerId: string, reason: FriendReportReason, now = Date.now()): FriendSafetyRecord {
   if (!/^[a-zA-Z0-9_-]{1,128}$/.test(peerId) || !["harassment", "inappropriate-name", "spam", "cheating", "other"].includes(reason)) return record;
-  const recent = record.reports.filter((r) => r.peerId !== peerId || now - r.createdAt >= 24 * 60 * 60 * 1000);
+  const recent = record.reports.filter((r) => r.peerId !== peerId || now < r.createdAt || now - r.createdAt < 24 * 60 * 60 * 1000);
   if (recent.some((r) => r.peerId === peerId && r.reason === reason)) return record;
   return { ...record, reports: [...recent, { peerId, reason, createdAt: now }].slice(-MAX_REPORTS) };
 }
