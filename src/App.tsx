@@ -95,6 +95,8 @@ type CampaignRecoveryPayload = {
   wrongRun: number;
   timeLeft: number;
   timerLost: boolean;
+  recoveryUsed: boolean;
+  freeActions: { hint: boolean; shuffle: boolean; meaning: boolean };
   dailyDate: string;
 };
 
@@ -372,7 +374,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const [shufflePhase, setShufflePhase] = useState<"gather" | "scatter" | null>(null);
   const shuffleTimers = useRef<number[]>([]);
   useEffect(() => () => shuffleTimers.current.forEach((timer) => window.clearTimeout(timer)), []);
-  const freeActions = useRef({ hint: false, shuffle: false, meaning: false });
+  const freeActions = useRef(restoredGame.current?.freeActions ?? { hint: false, shuffle: false, meaning: false });
   const [creditAdOpen, setCreditAdOpen] = useState(false);
   const [unlockAdOpen, setUnlockAdOpen] = useState(false);
   const [pendingCreditAction, setPendingCreditAction] = useState<"hint" | "shuffle" | "meaning" | null>(null);
@@ -451,7 +453,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const timerTotal = config.mode === "timer" ? (initialTimerSeconds ?? timeBudget(puzzle.requiredWords.length)) : 0;
   const [timeLeft, setTimeLeft] = useState(() => restoredGame.current?.timeLeft ?? timerTotal);
   const [timerLost, setTimerLost] = useState(() => restoredGame.current?.timerLost ?? false);
-  const [recoveryUsed, setRecoveryUsed] = useState(false);
+  const [recoveryUsed, setRecoveryUsed] = useState(() => restoredGame.current?.recoveryUsed ?? false);
   const timerLostRef = useRef(false);
   timerLostRef.current = timerLost;
   const timerDeadlineRef = useRef(window.performance.now() + (restoredGame.current?.timeLeft ?? timerTotal) * 1000);
@@ -660,12 +662,12 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     const payload: CampaignRecoveryPayload = {
       puzzle, game, selected, economyCoinsEarned, wrongSubmissions, wrongRun,
       timeLeft: config.mode === "timer" ? timeLeft : 0,
-      timerLost,
+      timerLost, recoveryUsed, freeActions: freeActions.current,
       dailyDate: config.mode === "daily" ? todayUtc() : "",
     };
     const snapshot = createInterruptedGame(config.mode as "campaign" | "daily" | "timer", level, payload);
     writeInterruptedGame(window.localStorage, snapshot);
-  }, [config.mode, level, puzzle, game, selected, economyCoinsEarned, wrongSubmissions, wrongRun, timeLeft, timerLost]);
+  }, [config.mode, level, puzzle, game, selected, economyCoinsEarned, wrongSubmissions, wrongRun, timeLeft, timerLost, recoveryUsed]);
 
   const friendPhase = friend?.phase;
   const friendInputOpen = () => {
