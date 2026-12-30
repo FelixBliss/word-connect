@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { hideUnityBanner, isUnityAdsAvailable, showUnityBanner, showUnityRewarded } from "../ads/unityAds";
 import "./temporary-ads.css";
@@ -67,6 +67,11 @@ export function HouseRewardedAd({ available, onComplete }: { available: boolean;
 
 /** Full-screen opt-in rewarded flow used for recovery and one-use gameplay actions. */
 export function HouseRecoveryAd({ onComplete, onCancel }: { onComplete: () => void; onCancel: () => void }) {
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
 
@@ -76,12 +81,15 @@ export function HouseRecoveryAd({ onComplete, onCancel }: { onComplete: () => vo
     setNotice("");
     try {
       const completed = await showUnityRewarded();
+      // Android Back can dismiss this component while Unity is still resolving.
+      // A late callback must not grant a reward after the player has cancelled.
+      if (!mounted.current) return;
       if (completed) onComplete();
       else setNotice("The ad was not completed. No reward was granted.");
     } catch {
-      setNotice("Ad unavailable right now. Please try again later.");
+      if (mounted.current) setNotice("Ad unavailable right now. Please try again later.");
     } finally {
-      setLoading(false);
+      if (mounted.current) setLoading(false);
     }
   };
 
