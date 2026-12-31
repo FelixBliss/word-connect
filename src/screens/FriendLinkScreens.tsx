@@ -92,18 +92,47 @@ function removeSavedInvitation(peerId: string): void {
 
 async function copyText(value: string): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(value);
-    return true;
+    if (navigator.clipboard?.writeText && window.isSecureContext) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch { /* Use the legacy WebView-compatible fallback below. */ }
+  try {
+    const field = document.createElement("textarea");
+    field.value = value;
+    field.setAttribute("readonly", "");
+    field.style.position = "fixed";
+    field.style.opacity = "0";
+    field.style.fontSize = "16px";
+    document.body.appendChild(field);
+    field.select();
+    field.setSelectionRange(0, field.value.length);
+    const copied = document.execCommand("copy");
+    document.body.removeChild(field);
+    return copied;
   } catch {
     return false;
   }
 }
 
+async function shareInvitation(value: string): Promise<"shared" | "copied" | "failed"> {
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: "Word Connect invitation", text: "Join my Word Connect match:", url: value });
+      return "shared";
+    }
+  } catch (failure) {
+    if (failure instanceof Error && failure.name === "AbortError") return "failed";
+  }
+  return await copyText(value) ? "copied" : "failed";
+}
+
 function invitationUrl(entry: SavedInvitation): string {
   // A native Android WebView must share the public web entry point, not its
   // app-local origin (for example capacitor://localhost).
-  const publicWebUrl = import.meta.env.VITE_PUBLIC_WEB_APP_URL?.trim();
-  const url = new URL(publicWebUrl || window.location.href);
+  const publicWebUrl = import.meta.env.VITE_PUBLIC_WEB_APP_URL?.trim() || "https://word-connect-c7j.pages.dev";
+  const url = new URL(publicWebUrl);
+  if (url.protocol !== "https:") throw new Error("Friend invitations require a public HTTPS web address.");
   url.search = "";
   url.hash = "";
   url.searchParams.set("friend", entry.peerId);
@@ -394,7 +423,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
 
       {step === "choose" && (
         <>
-          <p className="battle-note">Create a named invitation and share its link. Guests open the link, enter their name and join directly. Invitations are saved on this device, but the host must be online; longer interruptions may require reconnecting or creating a new invitation.</p>
+          <p className="battle-note">Create a named invitation and share its link. Guests tap the link, enter their name and join directly. Offline campaign gameplay works without internet; Friend Link itself needs an internet connection on both devices and the host must stay online.</p>
           <button type="button" className="battle-start" onClick={() => { setError(null); setStep("host-setup"); }}>CREATE INVITATION</button>
           {invitations.length > 0 && (
             <div className="link-invitation-list" aria-label="Saved invitations">
@@ -405,13 +434,14 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
                     <strong>{entry.entryName}</strong>
                     <span>Host: {entry.hostName}</span>
                     <small>{roomStatus[entry.peerId] ?? "Restoring invitation…"}</small>
-                    <input className="link-invitation-url" aria-label={"Invitation link for " + entry.entryName} readOnly value={invitationUrl(entry)} />
+                    <a className="link-invitation-url link-invitation-anchor" href={invitationUrl(entry)} target="_blank" rel="noopener noreferrer">{invitationUrl(entry)}</a>
                   </div>
                   <div className="link-invitation-actions">
                     <button type="button" className="link-secondary" disabled={roomStatus[entry.peerId] !== "Ready to accept a guest"} onClick={async () => {
-                      const copied = await copyText(invitationUrl(entry));
-                      setCopiedPeerId(copied ? entry.peerId : null);
-                    }}>{copiedPeerId === entry.peerId ? "LINK COPIED" : "SHARE LINK"}</button>
+                      const result = await shareInvitation(invitationUrl(entry));
+                      setCopiedPeerId(result === "shared" || result === "copied" ? entry.peerId : null);
+                      if (result === "failed") setError("Could not share automatically. Tap the invitation address to open it, or copy the address manually.");
+                    }}>{copiedPeerId === entry.peerId ? "LINK READY" : "SHARE INVITATION"}</button>
                     <button type="button" className="link-secondary" onClick={() => endInvitation(entry)}>END INVITATION</button>
                   </div>
                 </article>
@@ -450,7 +480,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
 
       {step === "guest-join" && (
         <>
-          <p className="battle-note">Joining {initialEntryName || "the host's invitation"}. The host controls the match settings. This uses a temporary direct connection, so the host must be online. If the connection has expired, ask the host to reopen the invitation and share it again.</p>
+          <p className="battle-note">Joining {initialEntryName || "the host's invitation"}. Friend Link needs internet on both devices and the host must be online. Offline solo gameplay remains available. If the connection has expired, ask the host to reopen the invitation and share it again.</p>
           <fieldset className="battle-group">
             <legend>Your player name</legend>
             <input className="link-name" aria-label="Your player name" value={guestName} maxLength={12} placeholder="Your name" onChange={(event) => setGuestName(event.target.value)} />

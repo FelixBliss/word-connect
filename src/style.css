@@ -1212,3 +1212,41 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
   .home-shell .home-wallet .home-credit-counter{gap:3px;padding-inline:5px}
   .home-shell .home-store-button{min-height:32px;padding-inline:7px;font-size:8px}
 }
+
+
+/* Word Connect tactile feedback and level atmosphere */
+.arena-play{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(180deg,#25275b 0%,#151c42 52%,#0b1029 100%);transition:background 900ms ease}
+.arena-play::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.78;background:radial-gradient(ellipse at var(--sun-x,10%) 13%,#f7b85b66 0%,#f38c5a22 24%,transparent 53%),radial-gradient(ellipse at 14% 72%,#243b5b 0%,transparent 48%),radial-gradient(ellipse at 86% 76%,#283453 0%,transparent 46%),linear-gradient(180deg,#51416c33 0%,transparent 54%,#10152b99 100%);transition:opacity 1s ease}
+.arena-play[data-combo="2"] .letter-tile.active,.arena-play[data-combo="3"] .letter-tile.active{box-shadow:0 0 0 3px #ffe08a55,0 0 20px #ffc75e99}
+.arena-play[data-combo="4"] .letter-tile.active,.arena-play[data-combo="5"] .letter-tile.active{box-shadow:0 0 0 4px #ffe08a77,0 0 28px #ffc75ecc}
+.arena-play[data-combo="6"] .letter-tile.active,.arena-play[data-combo="7"] .letter-tile.active,.arena-play[data-combo="8"] .letter-tile.active{box-shadow:0 0 0 5px #fff0a077,0 0 34px #ffcf69}
+.letter-tile{will-change:transform;transition:transform 110ms cubic-bezier(.2,.8,.2,1),box-shadow 140ms ease}
+.letter-tile.active{animation:letter-squash 230ms cubic-bezier(.2,.8,.25,1);transform:scale(1.12,.88)}
+@keyframes letter-squash{0%{transform:scale(1)}35%{transform:scale(1.16,.82)}68%{transform:scale(.94,1.08)}100%{transform:scale(1.12,.88)}}
+.letter-tile.word-flight{animation:letter-flight 560ms cubic-bezier(.2,.75,.25,1) both;animation-delay:var(--flight-delay,0ms);pointer-events:none}
+@keyframes letter-flight{0%{transform:translate3d(0,0,0) scale(1);opacity:1}45%{transform:translate3d(0,-34px,0) scale(1.22);opacity:1}100%{transform:translate3d(0,-68px,0) scale(.18);opacity:0}}
+.wheel-connect-path polyline{filter:drop-shadow(0 0 4px #ffd477);transition:stroke-width 100ms ease}
+.arena-play[data-burst="word"] .wheel-wrap::after,.arena-play[data-burst="bonus"] .wheel-wrap::after{content:"";position:absolute;z-index:8;left:50%;top:50%;width:12px;height:12px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#fff8c9 0 12%,#ffd477 18%,transparent 68%);box-shadow:0 0 12px 4px #ffd47788;animation:word-particle-burst 620ms ease-out both}
+.arena-play[data-burst="bonus"] .wheel-wrap::after{width:20px;height:20px;box-shadow:0 0 22px 8px #ffd477cc}
+@keyframes word-particle-burst{0%{opacity:1;transform:translate(-50%,-50%) scale(.25)}65%{opacity:.9;transform:translate(-50%,-50%) scale(7)}100%{opacity:0;transform:translate(-50%,-50%) scale(10)}}
+.arena-play .crossword-cell.revealed{animation:tile-reveal-pop 360ms cubic-bezier(.2,.8,.25,1) both}
+.arena-play .crossword-cell.revealed:nth-child(2n){animation-delay:45ms}
+.arena-play .crossword-cell.revealed:nth-child(3n){animation-delay:90ms}
+@keyframes tile-reveal-pop{0%{transform:scale(.72) rotateY(-70deg);filter:brightness(1.7)}65%{transform:scale(1.08) rotateY(8deg)}100%{transform:scale(1) rotateY(0);filter:none}}
+.arena-play .coin-pill{transition:transform 180ms ease,filter 180ms ease}
+.arena-play:has(.victory-screen) .coin-pill{animation:coin-counter-pop 700ms ease-in-out infinite alternate}
+@keyframes coin-counter-pop{to{transform:scale(1.08);filter:drop-shadow(0 0 8px #ffd477aa)}}
+@media(prefers-reduced-motion:reduce){.arena-play,.arena-play::before,.letter-tile,.letter-tile.active,.letter-tile.word-flight,.arena-play .crossword-cell.revealed,.arena-play .coin-pill{animation:none!important;transition:none!important}}
+
+
+/* Keep the wheel responsive on compact and lower-powered phones. */
+@media(max-width:420px){
+  .arena-play::before{opacity:.58}
+  .wheel-connect-path polyline{filter:none}
+  .arena-play[data-burst="word"] .wheel-wrap::after,.arena-play[data-burst="bonus"] .wheel-wrap::after{box-shadow:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .arena-play::before{transition:none!important}
+  .arena-play[data-burst="word"] .wheel-wrap::after,.arena-play[data-burst="bonus"] .wheel-wrap::after{animation:none!important;opacity:0}
+  .arena-play[data-combo] .letter-tile.active{box-shadow:none}
+}

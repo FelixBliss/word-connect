@@ -3,8 +3,9 @@ package com.blissinnovation.wordconnect;
 import android.app.Activity;
 import android.content.pm.ApplicationInfo;
 import android.graphics.Color;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
-import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
@@ -40,16 +41,15 @@ public class UnityAdsBridgePlugin extends Plugin {
     private static final String REWARDED_ID = "Rewarded_Android";
     private static final String BANNER_ID = "Banner_android";
 
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private Runnable initializationTimeout;
     private boolean initialized = false;
     private boolean initializing = false;
     private boolean adInProgress = false;
     private final List<PluginCall> initializationCalls = new ArrayList<>();
     private BannerView bannerView;
     private FrameLayout bannerContainer;
-    private ViewGroup webViewParent;
-    private ViewGroup.LayoutParams originalWebViewParams;
-    private View bannerWebView;
-    private int webViewIndex = -1;
+    private ViewGroup overlayParent;
 
     @PluginMethod
     public void initialize(PluginCall call) {
@@ -66,6 +66,16 @@ public class UnityAdsBridgePlugin extends Plugin {
             initializing = true;
         }
 
+        initializationTimeout = () -> {
+            synchronized (initializationCalls) {
+                if (!initializing) return;
+                initializing = false;
+                initialized = false;
+                rejectInitializationCalls("Unity Ads initialization timed out.");
+            }
+        };
+        mainHandler.postDelayed(initializationTimeout, 15_000);
+
         boolean testMode = (getContext().getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         InitializationConfiguration configuration =
             new InitializationConfiguration.Builder(GAME_ID)
@@ -76,6 +86,11 @@ public class UnityAdsBridgePlugin extends Plugin {
             @Override
             public void onInitializationComplete(UnityAdsError error) {
                 synchronized (initializationCalls) {
+                    if (initializationTimeout != null) {
+                        mainHandler.removeCallbacks(initializationTimeout);
+                        initializationTimeout = null;
+                    }
+                    if (!initializing) return;
                     initialized = error == null;
                     initializing = false;
                     if (initialized) resolveInitializationCalls();
@@ -108,33 +123,40 @@ public class UnityAdsBridgePlugin extends Plugin {
 
         adInProgress = true;
         call.setKeepAlive(true);
+        final AtomicBoolean finished = new AtomicBoolean(false);
+        final Runnable timeout = () -> finishAdCall(call, finished, null, adResult(false, false, "interstitial-timeout"));
+        mainHandler.postDelayed(timeout, 30_000);
         LoadConfiguration configuration = new LoadConfiguration.Builder(INTERSTITIAL_ID).build();
         InterstitialAd.load(configuration, new LoadListener<InterstitialAd>() {
             @Override
             public void onAdLoaded(InterstitialAd ad, UnityAdsError error) {
+                if (finished.get()) return;
                 if (error != null || ad == null) {
-                    adInProgress = false;
-                    call.resolve(adResult(false, false, error != null ? error.getMessage() : "interstitial-load-failed"));
+                    finishAdCall(call, finished, timeout, adResult(false, false, error != null ? error.getMessage() : "interstitial-load-failed"));
                     return;
                 }
                 Activity activity = getActivity();
                 if (activity == null) {
-                    adInProgress = false;
-                    call.resolve(adResult(false, false, "activity-unavailable"));
+                    finishAdCall(call, finished, timeout, adResult(false, false, "activity-unavailable"));
                     return;
                 }
-                activity.runOnUiThread(() -> ad.show(activity, new ShowConfiguration.Builder().build(), new InterstitialShowListener() {
-                    @Override public void onStarted(InterstitialAd shownAd) { }
-                    @Override public void onClicked(InterstitialAd shownAd) { }
-                    @Override public void onCompleted(InterstitialAd shownAd, ShowFinishState state) {
-                        adInProgress = false;
-                        call.resolve(adResult(true, false, state.name()));
+                activity.runOnUiThread(() -> {
+                    if (finished.get()) return;
+                    try {
+                        ad.show(activity, new ShowConfiguration.Builder().build(), new InterstitialShowListener() {
+                            @Override public void onStarted(InterstitialAd shownAd) { }
+                            @Override public void onClicked(InterstitialAd shownAd) { }
+                            @Override public void onCompleted(InterstitialAd shownAd, ShowFinishState state) {
+                                finishAdCall(call, finished, timeout, adResult(true, false, state.name()));
+                            }
+                            @Override public void onFailed(InterstitialAd shownAd, UnityAdsError showError) {
+                                finishAdCall(call, finished, timeout, adResult(false, false, showError != null ? showError.getMessage() : "interstitial-show-failed"));
+                            }
+                        });
+                    } catch (Exception failure) {
+                        finishAdCall(call, finished, timeout, adResult(false, false, "interstitial-show-exception"));
                     }
-                    @Override public void onFailed(InterstitialAd shownAd, UnityAdsError showError) {
-                        adInProgress = false;
-                        call.resolve(adResult(false, false, showError != null ? showError.getMessage() : "interstitial-show-failed"));
-                    }
-                }));
+                });
             }
         });
     }
@@ -152,42 +174,56 @@ public class UnityAdsBridgePlugin extends Plugin {
 
         adInProgress = true;
         call.setKeepAlive(true);
+        final AtomicBoolean finished = new AtomicBoolean(false);
+        final Runnable timeout = () -> finishAdCall(call, finished, null, adResult(false, false, "rewarded-timeout"));
+        mainHandler.postDelayed(timeout, 60_000);
         LoadConfiguration configuration = new LoadConfiguration.Builder(REWARDED_ID).build();
         RewardedAd.load(configuration, new LoadListener<RewardedAd>() {
             @Override
             public void onAdLoaded(RewardedAd ad, UnityAdsError error) {
+                if (finished.get()) return;
                 if (error != null || ad == null) {
-                    adInProgress = false;
-                    call.resolve(adResult(false, false, error != null ? error.getMessage() : "rewarded-load-failed"));
+                    finishAdCall(call, finished, timeout, adResult(false, false, error != null ? error.getMessage() : "rewarded-load-failed"));
                     return;
                 }
                 Activity activity = getActivity();
                 if (activity == null) {
-                    adInProgress = false;
-                    call.resolve(adResult(false, false, "activity-unavailable"));
+                    finishAdCall(call, finished, timeout, adResult(false, false, "activity-unavailable"));
                     return;
                 }
                 final AtomicBoolean rewardEarned = new AtomicBoolean(false);
-                activity.runOnUiThread(() -> ad.show(activity, new ShowConfiguration.Builder().build(), new RewardedShowListener() {
-                    @Override public void onStarted(RewardedAd shownAd) { }
-                    @Override public void onClicked(RewardedAd shownAd) { }
-                    @Override public void onRewarded(RewardedAd shownAd) { rewardEarned.set(true); }
-                    @Override public void onCompleted(RewardedAd shownAd, ShowFinishState state) {
-                        adInProgress = false;
-                        call.resolve(adResult(true, rewardEarned.get(), state.name()));
+                activity.runOnUiThread(() -> {
+                    if (finished.get()) return;
+                    try {
+                        ad.show(activity, new ShowConfiguration.Builder().build(), new RewardedShowListener() {
+                            @Override public void onStarted(RewardedAd shownAd) { }
+                            @Override public void onClicked(RewardedAd shownAd) { }
+                            @Override public void onRewarded(RewardedAd shownAd) { rewardEarned.set(true); }
+                            @Override public void onCompleted(RewardedAd shownAd, ShowFinishState state) {
+                                finishAdCall(call, finished, timeout, adResult(true, rewardEarned.get(), state.name()));
+                            }
+                            @Override public void onFailed(RewardedAd shownAd, UnityAdsError showError) {
+                                finishAdCall(call, finished, timeout, adResult(false, false, showError != null ? showError.getMessage() : "rewarded-show-failed"));
+                            }
+                        });
+                    } catch (Exception failure) {
+                        finishAdCall(call, finished, timeout, adResult(false, false, "rewarded-show-exception"));
                     }
-                    @Override public void onFailed(RewardedAd shownAd, UnityAdsError showError) {
-                        adInProgress = false;
-                        call.resolve(adResult(false, false, showError != null ? showError.getMessage() : "rewarded-show-failed"));
-                    }
-                }));
+                });
             }
         });
     }
 
+    private void finishAdCall(PluginCall call, AtomicBoolean finished, Runnable timeout, JSObject result) {
+        if (!finished.compareAndSet(false, true)) return;
+        if (timeout != null) mainHandler.removeCallbacks(timeout);
+        adInProgress = false;
+        call.resolve(result);
+    }
+
     @PluginMethod
     public void showBanner(PluginCall call) {
-        if (!initialized) {
+        if (!initialized && !UnityAds.isInitialized()) {
             call.reject("Unity Ads is not initialized.");
             return;
         }
@@ -206,27 +242,17 @@ public class UnityAdsBridgePlugin extends Plugin {
                     call.resolve();
                     return;
                 }
-                View webView = getBridge().getWebView();
-                android.view.ViewParent rawParent = webView.getParent();
-                if (!(rawParent instanceof ViewGroup)) {
-                    throw new IllegalStateException("The Capacitor WebView has no compatible parent container.");
-                }
-                webViewParent = (ViewGroup) rawParent;
-                webViewIndex = webViewParent.indexOfChild(webView);
-                originalWebViewParams = webView.getLayoutParams();
-                bannerWebView = webView;
 
-                // Wrap the WebView in a FrameLayout so banner placement works even
-                // when Capacitor's host parent is not itself a FrameLayout.
-                int bannerHeight = dp(50);
-                FrameLayout wrapper = new FrameLayout(activity);
-                webViewParent.removeView(webView);
-                webViewParent.addView(wrapper, webViewIndex, originalWebViewParams);
-                bannerContainer = wrapper;
-                FrameLayout.LayoutParams webParams = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-                webParams.bottomMargin = bannerHeight;
-                wrapper.addView(webView, webParams);
+                // Add the banner as a native overlay. Never detach, wrap, or re-parent
+                // Capacitor's WebView: doing so causes a black frame during ad and
+                // screen transitions on some Android WebView/GPU combinations.
+                ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
+                FrameLayout overlay = new FrameLayout(activity);
+                overlay.setClipChildren(false);
+                overlay.setClipToPadding(false);
+                overlay.setBackgroundColor(Color.TRANSPARENT);
+                overlayParent = decor;
+                bannerContainer = overlay;
 
                 bannerView = new BannerView(activity, BANNER_ID, new UnityBannerSize(320, 50));
                 bannerView.setBackgroundColor(Color.TRANSPARENT);
@@ -240,8 +266,12 @@ public class UnityAdsBridgePlugin extends Plugin {
                     }
                 });
                 FrameLayout.LayoutParams bannerParams = new FrameLayout.LayoutParams(
-                    dp(320), bannerHeight, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-                bannerContainer.addView(bannerView, bannerParams);
+                    dp(320), dp(50), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+                overlay.addView(bannerView, bannerParams);
+                FrameLayout.LayoutParams overlayParams = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+                decor.addView(overlay, overlayParams);
+                overlay.bringToFront();
                 bannerView.load();
                 call.resolve();
             } catch (Exception error) {
@@ -271,26 +301,12 @@ public class UnityAdsBridgePlugin extends Plugin {
             try { bannerView.destroy(); } catch (Exception ignored) { }
             bannerView = null;
         }
-        try {
-            if (bannerWebView != null) {
-                android.view.ViewParent currentParent = bannerWebView.getParent();
-                if (currentParent instanceof ViewGroup) ((ViewGroup) currentParent).removeView(bannerWebView);
-                if (webViewParent != null && originalWebViewParams != null) {
-                    if (bannerContainer != null && bannerContainer.getParent() == webViewParent) {
-                        webViewParent.removeView(bannerContainer);
-                    }
-                    int restoreIndex = Math.max(0, Math.min(webViewIndex, webViewParent.getChildCount()));
-                    webViewParent.addView(bannerWebView, restoreIndex, originalWebViewParams);
-                }
-            }
-        } catch (Exception ignored) {
-            // Activity/bridge teardown may already have detached the WebView.
+        if (bannerContainer != null) {
+            android.view.ViewParent parent = bannerContainer.getParent();
+            if (parent instanceof ViewGroup) ((ViewGroup) parent).removeView(bannerContainer);
         }
-        bannerWebView = null;
-        webViewParent = null;
-        originalWebViewParams = null;
-        webViewIndex = -1;
         bannerContainer = null;
+        overlayParent = null;
     }
 
     private int dp(int value) {
