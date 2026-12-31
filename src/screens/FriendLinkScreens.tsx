@@ -153,6 +153,39 @@ function getOrRestoreRoom(peerId: string): Promise<FriendRoom> {
   return restore;
 }
 
+export function FriendSafetyControls({ peerId }: { peerId?: string }) {
+  const [record, setRecord] = useState(() => {
+    try { return parseFriendSafety(window.localStorage.getItem(FRIEND_SAFETY_KEY)); }
+    catch { return { blockedPeerIds: [], reports: [] }; }
+  });
+  const [reason, setReason] = useState<FriendReportReason>("harassment");
+  if (!peerId) return null;
+  const blocked = isPeerBlocked(record, peerId);
+  const persist = (next: ReturnType<typeof parseFriendSafety>) => {
+    setRecord(next);
+    try { window.localStorage.setItem(FRIEND_SAFETY_KEY, JSON.stringify(next)); } catch { /* local safety remains active for this screen */ }
+  };
+  return (
+    <section className="battle-group" aria-label="Opponent safety controls">
+      <strong>Opponent safety</strong>
+      <button type="button" className="battle-secondary" onClick={() => persist(blocked ? unblockPeer(record, peerId) : blockPeer(record, peerId))}>
+        {blocked ? "UNBLOCK OPPONENT" : "BLOCK OPPONENT"}
+      </button>
+      <label className="battle-label">Report reason
+        <select className="link-name" value={reason} onChange={(event) => setReason(event.target.value as FriendReportReason)}>
+          <option value="harassment">Harassment</option>
+          <option value="inappropriate-name">Inappropriate player name</option>
+          <option value="spam">Spam or repeated invitations</option>
+          <option value="cheating">Cheating</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+      <button type="button" className="battle-secondary" onClick={() => persist(reportPeer(record, peerId, reason))}>REPORT OPPONENT</button>
+      <small>These controls save this PeerJS ID on this device. They do not submit reports to a moderation team or block a different ID used on another device.</small>
+    </section>
+  );
+}
+
 export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, initialEntryName }: {
   onBack: () => void;
   onReady: (config: LinkConfig) => void;
