@@ -349,6 +349,26 @@
   overflow: hidden;
   animation: victory-in .4s ease-out both;
 }
+.app-shell.arena-play .victory-coin-cascade {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.app-shell.arena-play .victory-cascade-coin {
+  position: absolute;
+  top: 27%;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1px solid #fff0a8;
+  background: radial-gradient(circle at 34% 28%, #fff9d1 0 12%, #ffd75d 34%, #d58a1e 72%, #8f5712 100%);
+  box-shadow: 0 0 10px #ffc94d88, inset 0 0 0 2px #9a641d55;
+  opacity: 0;
+  transform: translateY(-18px) rotate(-35deg) scale(.55);
+  animation: victory-coin-cascade 1.15s cubic-bezier(.2,.75,.3,1) both;
+}
 .app-shell.arena-play .victory-backdrop {
   position: absolute;
   inset: 0;
@@ -491,11 +511,19 @@
 @keyframes victory-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @keyframes victory-pop { from { transform: scale(.4) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes victory-star-pop { from { transform: scale(0) rotate(-40deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes victory-coin-cascade {
+  0% { opacity: 0; transform: translateY(-18px) rotate(-35deg) scale(.55); }
+  18% { opacity: 1; }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(190px) rotate(520deg) scale(.82); }
+}
 @media (prefers-reduced-motion: reduce) {
   .app-shell.arena-play .victory,
   .app-shell.arena-play .victory-rays,
   .app-shell.arena-play .victory-trophy,
-  .app-shell.arena-play .victory-star { animation: none; }
+  .app-shell.arena-play .victory-star,
+  .app-shell.arena-play .victory-cascade-coin { animation: none; }
+  .app-shell.arena-play .victory-cascade-coin { display: none; }
 }
 /* Short phones: trim the spacing so the whole victory fits without scrolling */
 @media (max-height: 640px) {
