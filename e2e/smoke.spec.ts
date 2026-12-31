@@ -30,6 +30,9 @@ async function seedCampaignLevel(page: import("@playwright/test").Page, level: n
   await page.addInitScript((targetLevel) => {
     const key = "word-connect-save-v1";
     const saved = JSON.parse(localStorage.getItem(key) ?? "{}");
+    // This test controls campaign progression; do not let a prior interrupted
+    // session auto-launch the arena before the level map assertions run.
+    localStorage.removeItem("word-connect-interrupted-game-v1");
     localStorage.setItem(key, JSON.stringify({ ...saved, campaignLevel: Math.max(Number(saved.campaignLevel) || 1, targetLevel) }));
   }, level);
   await page.reload();
@@ -1051,8 +1054,16 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     const invitationRow = host.locator(".link-invitation").filter({ hasText: "Family" });
     await expect(invitationRow).toBeVisible({ timeout: 30000 });
     const invitationUrl = await invitationRow.getByLabel("Invitation link for Family").inputValue();
-    expect(invitationUrl).toContain("?friend=");
-    expect(invitationUrl).toContain("entry=Family");
+    // Android shares an intent URL; browser tests must exercise its public
+    // HTTPS fallback rather than attempting to navigate to an Android intent.
+    expect(invitationUrl).toMatch(/^intent:\/\/friend\//);
+    expect(invitationUrl).toContain("package=com.blissinnovation.wordconnect");
+    const fallbackMatch = invitationUrl.match(/S\.browser_fallback_url=([^;]+);end$/);
+    expect(fallbackMatch, "Android invitation must include a browser fallback").not.toBeNull();
+    const browserInvitationUrl = decodeURIComponent(fallbackMatch![1]);
+    const browserInvitation = new URL(browserInvitationUrl);
+    expect(browserInvitation.searchParams.get("friend")).toBeTruthy();
+    expect(browserInvitation.searchParams.get("entry")).toBe("Family");
 
     // The saved peer ID and named invitation survive a host page refresh.
     await host.reload();
@@ -1063,7 +1074,7 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await expect(restoredRow).toBeVisible();
     await expect(restoredRow.getByText("Ready to accept a guest")).toBeVisible({ timeout: 15000 });
 
-    await guest.goto(invitationUrl);
+    await guest.goto(browserInvitationUrl);
     await waitForHome(guest);
     await expect(guest.getByRole("heading", { name: "Join invitation" })).toBeVisible();
     await guest.getByLabel("Your player name").fill("Guest");
@@ -1098,7 +1109,7 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await openModes(host);
     await host.getByRole("button", { name: /^Friend Link/i }).click();
     await expect(host.locator(".link-invitation").filter({ hasText: "Family" })).toBeVisible();
-    await guest.goto(invitationUrl);
+    await guest.goto(browserInvitationUrl);
     await waitForHome(guest);
     await guest.getByLabel("Your player name").fill("Guest");
     await guest.getByRole("button", { name: "JOIN MATCH" }).click();
