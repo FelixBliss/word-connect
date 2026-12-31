@@ -124,6 +124,21 @@ if (!manifest.includes('android:scheme="wordconnect"')) {
   if (activityClose < 0) throw new Error("Generated Android manifest has no MainActivity declaration.");
   manifest = manifest.slice(0, activityClose) + friendLinkIntent + "\n        " + manifest.slice(activityClose);
 }
+// Register the public Cloudflare Pages HTTPS join URL as a second Android
+// VIEW target. Keep it separate from the custom-scheme filter so URI matching
+// remains explicit and deterministic.
+if (!manifest.includes('android:host="word-connect-c7j.pages.dev"')) {
+  const httpsIntent = `
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" android:host="word-connect-c7j.pages.dev" />
+        </intent-filter>`;
+  const activityClose = manifest.indexOf("</activity>");
+  if (activityClose < 0) throw new Error("Generated Android manifest has no MainActivity declaration.");
+  manifest = manifest.slice(0, activityClose) + httpsIntent + "\\n        " + manifest.slice(activityClose);
+}
 await writeFile(manifestPath, manifest);
 
 console.log("Configured compileSdk 37, targetSdk 36, R8 shrinking, and direct Unity Ads Android SDK 4.22.0 bridge.");
