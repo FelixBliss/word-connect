@@ -423,7 +423,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
 
       {step === "choose" && (
         <>
-          <p className="battle-note">Create a named invitation and share its link. Guests open the link, enter their name and join directly. Invitations are saved on this device, but the host must be online; longer interruptions may require reconnecting or creating a new invitation.</p>
+          <p className="battle-note">Create a named invitation and share its link. Guests tap the link, enter their name and join directly. Offline campaign gameplay works without internet; Friend Link itself needs an internet connection on both devices and the host must stay online.</p>
           <button type="button" className="battle-start" onClick={() => { setError(null); setStep("host-setup"); }}>CREATE INVITATION</button>
           {invitations.length > 0 && (
             <div className="link-invitation-list" aria-label="Saved invitations">
@@ -480,7 +480,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
 
       {step === "guest-join" && (
         <>
-          <p className="battle-note">Joining {initialEntryName || "the host's invitation"}. The host controls the match settings. This uses a temporary direct connection, so the host must be online. If the connection has expired, ask the host to reopen the invitation and share it again.</p>
+          <p className="battle-note">Joining {initialEntryName || "the host's invitation"}. Friend Link needs internet on both devices and the host must be online. Offline solo gameplay remains available. If the connection has expired, ask the host to reopen the invitation and share it again.</p>
           <fieldset className="battle-group">
             <legend>Your player name</legend>
             <input className="link-name" aria-label="Your player name" value={guestName} maxLength={12} placeholder="Your name" onChange={(event) => setGuestName(event.target.value)} />
