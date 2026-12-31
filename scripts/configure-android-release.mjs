@@ -115,7 +115,7 @@ if (!manifest.includes('android:name="android.hardware.microphone"')) {
 // Android can still offer the installed app as a handler; verified App Links need
 // the production signing fingerprint in /.well-known/assetlinks.json.
 if (!manifest.includes('android:host="word-connect-c7j.pages.dev"')) {
-  const activityOpen = manifest.match(/<activity\\b[^>]*android:name="[^"]*MainActivity"[^>]*>/);
+  const activityOpen = manifest.match(/<activity\b[^>]*android:name="[^"]*MainActivity"[^>]*>/);
   if (!activityOpen) throw new Error("Could not find the generated Capacitor MainActivity declaration.");
   const intentFilter = `
             <intent-filter>
