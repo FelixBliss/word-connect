@@ -27,7 +27,7 @@ jobs:
             src/features/vocabulary/lexicon-rejections.txt
           key: vocabulary-v2-${{ runner.os }}-${{ hashFiles('scripts/build-lexicon.mjs', 'scripts/build-definitions.mjs', 'scripts/word-exclusions.txt', 'scripts/function-word-glossary.mjs') }}
       - run: npm install --global npm@11.21.2
-      - run: npm ci
+      - run: npm install
       - run: npm audit --audit-level=high
       - run: npm run build
       - run: npm test
