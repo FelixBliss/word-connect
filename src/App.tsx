@@ -63,7 +63,7 @@ import { closeBattleTurn, createBattle, getBattleProgress, submitBattleWord, tur
 import { chooseComputerWord, COMPUTER_PROFILES, getComputerCampaignLevel, type ComputerDifficulty } from "./features/battle/computer";
 import { BattleResult, BattleSetupScreen, MatchResult } from "./screens/BattleScreens";
 import { FriendSetupScreen, PassDeviceOverlay, type FriendSettings } from "./screens/FriendScreens";
-import { FriendLinkScreen, type LinkConfig } from "./screens/FriendLinkScreens";
+import { FriendLinkScreen, FriendSafetyControls, type LinkConfig } from "./screens/FriendLinkScreens";
 import { parseFriendInvitation } from "./features/friend/link/invitation";
 import { clearInterruptedGame, createInterruptedGame, readInterruptedGame, writeInterruptedGame } from "./features/progression/interruptedGame";
 import { FriendAudioCall } from "./screens/FriendAudioCall";
@@ -1354,6 +1354,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           <div className="setting-line"><span><b>Sound effects</b><small>Tones for connecting, finding words and completing puzzles.</small></span><SoundToggle /></div>
           <div className="setting-line about-developer"><span><b>About the developer</b><small>Word Connect Letter Puzzle · Developed by BLISS INNOVATION · felixbliss1@gmail.com</small></span></div>
           <div className="setting-line rate-app"><span><b>Rate this app</b><small>Play Store rating will be available with the Android release.</small></span><span className="setting-status">COMING SOON</span></div>
+          {linkConfig && <FriendSafetyControls peerId={linkConfig.link.remotePeerId} />}
         </section>
       </div>}
       <HouseBanner placement="arena" />
