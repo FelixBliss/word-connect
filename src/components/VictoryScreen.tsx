@@ -46,6 +46,15 @@ export const VictoryScreen = memo(function VictoryScreen({
   const copy = COPY[stars];
   return (
     <div className="victory" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+      <div className="victory-coin-cascade" aria-hidden="true" data-testid="victory-coin-cascade">
+        {Array.from({ length: 14 }, (_, index) => (
+          <span
+            key={index}
+            className="victory-cascade-coin"
+            style={{ left: (5 + index * 6.9) + "%", animationDelay: (index * 55) + "ms" }}
+          />
+        ))}
+      </div>
       <div className="victory-backdrop" aria-hidden="true" />
       <div className="victory-rays" aria-hidden="true" />
       <div className="victory-body">
