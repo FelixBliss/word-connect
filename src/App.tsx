@@ -202,7 +202,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
     heroSelectionRef.current = next;
     setHeroSelection(next);
     playSfx("tick", 0);
-    if (navigator.vibrate) navigator.vibrate(Math.min(28, 8 + comboCount * 2));
+    if (navigator.vibrate) navigator.vibrate(10);
   };
   const moveHeroDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
@@ -1114,7 +1114,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const meaningChoices = [...game.foundRequired, ...game.foundBonus];
 
   return (
-    <main className="app-shell arena-play" data-cosmetic={cosmetic} data-campaign-level={puzzle.campaignLevel} data-combo={comboCount} data-burst={lastFound ? (game.foundBonus.includes(lastFound) ? "bonus" : "word") : "none"} style={{ "--sun-x": (10 + ((Math.max(1, puzzle.campaignLevel) - 1) / 79) * 80) + "%", "--daylight-hue": (((Math.max(1, puzzle.campaignLevel) - 1) / 79) * 205) + "deg" } as CSSProperties}>
+    <main className="app-shell arena-play" data-cosmetic={cosmetic} data-campaign-level={puzzle.campaignLevel ?? level} data-combo={comboCount} data-burst={lastFound ? (game.foundBonus.includes(lastFound) ? "bonus" : "word") : "none"} style={{ "--sun-x": (10 + ((Math.max(1, puzzle.campaignLevel ?? level) - 1) / 79) * 80) + "%", "--daylight-hue": (((Math.max(1, puzzle.campaignLevel ?? level) - 1) / 79) * 205) + "deg" } as CSSProperties}>
       <header className="topbar arena-topbar">
         <button className="back-home" onClick={leaveGame} aria-label="Back to home"><BackIcon /></button>
         <button className="arena-settings" onClick={() => setSettingsOpen(true)} aria-label="Settings" aria-haspopup="dialog"><GearIcon /></button>
