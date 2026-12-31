@@ -1064,6 +1064,7 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     const browserInvitation = new URL(browserInvitationUrl);
     expect(browserInvitation.searchParams.get("friend")).toBeTruthy();
     expect(browserInvitation.searchParams.get("entry")).toBe("Family");
+    expect(browserInvitation.origin).toBe("https://word-connect-c7j.pages.dev");
 
     // The saved peer ID and named invitation survive a host page refresh.
     await host.reload();
