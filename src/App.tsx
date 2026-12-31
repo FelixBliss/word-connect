@@ -341,6 +341,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   gameRef.current = game;
   const [selected, setSelected] = useState<string[]>([]);
   const [trailPoint, setTrailPoint] = useState<string | null>(null);
+  const trailPointRef = useRef<{ x: number; y: number } | null>(null);
   const [comboCount, setComboCount] = useState(0);
   const lastComboAtRef = useRef(0);
   const [message, setMessage] = useState("Drag through the letters to discover a word.");
@@ -980,7 +981,12 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       if (bounds && bounds.width > 0 && bounds.height > 0) {
         const x = Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100));
         const y = Math.max(0, Math.min(100, ((event.clientY - bounds.top) / bounds.height) * 100));
-        setTrailPoint(x.toFixed(2) + "," + y.toFixed(2));
+        const previous = trailPointRef.current;
+        // Avoid a full React render for every raw pointer sample on slower phones.
+        if (!previous || Math.hypot(x - previous.x, y - previous.y) >= 1.5) {
+          trailPointRef.current = { x, y };
+          setTrailPoint(x.toFixed(1) + "," + y.toFixed(1));
+        }
       }
       const tileId = tileAt(event.clientX, event.clientY);
       if (tileId) addTile(tileId);
@@ -988,6 +994,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     const onPointerUp = (event: PointerEvent) => {
       if (event.pointerId !== activePointerId.current) return;
       activePointerId.current = null;
+      trailPointRef.current = null;
       setTrailPoint(null);
       finishWord();
     };
@@ -997,6 +1004,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       dragging.current = false;
       pathRef.current = [];
       setSelected([]);
+      trailPointRef.current = null;
       setTrailPoint(null);
       setMessage("Selection cancelled. Try again.");
     };
