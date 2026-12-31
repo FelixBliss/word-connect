@@ -98,16 +98,19 @@ type CampaignRecoveryPayload = {
   recoveryUsed: boolean;
   freeActions: { hint: boolean; shuffle: boolean; meaning: boolean };
   dailyDate: string;
+  battle?: BattleState;
+  battleConfig?: BattleConfig;
 };
 
 function readCampaignRecovery(config: GameConfig, level: number): CampaignRecoveryPayload | null {
-  if (!["campaign", "daily", "timer"].includes(config.mode)) return null;
+  if (!["campaign", "daily", "timer", "computer"].includes(config.mode)) return null;
   try {
     const saved = readInterruptedGame<CampaignRecoveryPayload>(window.localStorage);
     if (!saved || saved.mode !== config.mode || saved.level !== level || !saved.payload
       || !saved.payload.puzzle || !saved.payload.game
       || saved.payload.game.puzzle?.id !== saved.payload.puzzle.id
-      || saved.payload.game.completed) return null;
+      || saved.payload.game.completed
+      || (config.mode === "computer" && (!saved.payload.battle || !saved.payload.battleConfig))) return null;
     if (config.mode === "daily" && saved.payload.dailyDate !== todayUtc()) return null;
     return saved.payload;
   } catch { return null; }
@@ -471,7 +474,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   // Word Battle (Play with Computer). The player's words stay in `game`; `battle` owns turns and the computer's side.
   const battleConfig = config.mode === "computer" ? config.battle ?? null : null;
   const battleTurnMs = battleConfig ? turnMilliseconds(battleConfig.turnSeconds) : 0;
-  const [battle, setBattle] = useState<BattleState | null>(() => battleConfig ? createBattle(puzzle, battleConfig.turnSeconds) : null);
+  const [battle, setBattle] = useState<BattleState | null>(() => battleConfig ? (restoredGame.current?.battle ?? createBattle(puzzle, battleConfig.turnSeconds)) : null);
   const battleRef = useRef(battle);
   const playerTurnStartRef = useRef(window.performance.now());
   const computerTurnStartRef = useRef(0);
@@ -655,8 +658,8 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   // Persist the live campaign/daily/timer snapshot as gameplay changes, not only
   // when Android sends the app to the background. This survives process death.
   useEffect(() => {
-    if (!["campaign", "daily", "timer"].includes(config.mode) || game.completed) {
-      if (game.completed) clearInterruptedGame(window.localStorage);
+    if (!["campaign", "daily", "timer", "computer"].includes(config.mode) || game.completed || battle?.phase === "finished") {
+      if (game.completed || battle?.phase === "finished") clearInterruptedGame(window.localStorage);
       return;
     }
     const payload: CampaignRecoveryPayload = {
@@ -664,10 +667,11 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       timeLeft: config.mode === "timer" ? timeLeft : 0,
       timerLost, recoveryUsed, freeActions: freeActions.current,
       dailyDate: config.mode === "daily" ? todayUtc() : "",
+      ...(battleConfig && battle ? { battle, battleConfig } : {}),
     };
-    const snapshot = createInterruptedGame(config.mode as "campaign" | "daily" | "timer", level, payload);
+    const snapshot = createInterruptedGame(config.mode as "campaign" | "daily" | "timer" | "computer", level, payload);
     writeInterruptedGame(window.localStorage, snapshot);
-  }, [config.mode, level, puzzle, game, selected, economyCoinsEarned, wrongSubmissions, wrongRun, timeLeft, timerLost, recoveryUsed]);
+  }, [config.mode, level, puzzle, game, selected, economyCoinsEarned, wrongSubmissions, wrongRun, timeLeft, timerLost, recoveryUsed, battle, battleConfig?.difficulty, battleConfig?.turnSeconds]);
 
   const friendPhase = friend?.phase;
   const friendInputOpen = () => {
@@ -1444,11 +1448,21 @@ export default function App() {
   const recoveryLaunched = useRef(false);
   useEffect(() => {
     if (recoveryLaunched.current || showSplash || config || !launchRecovery || !launchRecovery.payload || !launchRecovery.payload.game || launchRecovery.payload.game.completed) return;
-    if (!["campaign", "daily", "timer"].includes(launchRecovery.mode)) return;
+    if (!["campaign", "daily", "timer", "computer"].includes(launchRecovery.mode)) return;
     if (launchRecovery.mode === "daily" && launchRecovery.payload.dailyDate !== todayUtc()) {
       clearInterruptedGame(window.localStorage);
       return;
     }
+    if (launchRecovery.mode === "computer") {
+      if (!launchRecovery.payload.battle || !launchRecovery.payload.battleConfig) {
+        clearInterruptedGame(window.localStorage);
+        return;
+      }
+      recoveryLaunched.current = true;
+      setConfig({ mode: "computer", level: launchRecovery.level, battle: launchRecovery.payload.battleConfig });
+      return;
+    }
+    if (launchRecovery.mode !== "campaign" && launchRecovery.mode !== "daily" && launchRecovery.mode !== "timer") return;
     recoveryLaunched.current = true;
     setConfig({ mode: launchRecovery.mode, level: launchRecovery.level });
   }, [showSplash, config, launchRecovery]);
