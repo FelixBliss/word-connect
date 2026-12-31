@@ -104,7 +104,10 @@ function invitationUrl(entry: SavedInvitation): string {
   // A native Android WebView must share the public web entry point, not its
   // app-local origin (for example capacitor://localhost).
   const publicWebUrl = import.meta.env.VITE_PUBLIC_WEB_APP_URL?.trim();
-  const url = new URL(publicWebUrl || window.location.href);
+  // Never generate a capacitor://localhost fallback from a native WebView.
+  // The Cloudflare Pages URL is the canonical public join page when no build
+  // override is supplied.
+  const url = new URL(publicWebUrl || "https://word-connect-c7j.pages.dev/");
   url.search = "";
   url.hash = "";
   url.searchParams.set("friend", entry.peerId);
