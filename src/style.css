@@ -1216,7 +1216,7 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 
 /* Word Connect tactile feedback and level atmosphere */
 .arena-play{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(180deg,#25275b 0%,#151c42 52%,#0b1029 100%);transition:background 900ms ease}
-.arena-play::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.78;background:radial-gradient(ellipse at var(--sun-x,10%) 13%,#f7b85b66 0%,#f38c5a22 24%,transparent 53%),radial-gradient(ellipse at 14% 72%,#243b5b 0%,transparent 48%),radial-gradient(ellipse at 86% 76%,#283453 0%,transparent 46%),linear-gradient(180deg,#51416c33 0%,transparent 54%,#10152b99 100%);filter:hue-rotate(var(--daylight-hue,0deg));transition:filter 1s ease,opacity 1s ease}
+.arena-play::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.78;background:radial-gradient(ellipse at var(--sun-x,10%) 13%,#f7b85b66 0%,#f38c5a22 24%,transparent 53%),radial-gradient(ellipse at 14% 72%,#243b5b 0%,transparent 48%),radial-gradient(ellipse at 86% 76%,#283453 0%,transparent 46%),linear-gradient(180deg,#51416c33 0%,transparent 54%,#10152b99 100%);transition:opacity 1s ease}
 .arena-play[data-combo="2"] .letter-tile.active,.arena-play[data-combo="3"] .letter-tile.active{box-shadow:0 0 0 3px #ffe08a55,0 0 20px #ffc75e99}
 .arena-play[data-combo="4"] .letter-tile.active,.arena-play[data-combo="5"] .letter-tile.active{box-shadow:0 0 0 4px #ffe08a77,0 0 28px #ffc75ecc}
 .arena-play[data-combo="6"] .letter-tile.active,.arena-play[data-combo="7"] .letter-tile.active,.arena-play[data-combo="8"] .letter-tile.active{box-shadow:0 0 0 5px #fff0a077,0 0 34px #ffcf69}
@@ -1237,3 +1237,16 @@ footer{max-width:520px;width:100%;margin:27px auto 0;padding-top:13px;border-top
 .arena-play:has(.victory-screen) .coin-pill{animation:coin-counter-pop 700ms ease-in-out infinite alternate}
 @keyframes coin-counter-pop{to{transform:scale(1.08);filter:drop-shadow(0 0 8px #ffd477aa)}}
 @media(prefers-reduced-motion:reduce){.arena-play,.arena-play::before,.letter-tile,.letter-tile.active,.letter-tile.word-flight,.arena-play .crossword-cell.revealed,.arena-play .coin-pill{animation:none!important;transition:none!important}}
+
+
+/* Keep the wheel responsive on compact and lower-powered phones. */
+@media(max-width:420px){
+  .arena-play::before{opacity:.58}
+  .wheel-connect-path polyline{filter:none}
+  .arena-play[data-burst="word"] .wheel-wrap::after,.arena-play[data-burst="bonus"] .wheel-wrap::after{box-shadow:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .arena-play::before{transition:none!important}
+  .arena-play[data-burst="word"] .wheel-wrap::after,.arena-play[data-burst="bonus"] .wheel-wrap::after{animation:none!important;opacity:0}
+  .arena-play[data-combo] .letter-tile.active{box-shadow:none}
+}
