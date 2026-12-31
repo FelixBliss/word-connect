@@ -255,7 +255,7 @@ export class FriendLink {
   private readonly connection: PeerDataConnectionLike;
   private readonly onClosed?: () => void;
   private readonly peer?: PeerClientLike;
-  private readonly remotePeerId?: string;
+  readonly remotePeerId?: string;
   private incomingAudioHandler: ((call: { answer: (stream: MediaStream) => void; close: () => void; onStream: (handler: (stream: MediaStream) => void) => void; onClose: (handler: () => void) => void }) => void) | null = null;
   private audioCall: MediaCallLike | null = null;
 
