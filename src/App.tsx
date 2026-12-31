@@ -337,6 +337,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const gameRef = useRef(game);
   gameRef.current = game;
   const [selected, setSelected] = useState<string[]>([]);
+  const [trailPoint, setTrailPoint] = useState<string | null>(null);
+  const [comboCount, setComboCount] = useState(0);
+  const lastComboAtRef = useRef(0);
   const [message, setMessage] = useState("Drag through the letters to discover a word.");
   const [rematchRequested, setRematchRequested] = useState(false);
   const [lastFound, setLastFound] = useState("");
@@ -844,6 +847,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     const path = pathRef.current;
     pathRef.current = [];
     setSelected([]);
+    setTrailPoint(null);
     if (!path.length) return;
     const battleCurrent = battleRef.current;
     if (battleCurrent) {
@@ -869,6 +873,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       setGame(submitted.state);
       onWordFound(result.word);
       rewardAcceptedWord(result.word, result.status);
+      const now = window.performance.now();
+      setComboCount((count) => now - lastComboAtRef.current <= 4200 ? Math.min(8, count + 1) : 1);
+      lastComboAtRef.current = now;
       setWrongRun(0);
       setLastFound(result.word);
       setMessage(result.status === "required"
@@ -885,6 +892,8 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       rewardAcceptedWord(result.word, result.status);
       setWrongRun(0);
     } else if (result.status === "not-found") {
+      setComboCount(0);
+      lastComboAtRef.current = 0;
       setWrongSubmissions((count) => count + 1);
       if (wrongRun + 1 >= WRONG_RUN) {
         setWrongRun(0);
@@ -961,12 +970,19 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     };
     const onPointerMove = (event: PointerEvent) => {
       if (!dragging.current || event.pointerId !== activePointerId.current) return;
+      const bounds = wheelRef.current?.getBoundingClientRect();
+      if (bounds && bounds.width > 0 && bounds.height > 0) {
+        const x = Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100));
+        const y = Math.max(0, Math.min(100, ((event.clientY - bounds.top) / bounds.height) * 100));
+        setTrailPoint(x.toFixed(2) + "," + y.toFixed(2));
+      }
       const tileId = tileAt(event.clientX, event.clientY);
       if (tileId) addTile(tileId);
     };
     const onPointerUp = (event: PointerEvent) => {
       if (event.pointerId !== activePointerId.current) return;
       activePointerId.current = null;
+      setTrailPoint(null);
       finishWord();
     };
     const cancelSelection = (event: PointerEvent) => {
@@ -975,6 +991,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       dragging.current = false;
       pathRef.current = [];
       setSelected([]);
+      setTrailPoint(null);
       setMessage("Selection cancelled. Try again.");
     };
     window.addEventListener("pointerdown", onPointerDown);
@@ -1083,7 +1100,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const meaningChoices = [...game.foundRequired, ...game.foundBonus];
 
   return (
-    <main className="app-shell arena-play" data-cosmetic={cosmetic}>
+    <main className="app-shell arena-play" data-cosmetic={cosmetic} data-campaign-level={puzzle.campaignLevel} data-combo={comboCount} data-burst={lastFound ? (game.foundBonus.includes(lastFound) ? "bonus" : "word") : "none"}>
       <header className="topbar arena-topbar">
         <button className="back-home" onClick={leaveGame} aria-label="Back to home"><BackIcon /></button>
         <button className="arena-settings" onClick={() => setSettingsOpen(true)} aria-label="Settings" aria-haspopup="dialog"><GearIcon /></button>
@@ -1179,13 +1196,13 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           <div className={"wheel-wrap" + (shufflePhase ? ` is-shuffling ${shufflePhase}` : "")} ref={wheelRef}>
             <svg className="wheel-gutter" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" className="gutter-glow" /><circle cx="50" cy="50" r="40" className="gutter-track" /></svg>
             <div className="wheel-ring" aria-hidden="true" />
-            <svg className="wheel-connect-path" viewBox="0 0 100 100" aria-hidden="true"><polyline points={selectedPath} fill="none" stroke="#ffd477" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <svg className="wheel-connect-path" viewBox="0 0 100 100" aria-hidden="true"><polyline points={[selectedPath, trailPoint].filter(Boolean).join(" ")} fill="none" stroke="#ffd477" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
             <div className="word-preview" aria-live="polite"><strong>{currentWord || lastFound || " "}</strong></div>
             {game.tiles.map((tile, index) => {
               const pos = wheelPositions[index];
               const active = selected.includes(tile.id);
               const computerActive = battle?.phase === "computer-turn" && computerPath.includes(tile.id);
-              return <button className={"letter-tile " + (active ? "active " : "") + (computerActive ? "computer-tracing" : "")} style={{ left: pos.left, top: pos.top }} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
+              return <button className={"letter-tile " + (active ? "active " : "") + (computerActive ? "computer-tracing " : "") + (lastFound && lastFound.includes(tile.letter) ? "word-flight " : "")} style={{ left: pos.left, top: pos.top, "--flight-delay": (index * 42) + "ms" } as React.CSSProperties} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
                 onClick={(event) => {
                   if (event.detail !== 0 || boardLocked) return;
                   const next = [...pathRef.current, tile.id];
