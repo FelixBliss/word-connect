@@ -1103,7 +1103,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const meaningChoices = [...game.foundRequired, ...game.foundBonus];
 
   return (
-    <main className="app-shell arena-play" data-cosmetic={cosmetic} data-campaign-level={puzzle.campaignLevel} data-combo={comboCount} data-burst={lastFound ? (game.foundBonus.includes(lastFound) ? "bonus" : "word") : "none"}>
+    <main className="app-shell arena-play" data-cosmetic={cosmetic} data-campaign-level={puzzle.campaignLevel} data-combo={comboCount} data-burst={lastFound ? (game.foundBonus.includes(lastFound) ? "bonus" : "word") : "none"} style={{ "--sun-x": (10 + ((Math.max(1, puzzle.campaignLevel) - 1) / 79) * 80) + "%", "--daylight-hue": (((Math.max(1, puzzle.campaignLevel) - 1) / 79) * 205) + "deg" } as CSSProperties}>
       <header className="topbar arena-topbar">
         <button className="back-home" onClick={leaveGame} aria-label="Back to home"><BackIcon /></button>
         <button className="arena-settings" onClick={() => setSettingsOpen(true)} aria-label="Settings" aria-haspopup="dialog"><GearIcon /></button>
