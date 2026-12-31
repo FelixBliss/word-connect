@@ -162,6 +162,9 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
   const todaysMission = missionFor(todayUtc());
   const [panel, setPanel] = useState<HomePanel>(initialPeerId ? "link" : openStoreOnMount ? "store" : openLevelsOnMount ? "levels" : null);
   useEffect(() => {
+    if (initialPeerId) setPanel("link");
+  }, [initialPeerId]);
+  useEffect(() => {
     if (!showHouseInterstitial || panel !== null) return;
     let cancelled = false;
     void showUnityInterstitial()
