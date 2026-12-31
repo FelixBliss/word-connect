@@ -137,7 +137,7 @@ if (!manifest.includes('android:host="word-connect-c7j.pages.dev"')) {
         </intent-filter>`;
   const activityClose = manifest.indexOf("</activity>");
   if (activityClose < 0) throw new Error("Generated Android manifest has no MainActivity declaration.");
-  manifest = manifest.slice(0, activityClose) + httpsIntent + "\\n        " + manifest.slice(activityClose);
+  manifest = manifest.slice(0, activityClose) + httpsIntent + "\n        " + manifest.slice(activityClose);
 }
 await writeFile(manifestPath, manifest);
 
