@@ -6,7 +6,6 @@ import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
-import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
@@ -50,10 +49,7 @@ public class UnityAdsBridgePlugin extends Plugin {
     private final List<PluginCall> initializationCalls = new ArrayList<>();
     private BannerView bannerView;
     private FrameLayout bannerContainer;
-    private ViewGroup webViewParent;
-    private ViewGroup.LayoutParams originalWebViewParams;
-    private View bannerWebView;
-    private int webViewIndex = -1;
+    private ViewGroup overlayParent;
 
     @PluginMethod
     public void initialize(PluginCall call) {
@@ -227,7 +223,7 @@ public class UnityAdsBridgePlugin extends Plugin {
 
     @PluginMethod
     public void showBanner(PluginCall call) {
-        if (!initialized) {
+        if (!initialized && !UnityAds.isInitialized()) {
             call.reject("Unity Ads is not initialized.");
             return;
         }
@@ -246,27 +242,17 @@ public class UnityAdsBridgePlugin extends Plugin {
                     call.resolve();
                     return;
                 }
-                View webView = getBridge().getWebView();
-                android.view.ViewParent rawParent = webView.getParent();
-                if (!(rawParent instanceof ViewGroup)) {
-                    throw new IllegalStateException("The Capacitor WebView has no compatible parent container.");
-                }
-                webViewParent = (ViewGroup) rawParent;
-                webViewIndex = webViewParent.indexOfChild(webView);
-                originalWebViewParams = webView.getLayoutParams();
-                bannerWebView = webView;
 
-                // Wrap the WebView in a FrameLayout so banner placement works even
-                // when Capacitor's host parent is not itself a FrameLayout.
-                int bannerHeight = dp(50);
-                FrameLayout wrapper = new FrameLayout(activity);
-                webViewParent.removeView(webView);
-                webViewParent.addView(wrapper, webViewIndex, originalWebViewParams);
-                bannerContainer = wrapper;
-                FrameLayout.LayoutParams webParams = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-                webParams.bottomMargin = bannerHeight;
-                wrapper.addView(webView, webParams);
+                // Add the banner as a native overlay. Never detach, wrap, or re-parent
+                // Capacitor's WebView: doing so causes a black frame during ad and
+                // screen transitions on some Android WebView/GPU combinations.
+                ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
+                FrameLayout overlay = new FrameLayout(activity);
+                overlay.setClipChildren(false);
+                overlay.setClipToPadding(false);
+                overlay.setBackgroundColor(Color.TRANSPARENT);
+                overlayParent = decor;
+                bannerContainer = overlay;
 
                 bannerView = new BannerView(activity, BANNER_ID, new UnityBannerSize(320, 50));
                 bannerView.setBackgroundColor(Color.TRANSPARENT);
@@ -280,8 +266,12 @@ public class UnityAdsBridgePlugin extends Plugin {
                     }
                 });
                 FrameLayout.LayoutParams bannerParams = new FrameLayout.LayoutParams(
-                    dp(320), bannerHeight, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-                bannerContainer.addView(bannerView, bannerParams);
+                    dp(320), dp(50), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+                overlay.addView(bannerView, bannerParams);
+                FrameLayout.LayoutParams overlayParams = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+                decor.addView(overlay, overlayParams);
+                overlay.bringToFront();
                 bannerView.load();
                 call.resolve();
             } catch (Exception error) {
@@ -311,26 +301,12 @@ public class UnityAdsBridgePlugin extends Plugin {
             try { bannerView.destroy(); } catch (Exception ignored) { }
             bannerView = null;
         }
-        try {
-            if (bannerWebView != null) {
-                android.view.ViewParent currentParent = bannerWebView.getParent();
-                if (currentParent instanceof ViewGroup) ((ViewGroup) currentParent).removeView(bannerWebView);
-                if (webViewParent != null && originalWebViewParams != null) {
-                    if (bannerContainer != null && bannerContainer.getParent() == webViewParent) {
-                        webViewParent.removeView(bannerContainer);
-                    }
-                    int restoreIndex = Math.max(0, Math.min(webViewIndex, webViewParent.getChildCount()));
-                    webViewParent.addView(bannerWebView, restoreIndex, originalWebViewParams);
-                }
-            }
-        } catch (Exception ignored) {
-            // Activity/bridge teardown may already have detached the WebView.
+        if (bannerContainer != null) {
+            android.view.ViewParent parent = bannerContainer.getParent();
+            if (parent instanceof ViewGroup) ((ViewGroup) parent).removeView(bannerContainer);
         }
-        bannerWebView = null;
-        webViewParent = null;
-        originalWebViewParams = null;
-        webViewIndex = -1;
         bannerContainer = null;
+        overlayParent = null;
     }
 
     private int dp(int value) {
