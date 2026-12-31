@@ -92,11 +92,39 @@ function removeSavedInvitation(peerId: string): void {
 
 async function copyText(value: string): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(value);
-    return true;
+    if (navigator.clipboard?.writeText && window.isSecureContext) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch { /* Use the legacy WebView-compatible fallback below. */ }
+  try {
+    const field = document.createElement("textarea");
+    field.value = value;
+    field.setAttribute("readonly", "");
+    field.style.position = "fixed";
+    field.style.opacity = "0";
+    field.style.fontSize = "16px";
+    document.body.appendChild(field);
+    field.select();
+    field.setSelectionRange(0, field.value.length);
+    const copied = document.execCommand("copy");
+    document.body.removeChild(field);
+    return copied;
   } catch {
     return false;
   }
+}
+
+async function shareInvitation(value: string): Promise<"shared" | "copied" | "failed"> {
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: "Word Connect invitation", text: "Join my Word Connect match:", url: value });
+      return "shared";
+    }
+  } catch (failure) {
+    if (failure instanceof Error && failure.name === "AbortError") return "failed";
+  }
+  return await copyText(value) ? "copied" : "failed";
 }
 
 function invitationUrl(entry: SavedInvitation): string {
@@ -406,13 +434,14 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
                     <strong>{entry.entryName}</strong>
                     <span>Host: {entry.hostName}</span>
                     <small>{roomStatus[entry.peerId] ?? "Restoring invitation…"}</small>
-                    <input className="link-invitation-url" aria-label={"Invitation link for " + entry.entryName} readOnly value={invitationUrl(entry)} />
+                    <a className="link-invitation-url link-invitation-anchor" href={invitationUrl(entry)} target="_blank" rel="noopener noreferrer">{invitationUrl(entry)}</a>
                   </div>
                   <div className="link-invitation-actions">
                     <button type="button" className="link-secondary" disabled={roomStatus[entry.peerId] !== "Ready to accept a guest"} onClick={async () => {
-                      const copied = await copyText(invitationUrl(entry));
-                      setCopiedPeerId(copied ? entry.peerId : null);
-                    }}>{copiedPeerId === entry.peerId ? "LINK COPIED" : "SHARE LINK"}</button>
+                      const result = await shareInvitation(invitationUrl(entry));
+                      setCopiedPeerId(result === "shared" || result === "copied" ? entry.peerId : null);
+                      if (result === "failed") setError("Could not share automatically. Tap the invitation address to open it, or copy the address manually.");
+                    }}>{copiedPeerId === entry.peerId ? "LINK READY" : "SHARE INVITATION"}</button>
                     <button type="button" className="link-secondary" onClick={() => endInvitation(entry)}>END INVITATION</button>
                   </div>
                 </article>
