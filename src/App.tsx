@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type CSSProperties } from "react";
 import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { AppLauncher } from "@capacitor/app-launcher";
@@ -199,7 +199,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
     heroSelectionRef.current = next;
     setHeroSelection(next);
     playSfx("tick", 0);
-    if (navigator.vibrate) navigator.vibrate(8);
+    if (navigator.vibrate) navigator.vibrate(Math.min(28, 8 + comboCount * 2));
   };
   const moveHeroDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
@@ -890,6 +890,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     if (result.status === "required" || result.status === "bonus") onWordFound(result.word);
     if (result.status === "required" || result.status === "bonus") {
       rewardAcceptedWord(result.word, result.status);
+      const now = window.performance.now();
+      setComboCount((count) => now - lastComboAtRef.current <= 4200 ? Math.min(8, count + 1) : 1);
+      lastComboAtRef.current = now;
       setWrongRun(0);
     } else if (result.status === "not-found") {
       setComboCount(0);
@@ -903,7 +906,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       setLastFound(result.word);
       setMessage(result.completed ? "Every required word found. Level complete!" : result.word + " discovered · +" + result.score + " points");
       playSfx(result.completed ? "complete" : "found");
-      if (navigator.vibrate) navigator.vibrate(result.completed ? [18, 35, 24] : 12);
+      if (navigator.vibrate) navigator.vibrate(result.completed ? [18, 35, 24] : Math.min(35, 10 + comboCount * 3));
     } else if (result.status === "bonus") {
       setLastFound(result.word);
       setMessage("Bonus discovery: " + result.word + " · +" + result.score + " points");
@@ -1202,7 +1205,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
               const pos = wheelPositions[index];
               const active = selected.includes(tile.id);
               const computerActive = battle?.phase === "computer-turn" && computerPath.includes(tile.id);
-              return <button className={"letter-tile " + (active ? "active " : "") + (computerActive ? "computer-tracing " : "") + (lastFound && lastFound.includes(tile.letter) ? "word-flight " : "")} style={{ left: pos.left, top: pos.top, "--flight-delay": (index * 42) + "ms" } as React.CSSProperties} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
+              return <button className={"letter-tile " + (active ? "active " : "") + (computerActive ? "computer-tracing " : "") + (lastFound && lastFound.includes(tile.letter) ? "word-flight " : "")} style={{ left: pos.left, top: pos.top, "--flight-delay": (index * 42) + "ms" } as CSSProperties} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
                 onClick={(event) => {
                   if (event.detail !== 0 || boardLocked) return;
                   const next = [...pathRef.current, tile.id];
