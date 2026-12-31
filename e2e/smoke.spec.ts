@@ -859,6 +859,10 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
     { name: "375x667", width: 375, height: 667 },
     { name: "412x915", width: 412, height: 915 },
   ];
+  // Splash animation is unrelated to the arena geometry under test. Use the
+  // app's supported reduced-motion path so CI timing cannot strand the test
+  // on the five-second intro while switching between phone viewports.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   for (const viewport of viewports) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto("/");
