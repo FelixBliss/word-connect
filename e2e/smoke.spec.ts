@@ -863,6 +863,12 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
   // app's supported reduced-motion path so CI timing cannot strand the test
   // on the five-second intro while switching between phone viewports.
   await page.emulateMedia({ reducedMotion: "reduce" });
+  // Each viewport starts from the home screen. Leaving the arena persists an
+  // interrupted-game snapshot; clear it before every navigation so the next
+  // viewport does not auto-restore the previous viewport's active match.
+  await page.addInitScript(() => {
+    localStorage.removeItem("word-connect-interrupted-game-v1");
+  });
   for (const viewport of viewports) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto("/");
