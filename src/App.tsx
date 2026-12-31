@@ -1371,6 +1371,28 @@ export default function App() {
   }, [showSplash]);
   const [friendPeerId, setFriendPeerId] = useState<string | null>(() => new URLSearchParams(window.location.search).get("friend"));
   const [friendEntryName, setFriendEntryName] = useState<string>(() => new URLSearchParams(window.location.search).get("entry") ?? "");
+  // Android may deliver an invitation after the app is already running or resumed.
+  // Handle the native appUrlOpen event as well as the initial browser query string.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let listener: PluginListenerHandle | undefined;
+    let disposed = false;
+    void CapacitorApp.addListener("appUrlOpen", ({ url }) => {
+      try {
+        const invitation = new URL(url);
+        const peerId = invitation.searchParams.get("friend");
+        if (!peerId) return;
+        setFriendPeerId(peerId);
+        setFriendEntryName(invitation.searchParams.get("entry") ?? "");
+        setConfig(null);
+        setShowSplash(false);
+      } catch { /* Ignore malformed external URLs; the current screen stays usable. */ }
+    }).then((handle) => {
+      if (disposed) void handle.remove();
+      else listener = handle;
+    });
+    return () => { disposed = true; void listener?.remove(); };
+  }, []);
   const [save, setSave] = useState<SaveData>(loadSave);
   const [economy, setEconomy] = useState<EconomyState>(() => beginEconomySession(loadEconomy(), "home-" + Date.now()));
   const [showHouseInterstitial, setShowHouseInterstitial] = useState(false);
