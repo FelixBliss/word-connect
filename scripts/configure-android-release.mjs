@@ -111,6 +111,21 @@ const microphoneFeature = '<uses-feature android:name="android.hardware.micropho
 if (!manifest.includes('android:name="android.hardware.microphone"')) {
   manifest = manifest.replace(/(<application\b)/, microphoneFeature + "\n    $1");
 }
+// Register the public invitation URL as an Android VIEW target. Without autoVerify,
+// Android can still offer the installed app as a handler; verified App Links need
+// the production signing fingerprint in /.well-known/assetlinks.json.
+if (!manifest.includes('android:host="word-connect-c7j.pages.dev"')) {
+  const activityOpen = manifest.match(/<activity\\b[^>]*android:name="[^"]*MainActivity"[^>]*>/);
+  if (!activityOpen) throw new Error("Could not find the generated Capacitor MainActivity declaration.");
+  const intentFilter = `
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="word-connect-c7j.pages.dev" />
+            </intent-filter>`;
+  manifest = manifest.replace(activityOpen[0], activityOpen[0] + intentFilter);
+}
 await writeFile(manifestPath, manifest);
 
-console.log("Configured compileSdk 37, targetSdk 36, R8 shrinking, and direct Unity Ads Android SDK 4.22.0 bridge.");
+console.log("Configured compileSdk 37, targetSdk 36, R8 shrinking, Unity Ads bridge, and Friend Link URL handling.");
