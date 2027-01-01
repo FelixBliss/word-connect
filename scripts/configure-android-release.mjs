@@ -61,10 +61,10 @@ await writeFile(appGradlePath, appGradle);
 // for AGP 8.12/8.13 (AGP 9+ enables it automatically with shrinkResources).
 const gradlePropertiesPath = "android/gradle.properties";
 let gradleProperties = await readFile(gradlePropertiesPath, "utf8");
-gradleProperties = gradleProperties.replace(/^android\\.enableR8\\.fullMode\\s*=\\s*false\\s*\\r?\\n?/gm, "");
-if (!/^android\\.r8\\.optimizedResourceShrinking\\s*=\\s*true\\s*$/m.test(gradleProperties)) {
-  gradleProperties = gradleProperties.replace(/^android\\.r8\\.optimizedResourceShrinking\\s*=.*\\r?\\n?/gm, "");
-  gradleProperties = gradleProperties.trimEnd() + "\\nandroid.r8.optimizedResourceShrinking=true\\n";
+gradleProperties = gradleProperties.replace(/^android\.enableR8\.fullMode\s*=\s*false\s*\r?\n?/gm, "");
+if (!/^android\.r8\.optimizedResourceShrinking\s*=\s*true\s*$/m.test(gradleProperties)) {
+  gradleProperties = gradleProperties.replace(/^android\.r8\.optimizedResourceShrinking\s*=.*\r?\n?/gm, "");
+  gradleProperties = gradleProperties.trimEnd() + "\nandroid.r8.optimizedResourceShrinking=true\n";
 }
 await writeFile(gradlePropertiesPath, gradleProperties);
 
