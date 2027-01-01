@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type CSSProperties } from "react";
 import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { AppLauncher } from "@capacitor/app-launcher";
@@ -194,6 +194,9 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
   const todaysMission = missionFor(todayUtc());
   const [panel, setPanel] = useState<HomePanel>(initialPeerId ? "link" : openStoreOnMount ? "store" : openLevelsOnMount ? "levels" : null);
   useEffect(() => {
+    if (initialPeerId) setPanel("link");
+  }, [initialPeerId]);
+  useEffect(() => {
     if (!showHouseInterstitial || panel !== null) return;
     let cancelled = false;
     void showUnityInterstitial()
@@ -231,7 +234,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
     heroSelectionRef.current = next;
     setHeroSelection(next);
     playSfx("tick", 0);
-    if (navigator.vibrate) navigator.vibrate(8);
+    if (navigator.vibrate) navigator.vibrate(10);
   };
   const moveHeroDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
@@ -341,7 +344,7 @@ function HomeScreen({ onPlay, level, stars, starsByLevel, dailyCompleted, missio
             <div className="setting-line"><span><b>Sound effects</b><small>Tones for connecting, finding words and completing puzzles.</small></span><SoundToggle /></div>
             <div className="setting-line about-developer"><span><b>About the developer</b><small>Word Connect Letter Puzzle · Developed by BLISS INNOVATION · felixbliss1@gmail.com</small></span></div>
             <div className="setting-line rate-app"><span><b>Rate this app</b><small>Enjoying the game? Rate Word Connect on Google Play.</small></span><a className="setting-status" href={PLAY_STORE_URL} onClick={(event) => { event.preventDefault(); void openPlayStoreRating(); }}>RATE NOW ↗</a></div>
-            <div className="setting-line privacy-app"><span><b>Privacy policy</b><small>How Word Connect handles your data.</small></span><a className="setting-status" href="https://raw.githubusercontent.com/FelixBliss/word-connect/feat/android-apk-capacitor/public/privacy.html" target="_blank" rel="noopener noreferrer" onClick={(event) => { event.preventDefault(); void openExternalUrl("https://raw.githubusercontent.com/FelixBliss/word-connect/main/public/privacy.html"); }}>VIEW ↗</a></div>
+            <div className="setting-line privacy-app"><span><b>Privacy policy</b><small>How Word Connect handles your data.</small></span><a className="setting-status" href="https://word-connect-c7j.pages.dev/privacy.html" target="_blank" rel="noopener noreferrer" onClick={(event) => { event.preventDefault(); void openExternalUrl("https://word-connect-c7j.pages.dev/privacy.html"); }}>VIEW ↗</a></div>
           </>}
         </section>
       </div>}
@@ -369,6 +372,10 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const appPausedAtRef = useRef<number | null>(null);
   const gameRef = useRef(game);
   gameRef.current = game;
+  const [trailPoint, setTrailPoint] = useState<string | null>(null);
+  const trailPointRef = useRef<{ x: number; y: number } | null>(null);
+  const [comboCount, setComboCount] = useState(0);
+  const lastComboAtRef = useRef(0);
   const [selected, setSelected] = useState<string[]>(() => restoredGame.current?.selected ?? []);
   const [message, setMessage] = useState("Drag through the letters to discover a word.");
   const [rematchRequested, setRematchRequested] = useState(false);
@@ -538,9 +545,10 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [battlePhase, battleTurnMs, !!battleConfig, opponentReady]);
   useEffect(() => {
-    if (!battleConfig || battlePhase !== "computer-turn") return;
+    if (!battleConfig || battlePhase !== "computer-turn" || !appActive) return;
     const profile = COMPUTER_PROFILES[battleConfig.difficulty];
     const turnMs = turnMilliseconds(battleConfig.turnSeconds);
+    const remainingMs = Math.max(0, turnMs - (window.performance.now() - computerTurnStartRef.current));
     const timers: number[] = [];
     let cancelled = false;
     setMessage(profile.label + " computer is thinking…");
@@ -551,13 +559,13 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         commitBattle(closeBattleTurn(current));
         setMessage("Computer's time is up. Your turn.");
       }
-    }, turnMs);
+    }, remainingMs);
     timers.push(closeAtDeadline);
 
     // The word is chosen when the computer is ready to play, from the words still unclaimed at that moment,
     // so it never replays an answer the player has already claimed and never waits on a stale plan.
     const [openMin, openMax] = profile.openingMs;
-    const delay = Math.round(openMin + Math.random() * (openMax - openMin));
+    const delay = Math.min(Math.round(openMin + Math.random() * (openMax - openMin)), Math.max(0, remainingMs - 400));
     timers.push(window.setTimeout(() => {
       if (cancelled) return;
       const current = battleRef.current;
@@ -611,7 +619,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     };
     // The effect runs once per computer turn; commitBattle only touches refs and setState.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [battlePhase]);
+  }, [battlePhase, appActive]);
   // Play with Friend: two people share one device. `friend` owns turns and the shared word pools.
   const linkConfig = config.mode === "link" ? config.link ?? null : null;
   const friendConfig: FriendConfig | null = config.mode === "friend" ? config.friend ?? null : linkConfig ? { turnSeconds: linkConfig.turnSeconds, requiredCount: linkConfig.requiredCount, names: linkConfig.names, puzzle: linkConfig.puzzle } : null;
@@ -634,7 +642,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
         timerDeadlineRef.current += pausedFor;
         playerTurnStartRef.current += pausedFor;
         computerTurnStartRef.current += pausedFor;
-        friendTurnStartRef.current += pausedFor;
+        if (!linkConfig) friendTurnStartRef.current += pausedFor;
         appPausedAtRef.current = null;
       }
       setAppActive(true);
@@ -680,7 +688,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       && window.performance.now() - friendTurnStartRef.current < friendTurnMilliseconds(current.turnSeconds[current.active]);
   };
   useEffect(() => {
-    if (!friendConfig || friendPhase === "finished" || !appActive) return;
+    if (!friendConfig || friendPhase === "finished" || (!appActive && !linkConfig)) return;
     const id = window.setInterval(() => {
       const now = window.performance.now();
       setClock(now);
@@ -894,6 +902,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     const path = pathRef.current;
     pathRef.current = [];
     setSelected([]);
+    setTrailPoint(null);
     if (!path.length) return;
     const battleCurrent = battleRef.current;
     if (battleCurrent) {
@@ -919,6 +928,9 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       setGame(submitted.state);
       onWordFound(result.word);
       rewardAcceptedWord(result.word, result.status);
+      const now = window.performance.now();
+      setComboCount((count) => now - lastComboAtRef.current <= 4200 ? Math.min(8, count + 1) : 1);
+      lastComboAtRef.current = now;
       setWrongRun(0);
       setLastFound(result.word);
       setMessage(result.status === "required"
@@ -933,8 +945,13 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     if (result.status === "required" || result.status === "bonus") onWordFound(result.word);
     if (result.status === "required" || result.status === "bonus") {
       rewardAcceptedWord(result.word, result.status);
+      const now = window.performance.now();
+      setComboCount((count) => now - lastComboAtRef.current <= 4200 ? Math.min(8, count + 1) : 1);
+      lastComboAtRef.current = now;
       setWrongRun(0);
     } else if (result.status === "not-found") {
+      setComboCount(0);
+      lastComboAtRef.current = 0;
       setWrongSubmissions((count) => count + 1);
       if (wrongRun + 1 >= WRONG_RUN) {
         setWrongRun(0);
@@ -944,7 +961,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       setLastFound(result.word);
       setMessage(result.completed ? "Every required word found. Level complete!" : result.word + " discovered · +" + result.score + " points");
       playSfx(result.completed ? "complete" : "found");
-      if (navigator.vibrate) navigator.vibrate(result.completed ? [18, 35, 24] : 12);
+      if (navigator.vibrate) navigator.vibrate(result.completed ? [18, 35, 24] : Math.min(35, 10 + comboCount * 3));
     } else if (result.status === "bonus") {
       setLastFound(result.word);
       setMessage("Bonus discovery: " + result.word + " · +" + result.score + " points");
@@ -1011,12 +1028,25 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
     };
     const onPointerMove = (event: PointerEvent) => {
       if (!dragging.current || event.pointerId !== activePointerId.current) return;
+      const bounds = wheelRef.current?.getBoundingClientRect();
+      if (bounds && bounds.width > 0 && bounds.height > 0) {
+        const x = Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100));
+        const y = Math.max(0, Math.min(100, ((event.clientY - bounds.top) / bounds.height) * 100));
+        const previous = trailPointRef.current;
+        // Avoid a full React render for every raw pointer sample on slower phones.
+        if (!previous || Math.hypot(x - previous.x, y - previous.y) >= 1.5) {
+          trailPointRef.current = { x, y };
+          setTrailPoint(x.toFixed(1) + "," + y.toFixed(1));
+        }
+      }
       const tileId = tileAt(event.clientX, event.clientY);
       if (tileId) addTile(tileId);
     };
     const onPointerUp = (event: PointerEvent) => {
       if (event.pointerId !== activePointerId.current) return;
       activePointerId.current = null;
+      trailPointRef.current = null;
+      setTrailPoint(null);
       finishWord();
     };
     const cancelSelection = (event: PointerEvent) => {
@@ -1025,6 +1055,8 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
       dragging.current = false;
       pathRef.current = [];
       setSelected([]);
+      trailPointRef.current = null;
+      setTrailPoint(null);
       setMessage("Selection cancelled. Try again.");
     };
     window.addEventListener("pointerdown", onPointerDown);
@@ -1133,7 +1165,7 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
   const meaningChoices = [...game.foundRequired, ...game.foundBonus];
 
   return (
-    <main className="app-shell arena-play" data-cosmetic={cosmetic}>
+    <main className="app-shell arena-play" data-cosmetic={cosmetic} data-campaign-level={puzzle.campaignLevel ?? level} data-combo={comboCount} data-burst={lastFound ? (game.foundBonus.includes(lastFound) ? "bonus" : "word") : "none"} style={{ "--sun-x": (10 + ((Math.max(1, puzzle.campaignLevel ?? level) - 1) / 79) * 80) + "%", "--daylight-hue": (((Math.max(1, puzzle.campaignLevel ?? level) - 1) / 79) * 205) + "deg" } as CSSProperties}>
       <header className="topbar arena-topbar">
         <button className="back-home" onClick={leaveGame} aria-label="Back to home"><BackIcon /></button>
         <button className="arena-settings" onClick={() => setSettingsOpen(true)} aria-label="Settings" aria-haspopup="dialog"><GearIcon /></button>
@@ -1229,13 +1261,13 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           <div className={"wheel-wrap" + (shufflePhase ? ` is-shuffling ${shufflePhase}` : "")} ref={wheelRef}>
             <svg className="wheel-gutter" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" className="gutter-glow" /><circle cx="50" cy="50" r="40" className="gutter-track" /></svg>
             <div className="wheel-ring" aria-hidden="true" />
-            <svg className="wheel-connect-path" viewBox="0 0 100 100" aria-hidden="true"><polyline points={selectedPath} fill="none" stroke="#ffd477" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <svg className="wheel-connect-path" viewBox="0 0 100 100" aria-hidden="true"><polyline points={[selectedPath, trailPoint].filter(Boolean).join(" ")} fill="none" stroke="#ffd477" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
             <div className="word-preview" aria-live="polite"><strong>{currentWord || lastFound || " "}</strong></div>
             {game.tiles.map((tile, index) => {
               const pos = wheelPositions[index];
               const active = selected.includes(tile.id);
               const computerActive = battle?.phase === "computer-turn" && computerPath.includes(tile.id);
-              return <button className={"letter-tile " + (active ? "active " : "") + (computerActive ? "computer-tracing" : "")} style={{ left: pos.left, top: pos.top }} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
+              return <button className={"letter-tile " + (active ? "active " : "") + (computerActive ? "computer-tracing " : "") + (lastFound && lastFound.includes(tile.letter) ? "word-flight " : "")} style={{ left: pos.left, top: pos.top, "--flight-delay": (index * 42) + "ms" } as CSSProperties} key={tile.id} data-tile-id={tile.id} aria-label={"Letter " + tile.letter}
                 onClick={(event) => {
                   if (event.detail !== 0 || boardLocked) return;
                   const next = [...pathRef.current, tile.id];
@@ -1357,7 +1389,6 @@ function GameScreen({ config, level, onHome, onAbandon, onTimerComplete, initial
           {linkConfig && <FriendSafetyControls peerId={linkConfig.link.remotePeerId} />}
         </section>
       </div>}
-      <HouseBanner placement="arena" />
     </main>
   );
 }
@@ -1425,6 +1456,7 @@ export default function App() {
   const [economy, setEconomy] = useState<EconomyState>(() => beginEconomySession(loadEconomy(), "home-" + Date.now()));
   const [showHouseInterstitial, setShowHouseInterstitial] = useState(false);
   const [openStoreOnHome, setOpenStoreOnHome] = useState(false);
+  const completionInProgressRef = useRef(false);
   useEffect(() => { if (openStoreOnHome) setOpenStoreOnHome(false); }, [openStoreOnHome]);
   const recordHouseAdRound = async () => {
     try {
@@ -1505,30 +1537,39 @@ export default function App() {
     setReturnToLevels(false);
     setReturnToLevelsMode("campaign");
     setTimerRemaining(undefined);
+    completionInProgressRef.current = false;
     setConfig(next);
   };
   const completeTimer = async (_remainingSeconds: number, score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => {
-    const playedLevel = config?.level ?? save.campaignLevel;
-    const replay = save.levelStars[String(playedLevel)] !== undefined;
-    const performance = calculateRequiredPerformance(required, found, mistakes);
-    await recordHouseAdRound();
-    let nextEconomy = recordLevelStars(economy, String(playedLevel), performance.stars);
-    nextEconomy = awardReplayCoins(nextEconomy, earnedCoins, replay);
-    setEconomy(nextEconomy);
-    const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore, performance.stars), winRun: save.winRun + 1 };
-    persistSave(next);
-    setSave(next);
-    setTimerRemaining(undefined);
-    if (performance.stars === 0) {
-      setReturnToLevels(true);
-      setReturnToLevelsMode("timer");
-      setConfig(null);
-    } else if (playedLevel < 80) {
-      setConfig({ mode: "timer", level: playedLevel + 1 });
-    } else {
-      setReturnToLevels(true);
-      setReturnToLevelsMode("timer");
-      setConfig(null);
+    if (completionInProgressRef.current) return;
+    completionInProgressRef.current = true;
+    try {
+      const playedLevel = config?.level ?? save.campaignLevel;
+      const replay = save.levelStars[String(playedLevel)] !== undefined;
+      const performance = calculateRequiredPerformance(required, found, mistakes);
+      let nextEconomy = recordLevelStars(economy, String(playedLevel), performance.stars);
+      nextEconomy = awardReplayCoins(nextEconomy, earnedCoins, replay);
+      const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore, performance.stars), winRun: save.winRun + 1 };
+      // Commit both parts of the completed round before any optional ad request.
+      persistSave(next);
+      persistEconomy(nextEconomy);
+      setSave(next);
+      setEconomy(nextEconomy);
+      setTimerRemaining(undefined);
+      await recordHouseAdRound();
+      if (performance.stars === 0) {
+        setReturnToLevels(true);
+        setReturnToLevelsMode("timer");
+        setConfig(null);
+      } else if (playedLevel < 80) {
+        setConfig({ mode: "timer", level: playedLevel + 1 });
+      } else {
+        setReturnToLevels(true);
+        setReturnToLevelsMode("timer");
+        setConfig(null);
+      }
+    } finally {
+      completionInProgressRef.current = false;
     }
   };
   const unlockZeroStarLevel = (score: number, baseScore: number) => {
@@ -1561,42 +1602,69 @@ export default function App() {
     else { setReturnToLevels(true); setReturnToLevelsMode(config.mode); setConfig(null); }
   };
   const completeDaily = async (score: number, missionComplete: boolean, _earnedCoins: number) => {
-    await recordHouseAdRound();
-    const today = todayUtc();
-    let nextEconomy = claimDailyChallenge(economy, today).state;
-    const result = recordDailyCompletion(save, score, today, missionComplete);
-    const dailyStarsEarned = Math.max(0, result.save.stars - save.stars);
-    nextEconomy = { ...nextEconomy, unclaimedStars: nextEconomy.unclaimedStars + dailyStarsEarned };
-    setEconomy(nextEconomy);
-    result.save = { ...result.save, winRun: save.winRun + 1 };
-    if ((result.awarded && result.bonus > 0) || result.missionAwarded) playSfx("bonus");
-    persistSave(result.save);
-    setSave(result.save);
-    setConfig(null);
+    if (completionInProgressRef.current) return;
+    completionInProgressRef.current = true;
+    try {
+      const today = todayUtc();
+      let nextEconomy = claimDailyChallenge(economy, today).state;
+      const result = recordDailyCompletion(save, score, today, missionComplete);
+      const dailyStarsEarned = Math.max(0, result.save.stars - save.stars);
+      nextEconomy = { ...nextEconomy, unclaimedStars: nextEconomy.unclaimedStars + dailyStarsEarned };
+      result.save = { ...result.save, winRun: save.winRun + 1 };
+      // Persist completion and wallet before displaying an interstitial.
+      persistSave(result.save);
+      persistEconomy(nextEconomy);
+      setSave(result.save);
+      setEconomy(nextEconomy);
+      if ((result.awarded && result.bonus > 0) || result.missionAwarded) playSfx("bonus");
+      setConfig(null);
+      await recordHouseAdRound();
+    } finally {
+      completionInProgressRef.current = false;
+    }
   };
   const completeLevel = async (score: number, baseScore: number, earnedCoins: number, found: number, required: number, mistakes: number) => {
-    if (config?.mode === "computer") { await recordHouseAdRound(); setConfig(null); return; }
-    const playedLevel = config?.level ?? save.campaignLevel;
-    const replay = save.levelStars[String(playedLevel)] !== undefined;
-    const performance = calculateRequiredPerformance(required, found, mistakes);
-    if (performance.stars > 0) await recordHouseAdRound();
-    let nextEconomy = recordLevelStars(economy, String(playedLevel), performance.stars);
-    nextEconomy = awardReplayCoins(nextEconomy, earnedCoins, replay);
-    setEconomy(nextEconomy);
-    const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore, performance.stars), winRun: save.winRun + 1 };
-    persistSave(next);
-    setSave(next);
-    // A zero-star result is recorded, but does not unlock the next campaign level.
-    if (performance.stars === 0) {
-      setReturnToLevels(true);
-      setReturnToLevelsMode("campaign");
-      setConfig(null);
-    } else if (config?.mode === "campaign" && playedLevel < 80) {
-      setConfig({ mode: "campaign", level: playedLevel + 1 });
-    } else {
-      setReturnToLevels(true);
-      setReturnToLevelsMode("campaign");
-      setConfig(null);
+    if (completionInProgressRef.current) return;
+    completionInProgressRef.current = true;
+    try {
+      if (config?.mode === "computer") {
+        setConfig(null);
+        await recordHouseAdRound();
+        return;
+      }
+      // Local and online friend matches do not advance campaign progression or
+      // contribute to the interstitial counter.
+      if (config?.mode === "friend" || config?.mode === "link") {
+        setConfig(null);
+        return;
+      }
+      const playedLevel = config?.level ?? save.campaignLevel;
+      const replay = save.levelStars[String(playedLevel)] !== undefined;
+      const performance = calculateRequiredPerformance(required, found, mistakes);
+      let nextEconomy = recordLevelStars(economy, String(playedLevel), performance.stars);
+      nextEconomy = awardReplayCoins(nextEconomy, earnedCoins, replay);
+      const next = { ...recordLevelCompletion(save, "campaign", score, 1, playedLevel, baseScore, performance.stars), winRun: save.winRun + 1 };
+      // Commit progression and rewards exactly once before an optional ad.
+      persistSave(next);
+      persistEconomy(nextEconomy);
+      setSave(next);
+      setEconomy(nextEconomy);
+      // Save before the ad, but do not start the next timed puzzle behind it.
+      await recordHouseAdRound();
+      // A zero-star result is recorded, but does not unlock the next campaign level.
+      if (performance.stars === 0) {
+        setReturnToLevels(true);
+        setReturnToLevelsMode("campaign");
+        setConfig(null);
+      } else if (config?.mode === "campaign" && playedLevel < 80) {
+        setConfig({ mode: "campaign", level: playedLevel + 1 });
+      } else {
+        setReturnToLevels(true);
+        setReturnToLevelsMode("campaign");
+        setConfig(null);
+      }
+    } finally {
+      completionInProgressRef.current = false;
     }
   };
   useEffect(() => {
