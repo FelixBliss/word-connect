@@ -18,3 +18,7 @@
 -keepclasseswithmembers,includedescriptorclasses class * {
     native <methods>;
 }
+
+# Repackage eligible application classes to reduce package metadata and DEX overhead.
+# Runtime-discovered Capacitor plugins and bridge entry points remain protected by the keep rules above.
+-repackageclasses
