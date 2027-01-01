@@ -25,17 +25,25 @@ async function openCampaign(page: import("@playwright/test").Page) {
 }
 
 async function seedCampaignLevel(page: import("@playwright/test").Page, level: number) {
-  // Seed before React mounts. A pagehide handler persists the old in-memory
-  // save during reload, so writing immediately before reload can be overwritten.
+  // Seed before React initializes, and clear any recovery snapshot so it cannot
+  // redirect this campaign-level test straight into an interrupted arena.
+  await waitForHome(page);
   await page.addInitScript((targetLevel) => {
     const key = "word-connect-save-v1";
     const saved = JSON.parse(localStorage.getItem(key) ?? "{}");
-    // This test controls campaign progression; do not let a prior interrupted
-    // session auto-launch the arena before the level map assertions run.
     localStorage.removeItem("word-connect-interrupted-game-v1");
-    localStorage.setItem(key, JSON.stringify({ ...saved, campaignLevel: Math.max(Number(saved.campaignLevel) || 1, targetLevel) }));
+    localStorage.setItem(key, JSON.stringify({
+      ...saved,
+      campaignLevel: Math.max(Number(saved.campaignLevel) || 1, targetLevel),
+    }));
   }, level);
   await page.reload();
+  await waitForHome(page);
+  const seededLevel = await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem("word-connect-save-v1") ?? "{}");
+    return Number(saved.campaignLevel) || 1;
+  });
+  expect(seededLevel).toBeGreaterThanOrEqual(level);
 }
 
 async function openSpecificLevel(page: import("@playwright/test").Page, level: number) {
@@ -1063,7 +1071,7 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
 
     const invitationRow = host.locator(".link-invitation").filter({ hasText: "Family" });
     await expect(invitationRow).toBeVisible({ timeout: 30000 });
-    const invitationUrl = await invitationRow.getByLabel("Invitation link for Family").inputValue();
+    const invitationUrl = await invitationRow.locator(".link-invitation-anchor").getAttribute("href") ?? "";
     // Invitations must be ordinary HTTPS links so messaging apps can linkify
     // them. A recipient can always open the browser page; verified App Links
     // can route the same URL into the installed Android app.
