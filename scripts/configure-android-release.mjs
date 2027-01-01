@@ -56,6 +56,18 @@ if (!appGradle.includes("com.unity3d.ads:unity-ads:4.22.0")) {
 }
 await writeFile(appGradlePath, appGradle);
 
+// R8 full mode is the AGP 8+ default. Explicitly remove any opt-out inherited
+// from a generated/local template and enable the integrated resource shrinker
+// for AGP 8.12/8.13 (AGP 9+ enables it automatically with shrinkResources).
+const gradlePropertiesPath = "android/gradle.properties";
+let gradleProperties = await readFile(gradlePropertiesPath, "utf8");
+gradleProperties = gradleProperties.replace(/^android\\.enableR8\\.fullMode\\s*=\\s*false\\s*\\r?\\n?/gm, "");
+if (!/^android\\.r8\\.optimizedResourceShrinking\\s*=\\s*true\\s*$/m.test(gradleProperties)) {
+  gradleProperties = gradleProperties.replace(/^android\\.r8\\.optimizedResourceShrinking\\s*=.*\\r?\\n?/gm, "");
+  gradleProperties = gradleProperties.trimEnd() + "\\nandroid.r8.optimizedResourceShrinking=true\\n";
+}
+await writeFile(gradlePropertiesPath, gradleProperties);
+
 // Maven Central can rate-limit parallel GitHub-hosted builds. Add Google's
 // Maven Central mirror ahead of Maven Central in every generated repository
 // block, including pluginManagement in settings.gradle.
