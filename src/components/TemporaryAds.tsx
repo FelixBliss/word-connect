@@ -46,3 +46,7 @@ export function HouseBanner({ placement }: { placement: "home" | "levels" | "sto
       }
     };
   }, []);
+
+  if (!isUnityAdsAvailable()) return null;
+  return <div className={"unity-banner-slot unity-banner-" + placement} aria-label="Advertisement" />;
+}
