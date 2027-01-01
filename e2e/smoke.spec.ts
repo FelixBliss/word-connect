@@ -1064,13 +1064,11 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     const invitationRow = host.locator(".link-invitation").filter({ hasText: "Family" });
     await expect(invitationRow).toBeVisible({ timeout: 30000 });
     const invitationUrl = await invitationRow.getByLabel("Invitation link for Family").inputValue();
-    // Android shares an intent URL; browser tests must exercise its public
-    // HTTPS fallback rather than attempting to navigate to an Android intent.
-    expect(invitationUrl).toMatch(/^intent:\/\/friend\//);
-    expect(invitationUrl).toContain("package=com.blissinnovation.wordconnect");
-    const fallbackMatch = invitationUrl.match(/S\.browser_fallback_url=([^;]+);end$/);
-    expect(fallbackMatch, "Android invitation must include a browser fallback").not.toBeNull();
-    const browserInvitationUrl = decodeURIComponent(fallbackMatch![1]);
+    // Invitations must be ordinary HTTPS links so messaging apps can linkify
+    // them. A recipient can always open the browser page; verified App Links
+    // can route the same URL into the installed Android app.
+    const browserInvitationUrl = invitationUrl;
+    expect(browserInvitationUrl).toMatch(/^https:\/\//);
     const browserInvitation = new URL(browserInvitationUrl);
     expect(browserInvitation.searchParams.get("friend")).toBeTruthy();
     expect(browserInvitation.searchParams.get("entry")).toBe("Family");
