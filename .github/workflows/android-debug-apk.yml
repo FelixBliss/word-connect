@@ -31,7 +31,7 @@ concurrency:
 jobs:
   build-and-smoke-test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -79,15 +79,16 @@ jobs:
           api-level: 35
           target: google_apis
           arch: x86_64
-          disable-animations: true
-          emulator-boot-timeout: 600
+          # The runner applies animation settings over ADB when this is true. The
+          # emulator has intermittently dropped that shell connection after boot.
+          emulator-boot-timeout: 900
           script: >-
             set -e;
             timeout 20s adb logcat -c;
-            timeout 60s adb install -r android/app/build/outputs/apk/debug/app-debug.apk;
-            timeout 30s adb shell monkey -p com.blissinnovation.wordconnect 1;
+            timeout 180s adb install -r android/app/build/outputs/apk/debug/app-debug.apk;
+            timeout 60s adb shell monkey -p com.blissinnovation.wordconnect 1;
             sleep 10;
-            APP_PID=$(timeout 20s adb shell pidof com.blissinnovation.wordconnect | tr -d '\r');
+            APP_PID=$(timeout 30s adb shell pidof com.blissinnovation.wordconnect | tr -d '\r');
             if [ -z "$APP_PID" ]; then timeout 20s adb logcat -d -t 3000 -s AndroidRuntime:E ActivityManager:E DEBUG:E chromium:E Capacitor/Console:E; exit 1; fi;
             if ! timeout 20s adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | grep -q "com.blissinnovation.wordconnect"; then timeout 20s adb logcat -d -t 3000 -s AndroidRuntime:E ActivityManager:E DEBUG:E chromium:E Capacitor/Console:E; exit 1; fi;
             if timeout 20s adb logcat -d --pid="$APP_PID" -t 3000 | grep -E "FATAL EXCEPTION|Fatal signal"; then echo "App process crash detected"; exit 1; fi;
