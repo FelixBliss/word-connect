@@ -4,8 +4,9 @@
 
 - Application ID: `com.blissinnovation.wordconnect` (must remain unchanged after publication).
 - Capacitor 9; Android minimum SDK 26; compile SDK 37 (Android 17 preview), target SDK 36 (stable Play requirement).
-- Release-only R8 code shrinking and obfuscation: `minifyEnabled true`.
-- Release-only resource shrinking: `shrinkResources true`.
+- Release-only R8 code optimisation, obfuscation and code shrinking: `minifyEnabled true`, using `proguard-android-optimize.txt` (R8 full mode is the AGP 8+ default; the build script removes any inherited full-mode opt-out).
+- Release-only resource shrinking: `shrinkResources true`, with `android.r8.optimizedResourceShrinking=true` for the generated AGP 8.12/8.13 project (AGP 9+ enables the integrated pipeline automatically).
+- Eligible application classes are repackaged with `-repackageclasses`; narrow keep rules preserve Capacitor plugin discovery, JavaScript bridge methods and native entry points without disabling shrinking across whole SDK packages.
 - Android icons are generated from the uploaded 1254×1254 brand logo at `assets/icon.png`; generated density/adaptive icon resources are packaged instead of embedding the original full-resolution image in the app.
 - Microphone and audio settings permissions are declared for the optional friend voice-call feature; microphone hardware is marked optional so devices without a microphone can still install the puzzle game. Android's Capacitor WebView requests microphone access only when the user starts/accepts a voice call. Vibration permission supports existing haptic feedback.
 - Mixed content remains disabled.
