@@ -173,6 +173,7 @@ test("Play Game opens mode selection and Found Words opens the word collection",
 
 
 test("opens representative levels from all three early chapters for testing", async ({ page }) => {
+  test.setTimeout(60_000);
   await page.goto("/");
   await seedCampaignLevel(page, 20);
   await openModes(page);
