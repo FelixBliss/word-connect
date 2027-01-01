@@ -113,13 +113,11 @@ function invitationUrl(entry: SavedInvitation): string {
   url.searchParams.set("friend", entry.peerId);
   url.searchParams.set("entry", entry.entryName);
   const webFallback = url.toString();
-  // Android browsers first attempt to launch the installed app; the public
-  // HTTPS invitation remains the fallback when Word Connect is not installed.
-  if (/Android/i.test(navigator.userAgent)) {
-    const path = "friend/" + encodeURIComponent(entry.peerId);
-    const query = new URLSearchParams({ entry: entry.entryName }).toString();
-    return `intent://${path}?${query}#Intent;scheme=wordconnect;package=com.blissinnovation.wordconnect;S.browser_fallback_url=${encodeURIComponent(webFallback)};end`;
-  }
+  // Always copy a normal HTTPS URL. Android intent:// URLs are not linkified
+  // reliably by WhatsApp, SMS and some social apps, so recipients could not tap
+  // the invitation or reach its browser fallback. The HTTPS page is universal;
+  // verified Android App Links can open the installed app when assetlinks.json
+  // is configured for the production signing certificate.
   return webFallback;
 }
 
