@@ -82,6 +82,7 @@ jobs:
           # The runner applies animation settings over ADB when this is true. The
           # emulator has intermittently dropped that shell connection after boot.
           emulator-boot-timeout: 900
+          disable-animations: false
           script: bash scripts/android/emulator-smoke.sh
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
