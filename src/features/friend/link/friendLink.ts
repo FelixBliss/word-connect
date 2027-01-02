@@ -1,4 +1,5 @@
 import { parseLinkMessage, parseLinkPayload, type LinkMessage } from "./protocol";
+import { FRIEND_SAFETY_KEY, isPeerBlocked, parseFriendSafety } from "../safety";
 
 /**
  * PeerJS supplies lightweight signalling for named invitations. Once connected, match and
@@ -191,7 +192,13 @@ export class FriendRoom {
     this.peer = peer;
     this.id = id;
     peer.on("connection", (connection) => {
-      if (this.closed || this.busy || !this.handler) {
+      // Blocked PeerJS identities are rejected before a match is created.
+      // This deny-list is device-local; it is not a substitute for server enforcement.
+      let blocked = false;
+      try {
+        blocked = isPeerBlocked(parseFriendSafety(window.localStorage.getItem(FRIEND_SAFETY_KEY)), connection.peer);
+      } catch { /* unavailable storage must not prevent ordinary invitations */ }
+      if (blocked || this.closed || this.busy || !this.handler) {
         connection.close();
         return;
       }
@@ -248,8 +255,8 @@ export class FriendLink {
   private readonly connection: PeerDataConnectionLike;
   private readonly onClosed?: () => void;
   private readonly peer?: PeerClientLike;
-  private readonly remotePeerId?: string;
-  private incomingAudioHandler: ((call: { answer: (stream: MediaStream) => void; close: () => void; onStream: (handler: (stream: MediaStream) => void) => void }) => void) | null = null;
+  readonly remotePeerId?: string;
+  private incomingAudioHandler: ((call: { answer: (stream: MediaStream) => void; close: () => void; onStream: (handler: (stream: MediaStream) => void) => void; onClose: (handler: () => void) => void }) => void) | null = null;
   private audioCall: MediaCallLike | null = null;
 
   constructor(connection: PeerDataConnectionLike, onClosed?: () => void, peer?: PeerClientLike, remotePeerId?: string) {
@@ -285,23 +292,49 @@ export class FriendLink {
     await waitForConnectionOpen(this.connection);
   }
 
-  onIncomingAudioCall(handler: (call: { answer: (stream: MediaStream) => void; close: () => void; onStream: (handler: (stream: MediaStream) => void) => void }) => void): () => void {
+  onIncomingAudioCall(handler: (call: { answer: (stream: MediaStream) => void; close: () => void; onStream: (handler: (stream: MediaStream) => void) => void; onClose: (handler: () => void) => void }) => void): () => void {
     this.incomingAudioHandler = handler;
     return () => { this.incomingAudioHandler = null; };
   }
 
   receiveAudioCall(call: MediaCallLike): void {
-    if (this.closed || this.audioCall) { call.close(); return; }
-    this.incomingAudioHandler?.({ answer: (stream) => { call.answer(stream); this.audioCall = call; }, close: () => call.close(), onStream: (listener) => call.on("stream", listener) });
+    if (this.closed || this.audioCall || !this.incomingAudioHandler) {
+      call.close();
+      return;
+    }
+    this.audioCall = call;
+    const clear = () => {
+      if (this.audioCall === call) this.audioCall = null;
+    };
+    call.on("close", clear);
+    call.on("error", clear);
+    this.incomingAudioHandler({
+      answer: (stream) => {
+        if (!this.closed && this.audioCall === call) call.answer(stream);
+      },
+      close: () => {
+        call.close();
+        clear();
+      },
+      onStream: (listener) => call.on("stream", listener),
+      onClose: (handler) => {
+        call.on("close", handler);
+        call.on("error", handler);
+      },
+    });
   }
 
-  startAudioCall(stream: MediaStream, onRemoteStream: (stream: MediaStream) => void): void {
+  startAudioCall(stream: MediaStream, onRemoteStream: (stream: MediaStream) => void, onClose?: () => void): void {
     if (!this.peer || !this.remotePeerId || this.audioCall) throw new Error("Voice calling is not available on this connection.");
     const call = this.peer.call(this.remotePeerId, stream);
     this.audioCall = call;
+    const clear = () => {
+      if (this.audioCall === call) this.audioCall = null;
+      onClose?.();
+    };
     call.on("stream", onRemoteStream);
-    call.on("close", () => { this.audioCall = null; });
-    call.on("error", () => { this.audioCall = null; });
+    call.on("close", clear);
+    call.on("error", clear);
   }
 
   endAudioCall(): void { this.audioCall?.close(); this.audioCall = null; }

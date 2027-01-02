@@ -3,6 +3,7 @@ import "./battle.css";
 import type { PuzzleDefinition } from "../features/vocabulary/types";
 import { DEFAULT_FRIEND_REQUIRED_COUNT, FRIEND_TURN_OPTIONS, type FriendMatch, type FriendRequiredCount, type FriendTurnSeconds, type FriendTurnSettings } from "../features/friend/friendMatch";
 import { FriendLink, FriendRoom } from "../features/friend/link/friendLink";
+import { blockPeer, FRIEND_SAFETY_KEY, isPeerBlocked, parseFriendSafety, reportPeer, unblockPeer, type FriendReportReason } from "../features/friend/safety";
 
 export type LinkConfig = {
   link: FriendLink;
@@ -16,6 +17,8 @@ export type LinkConfig = {
   entryName?: string;
   initialMatch?: FriendMatch;
   onSnapshot?: (snapshot: FriendMatch) => void;
+  /** Clear a completed/ended match while keeping the host's invitation reusable. */
+  onPeerEnd?: () => void;
 };
 
 type Step = "choose" | "host-setup" | "guest-join";
@@ -44,6 +47,16 @@ function writeGuestSession(session: SavedGuestSession): void {
 }
 function saveHostSnapshot(peerId: string, snapshot: FriendMatch): void {
   const entries = readInvitations().map((entry) => entry.peerId === peerId ? { ...entry, snapshot } : entry);
+  writeInvitations(entries);
+}
+
+/** A guest ending a completed session leaves the named invitation alive, but not its old match. */
+function clearHostSnapshot(peerId: string): void {
+  const entries = readInvitations().map((entry) => {
+    if (entry.peerId !== peerId) return entry;
+    const { snapshot: _snapshot, ...invitation } = entry;
+    return invitation;
+  });
   writeInvitations(entries);
 }
 const activeRooms = new Map<string, FriendRoom>();
@@ -80,23 +93,61 @@ function removeSavedInvitation(peerId: string): void {
 
 async function copyText(value: string): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(value);
-    return true;
+    if (navigator.clipboard?.writeText && window.isSecureContext) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch { /* Use the legacy WebView-compatible fallback below. */ }
+  try {
+    const field = document.createElement("textarea");
+    field.value = value;
+    field.setAttribute("readonly", "");
+    field.style.position = "fixed";
+    field.style.opacity = "0";
+    field.style.fontSize = "16px";
+    document.body.appendChild(field);
+    field.select();
+    field.setSelectionRange(0, field.value.length);
+    const copied = document.execCommand("copy");
+    document.body.removeChild(field);
+    return copied;
   } catch {
     return false;
   }
+}
+
+async function shareInvitation(value: string): Promise<"shared" | "copied" | "failed"> {
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: "Word Connect invitation", text: "Join my Word Connect match:", url: value });
+      return "shared";
+    }
+  } catch (failure) {
+    if (failure instanceof Error && failure.name === "AbortError") return "failed";
+  }
+  return await copyText(value) ? "copied" : "failed";
 }
 
 function invitationUrl(entry: SavedInvitation): string {
   // A native Android WebView must share the public web entry point, not its
   // app-local origin (for example capacitor://localhost).
   const publicWebUrl = import.meta.env.VITE_PUBLIC_WEB_APP_URL?.trim();
-  const url = new URL(publicWebUrl || window.location.href);
+  // Never generate a capacitor://localhost fallback from a native WebView.
+  // The Cloudflare Pages URL is the canonical public join page when no build
+  // override is supplied.
+  const url = new URL(publicWebUrl || "https://word-connect-c7j.pages.dev/");
+  if (url.protocol !== "https:") throw new Error("Friend invitations require a public HTTPS web address.");
   url.search = "";
   url.hash = "";
   url.searchParams.set("friend", entry.peerId);
   url.searchParams.set("entry", entry.entryName);
-  return url.toString();
+  const webFallback = url.toString();
+  // Always copy a normal HTTPS URL. Android intent:// URLs are not linkified
+  // reliably by WhatsApp, SMS and some social apps, so recipients could not tap
+  // the invitation or reach its browser fallback. The HTTPS page is universal;
+  // verified Android App Links can open the installed app when assetlinks.json
+  // is configured for the production signing certificate.
+  return webFallback;
 }
 
 async function restoreRoom(peerId: string): Promise<FriendRoom> {
@@ -129,6 +180,39 @@ function getOrRestoreRoom(peerId: string): Promise<FriendRoom> {
   return restore;
 }
 
+export function FriendSafetyControls({ peerId }: { peerId?: string }) {
+  const [record, setRecord] = useState(() => {
+    try { return parseFriendSafety(window.localStorage.getItem(FRIEND_SAFETY_KEY)); }
+    catch { return { blockedPeerIds: [], reports: [] }; }
+  });
+  const [reason, setReason] = useState<FriendReportReason>("harassment");
+  if (!peerId) return null;
+  const blocked = isPeerBlocked(record, peerId);
+  const persist = (next: ReturnType<typeof parseFriendSafety>) => {
+    setRecord(next);
+    try { window.localStorage.setItem(FRIEND_SAFETY_KEY, JSON.stringify(next)); } catch { /* local safety remains active for this screen */ }
+  };
+  return (
+    <section className="battle-group" aria-label="Opponent safety controls">
+      <strong>Opponent safety</strong>
+      <button type="button" className="battle-secondary" onClick={() => persist(blocked ? unblockPeer(record, peerId) : blockPeer(record, peerId))}>
+        {blocked ? "UNBLOCK OPPONENT" : "BLOCK OPPONENT"}
+      </button>
+      <label className="battle-label">Report reason
+        <select className="link-name" value={reason} onChange={(event) => setReason(event.target.value as FriendReportReason)}>
+          <option value="harassment">Harassment</option>
+          <option value="inappropriate-name">Inappropriate player name</option>
+          <option value="spam">Spam or repeated invitations</option>
+          <option value="cheating">Cheating</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+      <button type="button" className="battle-secondary" onClick={() => persist(reportPeer(record, peerId, reason))}>REPORT OPPONENT</button>
+      <small>These controls save this PeerJS ID on this device. They do not submit reports to a moderation team or block a different ID used on another device.</small>
+    </section>
+  );
+}
+
 export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, initialEntryName }: {
   onBack: () => void;
   onReady: (config: LinkConfig) => void;
@@ -143,10 +227,22 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
   const [turnSeconds, setTurnSeconds] = useState<FriendTurnSeconds>(10);
   const requiredCount = DEFAULT_FRIEND_REQUIRED_COUNT;
   const [invitations, setInvitations] = useState<SavedInvitation[]>(() => initialPeerId ? [] : readInvitations());
+  const invitationsRef = useRef(invitations);
+  invitationsRef.current = invitations;
   const [roomStatus, setRoomStatus] = useState<Record<string, string>>({});
   const [copiedPeerId, setCopiedPeerId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [safetyRecord, setSafetyRecord] = useState(() => {
+    try { return parseFriendSafety(window.localStorage.getItem(FRIEND_SAFETY_KEY)); }
+    catch { return { blockedPeerIds: [], reports: [] }; }
+  });
+  const [reportReason, setReportReason] = useState<FriendReportReason>("harassment");
+  const persistSafety = (next: ReturnType<typeof parseFriendSafety>) => {
+    setSafetyRecord(next);
+    try { window.localStorage.setItem(FRIEND_SAFETY_KEY, JSON.stringify(next)); } catch { /* local storage may be unavailable */ }
+  };
+  const hostBlocked = !!initialPeerId && isPeerBlocked(safetyRecord, initialPeerId);
   const makePuzzleRef = useRef(makePuzzle);
   const onReadyRef = useRef(onReady);
   makePuzzleRef.current = makePuzzle;
@@ -160,7 +256,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
   // screen so the host connection survives while the game screen is mounted.
   useEffect(() => {
     if (initialPeerId) return;
-    for (const entry of invitations) {
+    for (const entry of invitationsRef.current) {
       const attach = (room: FriendRoom) => {
         activeRooms.set(entry.peerId, room);
         setRoomStatus((current) => ({ ...current, [entry.peerId]: "Ready to accept a guest" }));
@@ -172,18 +268,21 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
           activeMatchPeerId = entry.peerId;
           link.onClose(() => {
             if (activeMatchPeerId === entry.peerId) activeMatchPeerId = null;
+            const latest = readInvitations().find((saved) => saved.peerId === entry.peerId);
+            if (latest?.snapshot?.phase === "finished") clearHostSnapshot(entry.peerId);
           });
           void (async () => {
             try {
               await link.waitForOpen();
               const hello = await link.waitForMessage("hello", 30000);
-              const state = readInvitations().find((saved) => saved.peerId === entry.peerId)?.snapshot;
-              const puzzle = state?.puzzle ?? makePuzzleRef.current(entry.requiredCount);
+              const latestEntry = readInvitations().find((saved) => saved.peerId === entry.peerId) ?? entry;
+              const state = latestEntry.snapshot;
+              const puzzle = state?.puzzle ?? makePuzzleRef.current(latestEntry.requiredCount);
               const names: [string, string] = state
                 ? [state.players[0].name, state.players[1].name]
-                : [cleanName(entry.hostName, "Host"), cleanName(hello.name, "Friend")];
-              const turns: FriendTurnSettings = [entry.turnSeconds, entry.turnSeconds];
-              if (!link.send({ t: "match", puzzle, turnSeconds: turns, names, requiredCount: entry.requiredCount, ...(state ? { state } : {}) })) {
+                : [cleanName(latestEntry.hostName, "Host"), cleanName(hello.name, "Friend")];
+              const turns: FriendTurnSettings = [latestEntry.turnSeconds, latestEntry.turnSeconds];
+              if (!link.send({ t: "match", puzzle, turnSeconds: turns, names, requiredCount: latestEntry.requiredCount, ...(state ? { state } : {}) })) {
                 throw new Error("The guest connection closed before the match could start.");
               }
               setRoomStatus((current) => ({ ...current, [entry.peerId]: "Match in progress" }));
@@ -193,11 +292,19 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
                 puzzle,
                 turnSeconds: turns,
                 names,
-                requiredCount: entry.requiredCount,
+                requiredCount: latestEntry.requiredCount,
                 room,
-                entryName: entry.entryName,
+                entryName: latestEntry.entryName,
                 ...(state ? { initialMatch: state } : {}),
                 onSnapshot: (snapshot) => saveHostSnapshot(entry.peerId, snapshot),
+                onPeerEnd: () => {
+                  clearHostSnapshot(entry.peerId);
+                  setInvitations((current) => current.map((item) => {
+                    if (item.peerId !== entry.peerId) return item;
+                    const { snapshot: _snapshot, ...invitation } = item;
+                    return invitation;
+                  }));
+                },
                 endSession: () => removeSavedInvitation(entry.peerId),
               });
             } catch (failure) {
@@ -219,7 +326,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
         }));
       });
     }
-  }, [invitations, initialPeerId]);
+  }, [initialPeerId]);
 
   const hostCreate = async () => {
     const label = entryName.trim().slice(0, 32);
@@ -251,18 +358,21 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
         activeMatchPeerId = entry.peerId;
         link.onClose(() => {
           if (activeMatchPeerId === entry.peerId) activeMatchPeerId = null;
+          const latest = readInvitations().find((saved) => saved.peerId === entry.peerId);
+          if (latest?.snapshot?.phase === "finished") clearHostSnapshot(entry.peerId);
         });
         void (async () => {
           try {
             await link.waitForOpen();
             const hello = await link.waitForMessage("hello", 30000);
-            const state = entry.snapshot;
-            const puzzle = state?.puzzle ?? makePuzzleRef.current(entry.requiredCount);
+            const latestEntry = readInvitations().find((saved) => saved.peerId === entry.peerId) ?? entry;
+            const state = latestEntry.snapshot;
+            const puzzle = state?.puzzle ?? makePuzzleRef.current(latestEntry.requiredCount);
             const names: [string, string] = state
               ? [state.players[0].name, state.players[1].name]
-              : [entry.hostName, cleanName(hello.name, "Friend")];
-            const turns: FriendTurnSettings = [entry.turnSeconds, entry.turnSeconds];
-            if (!link.send({ t: "match", puzzle, turnSeconds: turns, names, requiredCount: entry.requiredCount, ...(state ? { state } : {}) })) {
+              : [latestEntry.hostName, cleanName(hello.name, "Friend")];
+            const turns: FriendTurnSettings = [latestEntry.turnSeconds, latestEntry.turnSeconds];
+            if (!link.send({ t: "match", puzzle, turnSeconds: turns, names, requiredCount: latestEntry.requiredCount, ...(state ? { state } : {}) })) {
               throw new Error("The guest connection closed before the match could start.");
             }
             setRoomStatus((current) => ({ ...current, [entry.peerId]: "Match in progress" }));
@@ -277,6 +387,14 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
               entryName: entry.entryName,
               ...(state ? { initialMatch: state } : {}),
               onSnapshot: (snapshot) => { saveHostSnapshot(entry.peerId, snapshot); setInvitations((current) => current.map((item) => item.peerId === entry.peerId ? { ...item, snapshot } : item)); },
+              onPeerEnd: () => {
+                clearHostSnapshot(entry.peerId);
+                setInvitations((current) => current.map((item) => {
+                  if (item.peerId !== entry.peerId) return item;
+                  const { snapshot: _snapshot, ...invitation } = item;
+                  return invitation;
+                }));
+              },
               endSession: () => removeSavedInvitation(entry.peerId),
             });
           } catch (failure) {
@@ -299,6 +417,12 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
   const guestJoin = async () => {
     if (!initialPeerId) {
       setError("This invitation link is missing its room address. Ask the host to share the link again.");
+      return;
+    }
+    let safety = { blockedPeerIds: [], reports: [] } as ReturnType<typeof parseFriendSafety>;
+    try { safety = parseFriendSafety(window.localStorage.getItem(FRIEND_SAFETY_KEY)); } catch { /* local storage may be unavailable */ }
+    if (isPeerBlocked(safety, initialPeerId)) {
+      setError("This invitation belongs to a player you have blocked. Unblock them in Friend Link safety settings before joining.");
       return;
     }
     setBusy(true);
@@ -358,7 +482,7 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
 
       {step === "choose" && (
         <>
-          <p className="battle-note">Create a named invitation and share its link. Guests open the link, enter their name and join directly. Invitations are saved on this device, but the host must be online; longer interruptions may require reconnecting or creating a new invitation.</p>
+          <p className="battle-note">Create a named invitation and share its link. Guests tap the link, enter their name and join directly. Offline campaign gameplay works without internet; Friend Link itself needs an internet connection on both devices and the host must stay online.</p>
           <button type="button" className="battle-start" onClick={() => { setError(null); setStep("host-setup"); }}>CREATE INVITATION</button>
           {invitations.length > 0 && (
             <div className="link-invitation-list" aria-label="Saved invitations">
@@ -369,13 +493,14 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
                     <strong>{entry.entryName}</strong>
                     <span>Host: {entry.hostName}</span>
                     <small>{roomStatus[entry.peerId] ?? "Restoring invitation…"}</small>
-                    <input className="link-invitation-url" aria-label={"Invitation link for " + entry.entryName} readOnly value={invitationUrl(entry)} />
+                    <a className="link-invitation-url link-invitation-anchor" href={invitationUrl(entry)} target="_blank" rel="noopener noreferrer">{invitationUrl(entry)}</a>
                   </div>
                   <div className="link-invitation-actions">
                     <button type="button" className="link-secondary" disabled={roomStatus[entry.peerId] !== "Ready to accept a guest"} onClick={async () => {
-                      const copied = await copyText(invitationUrl(entry));
-                      setCopiedPeerId(copied ? entry.peerId : null);
-                    }}>{copiedPeerId === entry.peerId ? "LINK COPIED" : "SHARE LINK"}</button>
+                      const result = await shareInvitation(invitationUrl(entry));
+                      setCopiedPeerId(result === "shared" || result === "copied" ? entry.peerId : null);
+                      if (result === "failed") setError("Could not share automatically. Tap the invitation address to open it, or copy the address manually.");
+                    }}>{copiedPeerId === entry.peerId ? "LINK READY" : "SHARE INVITATION"}</button>
                     <button type="button" className="link-secondary" onClick={() => endInvitation(entry)}>END INVITATION</button>
                   </div>
                 </article>
@@ -414,13 +539,32 @@ export function FriendLinkScreen({ onBack, onReady, makePuzzle, initialPeerId, i
 
       {step === "guest-join" && (
         <>
-          <p className="battle-note">Joining {initialEntryName || "the host's invitation"}. The host controls the match settings. This uses a temporary direct connection, so the host must be online. If the connection has expired, ask the host to reopen the invitation and share it again.</p>
+          <p className="battle-note">Joining {initialEntryName || "the host's invitation"}. Friend Link needs internet on both devices and the host must be online. Offline solo gameplay remains available. If the connection has expired, ask the host to reopen the invitation and share it again.</p>
           <fieldset className="battle-group">
             <legend>Your player name</legend>
             <input className="link-name" aria-label="Your player name" value={guestName} maxLength={12} placeholder="Your name" onChange={(event) => setGuestName(event.target.value)} />
           </fieldset>
+          {initialPeerId && (
+            <section className="battle-group" aria-label="Player safety controls">
+              <legend>Player safety</legend>
+              <button type="button" className="battle-secondary" onClick={() => persistSafety(hostBlocked ? unblockPeer(safetyRecord, initialPeerId) : blockPeer(safetyRecord, initialPeerId))}>
+                {hostBlocked ? "UNBLOCK HOST" : "BLOCK HOST"}
+              </button>
+              <label className="battle-label">Report reason
+                <select className="link-name" value={reportReason} onChange={(event) => setReportReason(event.target.value as FriendReportReason)}>
+                  <option value="harassment">Harassment</option>
+                  <option value="inappropriate-name">Inappropriate player name</option>
+                  <option value="spam">Spam or repeated invitations</option>
+                  <option value="cheating">Cheating</option>
+                  <option value="other">Other</option>
+                </select>
+              </label>
+              <button type="button" className="battle-secondary" onClick={() => persistSafety(reportPeer(safetyRecord, initialPeerId, reportReason))}>REPORT HOST</button>
+              <small>Reports are stored on this device only and are not sent to a moderation team.</small>
+            </section>
+          )}
           {error && <p className="battle-error" role="alert">{error}</p>}
-          <button type="button" className="battle-start" disabled={busy || !initialPeerId} onClick={guestJoin}>{busy ? "JOINING…" : "JOIN MATCH"}</button>
+          <button type="button" className="battle-start" disabled={busy || !initialPeerId || hostBlocked} onClick={guestJoin}>{busy ? "JOINING…" : hostBlocked ? "HOST BLOCKED" : "JOIN MATCH"}</button>
         </>
       )}
     </section>

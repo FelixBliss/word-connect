@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { CosmosStars } from "../components/CosmosStars";
 import { ModeIcon } from "../components/ModeIcon";
-import { HouseRewardedAd } from "../components/TemporaryAds";
+import { HouseBanner, HouseRewardedAd } from "../components/TemporaryAds";
 import {
   ECONOMY_RULES,
   STORE_TEST_MODE,
@@ -89,11 +89,8 @@ export function StoreScreen({
         <div className="cosmic-wallet-pill"><StarMark/><strong>{economy.unclaimedStars.toLocaleString()}</strong></div>
       </section>
 
-      <section className="cosmic-store-card ad-reward-wrap">
-        <div className="ad-reward-symbol"><CoinMark size={38}/></div>
-        <div className="ad-reward-copy"><strong>Earn 500 coins</strong><small>Watch a short spotlight.</small></div>
-        <HouseRewardedAd available={rewardedAdsAvailable} onComplete={onClaimRewardedAd}/>
-      </section>
+      <HouseRewardedAd available={rewardedAdsAvailable} onComplete={onClaimRewardedAd}/>
+      <HouseBanner placement="store" />
 
       <section className="cosmic-store-card daily-card">
         <div className="daily-top">

@@ -13,7 +13,7 @@ export type VictoryScreenProps = {
   requiredTotal: number;
   primaryLabel: string;
   onPrimary: () => void;
-  zeroStarUnlock?: { cost: number; affordable: boolean; onUnlock: () => void };
+  zeroStarUnlock?: { cost: number; affordable: boolean; onUnlock: () => void; onWatchAd: () => void };
 };
 
 const COPY: Record<0 | 1 | 2 | 3, { title: string; note: string }> = {
@@ -46,6 +46,15 @@ export const VictoryScreen = memo(function VictoryScreen({
   const copy = COPY[stars];
   return (
     <div className="victory" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+      <div className="victory-coin-cascade" aria-hidden="true" data-testid="victory-coin-cascade">
+        {Array.from({ length: 14 }, (_, index) => (
+          <span
+            key={index}
+            className="victory-cascade-coin"
+            style={{ left: (5 + index * 6.9) + "%", animationDelay: (index * 55) + "ms" }}
+          />
+        ))}
+      </div>
       <div className="victory-backdrop" aria-hidden="true" />
       <div className="victory-rays" aria-hidden="true" />
       <div className="victory-body">
@@ -69,8 +78,9 @@ export const VictoryScreen = memo(function VictoryScreen({
         {stars === 0 && zeroStarUnlock && <div className="victory-unlock">
           <p>Unlock the next level for <strong>{zeroStarUnlock.cost} coins</strong>.</p>
           <button className="victory-primary" disabled={!zeroStarUnlock.affordable} onClick={zeroStarUnlock.onUnlock}>
-            {zeroStarUnlock.affordable ? "UNLOCK NEXT LEVEL" : "NOT ENOUGH COINS"}
+            {zeroStarUnlock.affordable ? "UNLOCK WITH COINS" : "NOT ENOUGH COINS"}
           </button>
+          <button className="victory-primary" onClick={zeroStarUnlock.onWatchAd}>WATCH AD TO UNLOCK NEXT</button>
         </div>}
         <button className="victory-primary" onClick={onPrimary}>{primaryLabel}</button>
       </div>

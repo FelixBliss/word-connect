@@ -25,13 +25,25 @@ async function openCampaign(page: import("@playwright/test").Page) {
 }
 
 async function seedCampaignLevel(page: import("@playwright/test").Page, level: number) {
-  // Seed only the test browser save; production progression remains locked until completed.
-  await page.evaluate((targetLevel) => {
+  // Seed before React initializes, and clear any recovery snapshot so it cannot
+  // redirect this campaign-level test straight into an interrupted arena.
+  await waitForHome(page);
+  await page.addInitScript((targetLevel) => {
     const key = "word-connect-save-v1";
     const saved = JSON.parse(localStorage.getItem(key) ?? "{}");
-    localStorage.setItem(key, JSON.stringify({ ...saved, campaignLevel: Math.max(Number(saved.campaignLevel) || 1, targetLevel) }));
+    localStorage.removeItem("word-connect-interrupted-game-v1");
+    localStorage.setItem(key, JSON.stringify({
+      ...saved,
+      campaignLevel: Math.max(Number(saved.campaignLevel) || 1, targetLevel),
+    }));
   }, level);
   await page.reload();
+  await waitForHome(page);
+  const seededLevel = await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem("word-connect-save-v1") ?? "{}");
+    return Number(saved.campaignLevel) || 1;
+  });
+  expect(seededLevel).toBeGreaterThanOrEqual(level);
 }
 
 async function openSpecificLevel(page: import("@playwright/test").Page, level: number) {
@@ -161,6 +173,7 @@ test("Play Game opens mode selection and Found Words opens the word collection",
 
 
 test("opens representative levels from all three early chapters for testing", async ({ page }) => {
+  test.setTimeout(60_000);
   await page.goto("/");
   await seedCampaignLevel(page, 20);
   await openModes(page);
@@ -441,12 +454,11 @@ test("keeps the complete game arena inside a phone viewport without scrolling", 
 
 test("alternates one answer per turn in computer battle while friend mode stays unavailable", async ({ page }) => {
   test.setTimeout(45000);
-  // Computer battles pick a random campaign level. Levels 1-8 have only two required answers, so a
-  // lucky player drag plus the computer's answer legitimately ends the match before this test's
-  // "control returns to the player" assertion. Keep the random level at 9 or higher (3+ answers).
+  // Easy computer matches use Mercury (levels 1–20). Keep this test in the
+  // three-answer portion so a single computer answer cannot finish the match.
   await page.addInitScript(() => {
     const nativeRandom = Math.random.bind(Math);
-    Math.random = () => 0.1 + nativeRandom() * 0.9;
+    Math.random = () => 0.5 + nativeRandom() * 0.49;
   });
   await page.goto("/");
   await openModes(page);
@@ -456,15 +468,15 @@ test("alternates one answer per turn in computer battle while friend mode stays 
   await expect(computer).toBeEnabled();
   await computer.click();
 
-  await expect(page.getByRole("heading", { name: "Choose your opponent" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Choose settings" })).toBeVisible();
   const difficultyChoices = page.getByRole("radio", { name: /^(easy|medium|hard)/i });
   await expect(difficultyChoices).toHaveCount(3);
   await expect(page.getByRole("radio", { name: /^easy/i })).toHaveAttribute("aria-checked", "true");
   const computerTimers = page.getByRole("radiogroup", { name: "Turn length" }).getByRole("radio");
   await expect(computerTimers).toHaveCount(2);
-  await expect(computerTimers.nth(0)).toContainText("10 seconds");
+  await expect(computerTimers.nth(0)).toContainText("10s");
   await expect(computerTimers.nth(0)).toHaveAttribute("aria-checked", "true");
-  await expect(computerTimers.nth(1)).toContainText("15 seconds");
+  await expect(computerTimers.nth(1)).toContainText("15s");
 
   await page.getByRole("button", { name: "START MATCH" }).click();
 
@@ -540,7 +552,7 @@ test("Mercury level 20 uses the same four-tile, four-answer puzzle in Solo and T
   await expect(page.locator(".timer-chip")).toHaveAttribute("aria-label", "Time left 1:00");
 });
 
-test("campaign Game Over charges 250 coins once and supports completed ad recovery on replay", async ({ page }) => {
+test("campaign Game Over charges coin recovery once and keeps rewarded ads Android-only", async ({ page }) => {
   test.setTimeout(90000);
   await page.addInitScript(() => {
     localStorage.setItem("word-connect-economy-v1", JSON.stringify({
@@ -598,10 +610,11 @@ test("campaign Game Over charges 250 coins once and supports completed ad recove
   await expect(gameOver).toContainText("all 2 mistakes");
   await expect(gameOver.getByRole("button", { name: "RECOVER · 250 COINS" })).toBeEnabled();
   await gameOver.getByRole("button", { name: "WATCH REWARD AD" }).click();
-  const recoveryAd = page.getByRole("dialog", { name: "Keep your progress." });
+  const recoveryAd = page.getByRole("dialog", { name: "Watch an ad to continue?" });
   await expect(recoveryAd).toBeVisible();
-  await expect.poll(() => page.locator(".house-ad-backdrop").evaluate((element) => getComputedStyle(element).zIndex)).toBe("1300");
-  await recoveryAd.getByRole("button", { name: "CLOSE · NO RECOVERY" }).click();
+  await expect(recoveryAd).toContainText("Rewarded ads are available in the Android app.");
+  await expect(recoveryAd.getByRole("button", { name: "ANDROID APP ONLY" })).toBeDisabled();
+  await recoveryAd.getByRole("button", { name: "CANCEL" }).click();
   await expect(recoveryAd).toHaveCount(0);
   await expect(gameOver).toBeVisible();
   const before = await page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins);
@@ -624,8 +637,10 @@ test("campaign Game Over charges 250 coins once and supports completed ad recove
   await repeatUntilGameOver();
   const beforeAd = await page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins);
   await gameOver.getByRole("button", { name: "WATCH REWARD AD" }).click();
-  await expect(page.getByRole("dialog", { name: "Keep your progress." })).toBeVisible();
-  await expect(gameOver).toHaveCount(0, { timeout: 15000 });
+  const replayAd = page.getByRole("dialog", { name: "Watch an ad to continue?" });
+  await expect(replayAd).toBeVisible();
+  await replayAd.getByRole("button", { name: "CANCEL" }).click();
+  await expect(gameOver).toBeVisible();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("word-connect-economy-v1") ?? "{}").coins)).toBe(beforeAd);
 });
 
@@ -726,7 +741,7 @@ test("Play with Friend completes a shared match and starts a fresh rematch", asy
   await openModes(page);
   await page.getByRole("button", { name: /^Play with Friend/ }).click();
   await page.getByRole("radiogroup", { name: "Turn length" })
-    .getByRole("radio", { name: /15 seconds/ }).click();
+    .getByRole("radio", { name: "15s" }).click();
   await page.getByRole("button", { name: "START MATCH" }).click();
   await expect(page.locator(".arena-title")).toHaveText("PASS & PLAY");
   await expect(handoff).toBeVisible();
@@ -853,6 +868,16 @@ test("arena fits one phone screen with no page scroll and nothing clipped", asyn
     { name: "375x667", width: 375, height: 667 },
     { name: "412x915", width: 412, height: 915 },
   ];
+  // Splash animation is unrelated to the arena geometry under test. Use the
+  // app's supported reduced-motion path so CI timing cannot strand the test
+  // on the five-second intro while switching between phone viewports.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // Each viewport starts from the home screen. Leaving the arena persists an
+  // interrupted-game snapshot; clear it before every navigation so the next
+  // viewport does not auto-restore the previous viewport's active match.
+  await page.addInitScript(() => {
+    localStorage.removeItem("word-connect-interrupted-game-v1");
+  });
   for (const viewport of viewports) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto("/");
@@ -1047,9 +1072,16 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
 
     const invitationRow = host.locator(".link-invitation").filter({ hasText: "Family" });
     await expect(invitationRow).toBeVisible({ timeout: 30000 });
-    const invitationUrl = await invitationRow.getByLabel("Invitation link for Family").inputValue();
-    expect(invitationUrl).toContain("?friend=");
-    expect(invitationUrl).toContain("entry=Family");
+    const invitationUrl = await invitationRow.locator(".link-invitation-anchor").getAttribute("href") ?? "";
+    // Invitations must be ordinary HTTPS links so messaging apps can linkify
+    // them. A recipient can always open the browser page; verified App Links
+    // can route the same URL into the installed Android app.
+    const browserInvitationUrl = invitationUrl;
+    expect(browserInvitationUrl).toMatch(/^https:\/\//);
+    const browserInvitation = new URL(browserInvitationUrl);
+    expect(browserInvitation.searchParams.get("friend")).toBeTruthy();
+    expect(browserInvitation.searchParams.get("entry")).toBe("Family");
+    expect(browserInvitation.origin).toBe("https://word-connect-c7j.pages.dev");
 
     // The saved peer ID and named invitation survive a host page refresh.
     await host.reload();
@@ -1060,7 +1092,7 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await expect(restoredRow).toBeVisible();
     await expect(restoredRow.getByText("Ready to accept a guest")).toBeVisible({ timeout: 15000 });
 
-    await guest.goto(invitationUrl);
+    await guest.goto(browserInvitationUrl);
     await waitForHome(guest);
     await expect(guest.getByRole("heading", { name: "Join invitation" })).toBeVisible();
     await guest.getByLabel("Your player name").fill("Guest");
@@ -1095,7 +1127,7 @@ test("Friend Link keeps named rooms open for rematches and ends only on request"
     await openModes(host);
     await host.getByRole("button", { name: /^Friend Link/i }).click();
     await expect(host.locator(".link-invitation").filter({ hasText: "Family" })).toBeVisible();
-    await guest.goto(invitationUrl);
+    await guest.goto(browserInvitationUrl);
     await waitForHome(guest);
     await guest.getByLabel("Your player name").fill("Guest");
     await guest.getByRole("button", { name: "JOIN MATCH" }).click();
@@ -1121,6 +1153,9 @@ test("requested campaign levels keep readable crossword grids and separate only 
   test.setTimeout(360000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  // Unlock the full campaign only in this isolated test browser so the layout
+  // test can inspect levels 27–80 without changing production progression.
+  await seedCampaignLevel(page, 80);
   const levels = Array.from({ length: 54 }, (_, index) => index + 27);
   let levelsWithIntersections = 0;
   let levelsUsingSeparateRows = 0;
@@ -1132,7 +1167,7 @@ test("requested campaign levels keep readable crossword grids and separate only 
       // requested level there instead of reopening the home/mode flow each time.
       await page.getByRole("button", { name: /back to home/i }).click();
       await expect(page.getByRole("heading", { name: "Choose your planet" })).toBeVisible();
-      await page.getByRole("button", { name: new RegExp("^Level " + level + ", unlocked for testing$", "i") }).click();
+      await page.getByRole("button", { name: new RegExp("^Level " + level + ",", "i") }).click();
     }
     const stage = page.locator(".crossword-stage");
     await expect(page.locator(".game-layout")).toHaveAttribute("data-campaign-level", String(level));

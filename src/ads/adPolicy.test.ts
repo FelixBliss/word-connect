@@ -18,12 +18,11 @@ describe("ad placement policy", () => {
   it("allows an interstitial only after a completed game and frequency threshold", () => {
     expect(canShowInterstitial(base)).toBe(true);
     expect(canShowInterstitial({ ...base, gameCompleted: false })).toBe(false);
-    expect(canShowInterstitial({ ...base, completedRoundsSinceAd: 2 })).toBe(false);
+    expect(canShowInterstitial({ ...base, completedRoundsSinceAd: 4 })).toBe(false);
   });
 
-  it("enforces a five-minute cooldown and rejects clock rollback", () => {
-    expect(canShowInterstitial({ ...base, lastInterstitialAt: 300_001 })).toBe(false);
-    expect(canShowInterstitial({ ...base, lastInterstitialAt: 300_000 })).toBe(true);
+  it("does not delay the five-round placement with a long cooldown", () => {
+    expect(canShowInterstitial({ ...base, lastInterstitialAt: 599_999 })).toBe(true);
     expect(canShowInterstitial({ ...base, lastInterstitialAt: 700_000 })).toBe(false);
   });
 
@@ -32,10 +31,11 @@ describe("ad placement policy", () => {
     expect(canShowInterstitial({ ...base, mode: "link" })).toBe(false);
   });
 
-  it("allows banners only on non-gameplay surfaces", () => {
+  it("allows banners on home, store, levels and the reserved arena footer", () => {
     expect(isBannerPlacementAllowed("home")).toBe(true);
     expect(isBannerPlacementAllowed("levels")).toBe(true);
     expect(isBannerPlacementAllowed("store")).toBe(true);
+    expect(isBannerPlacementAllowed("arena")).toBe(true);
   });
 
   it("limits optional rewarded ads to three per week", () => {

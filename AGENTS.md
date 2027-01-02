@@ -16,7 +16,7 @@ Before making changes, read:
 - Preserve the approved home-screen design, its existing visual direction, background, colors and PLAY GAME entry point.
 - Do not replace the game UI with a generic dashboard or text-first educational interface.
 - Do not redesign the puzzle screen without a separately approved visual reference.
-- Do not mark deferred modes as playable. Play with Friend remains a Coming Soon placeholder until its approved implementation stage.
+- Preserve the implemented Play with Friend and Friend Link modes, including their existing turn rules, reconnect behavior and optional voice-call feature. Do not replace implemented modes with Coming Soon placeholders or simplify them without explicit approval.
 - Preserve the shared Orbit Wheel interaction and existing mode/product decisions.
 
 ## Engineering requirements
